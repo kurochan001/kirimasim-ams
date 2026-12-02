@@ -1,0 +1,9 @@
+Two independent voltage drives charging a common capacitor
+* SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+Va a 0 3
+Vb b 0 6
+Ra a cap 2k
+Rb b cap 2k
+Ccap cap 0 1n
+.tran 5n 1.5u
+.end

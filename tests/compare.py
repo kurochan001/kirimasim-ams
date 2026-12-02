@@ -159,6 +159,29 @@ def real_drive_trace(log):
     return trace
 
 
+def paired_drive_trace(log):
+    rows = [line.split()[1:] for line in log.splitlines() if line.startswith("pair ")]
+    trace = [(int(t), float(cap), float(a), float(b)) for t, cap, a, b in rows]
+    # Two 2 kΩ feeds give Rth = 1 kΩ and Vth = (a+b)/2. The 1 nF
+    # capacitor approaches that voltage with a 1 µs time constant.
+    ta, tb, tau = 12345, 712345, 1e6
+    at_release = 2.0 - 1.75 * math.exp(-(tb - ta) / tau)
+    assert trace and trace[0] == (0, 0.25, 0.75, -0.25), trace[:1]
+    assert trace[-1][0] == 1_500_000 and all(u[0] < v[0] for u, v in zip(trace, trace[1:]))
+    assert any(ta < t < tb for t, *_ in trace)
+    for t, cap, a, b in trace:
+        if t <= ta:
+            sources, expected = (0.75, -0.25), 0.25
+        elif t <= tb:
+            sources, expected = (2.5, 1.5), 2.0 - 1.75 * math.exp(-(t - ta) / tau)
+        else:
+            sources, expected = (1.0, -1.0), at_release * math.exp(-(t - tb) / tau)
+        # The leading error of the first BE step after an input change is
+        # |ΔV| (h/τ)^2 / 2. Allow twice that with |ΔV| bounded by 2 V.
+        assert (a, b) == sources and abs(cap - expected) < 2.0 * (5000 / tau)**2, (t, cap, a, b)
+    return trace
+
+
 def gpio_trace(log):
     events = [(kind, int(t), value) for kind, t, value in
               re.findall(r"^(pad|sense) (\d+) ([01xz])$", log, re.M)]
@@ -182,6 +205,9 @@ def compare_io(args):
     for case, scope, mappings, reference_trace in [
         ("real_drive", "top", ["+ams_drive=vbias:stimulus", "+ams_probe=cap:cap", "+ams_probe=src:source"],
          real_drive_trace),
+        ("paired_drives", "top", ["+ams_drive=Va:drive_a", "+ams_drive=Vb:drive_b",
+                                  "+ams_probe=a:sense_a", "+ams_probe=b:sense_b", "+ams_probe=cap:cap"],
+         paired_drive_trace),
         ("gpio", "top.io", [], gpio_trace),
     ]:
         sources = [TESTS.parent / "rtl" / "kirimasim_ams_gpio.sv"] if case == "gpio" else []
