@@ -4,7 +4,7 @@ A VPI bridge between a digital simulator and a kirimaspice transient session. A 
 
 ## Build
 
-Build kirimaspice with its C API and install the `transient-api` component. Use the VPI declarations supplied by kirimasim. For sibling source directories and an existing kirimaspice build, run these commands from this repository.
+Build kirimaspice with its C API and install the `transient-api` component. The bridge uses the voltage-source API introduced in [kirimaspice 4160b11](https://github.com/kurochan001/kirimaspice/commit/4160b11). Use the VPI declarations supplied by kirimasim. For sibling source directories and an existing kirimaspice build, run these commands from this repository.
 
 ```sh
 cmake --build ../kirimaspice/build --target kirimaspice_c
@@ -45,7 +45,31 @@ kirimasim --vpi=./build/kirimasim_ams.vpi --wave=build/rc.fst tests/wave.sv \
 surfer build/rc.fst --command-file tests/wave.sucl
 ```
 
-This opens the drive voltage, capacitor voltage, and digital marker on one time axis. Add `+ams_delta=0.25` to publish a probe again only after its voltage differs from its last published value by **more than** 0.25 V. Equality holds the previous value. Each probe tracks its own last value. The option changes waveform reporting only. Set the `--wave` file extension to `.vcd` for VCD output.
+This opens the drive voltage, capacitor voltage, and digital marker on one time axis. Add `+ams_delta=0.25` to publish a probe again only after its voltage differs from its last published value by **more than** 0.25 V. Equality holds the previous value. Each probe tracks its own last value. HDL that reads the probe sees the held voltage between updates. Set the `--wave` file extension to `.vcd` for VCD output.
+
+## Drive a voltage source from SystemVerilog
+
+The `+ams_drive=<voltage-source>:<real-variable>` option assigns a voltage in volts to a named independent DC source. The initial value applies to the operating point. Later changes use the settled HDL value of the slot and restart integration at that time. A source can have one host driver. Select a constant source in the netlist.
+
+```sh
+kirimasim --vpi=./build/kirimasim_ams.vpi tests/real_drive.sv \
+  +ams_netlist=tests/real_drive.cir +ams_scope=top \
+  +ams_drive=Vbias:stimulus +ams_probe=cap:cap +ams_probe=src:source
+```
+
+The example drives a 1 kΩ, 1 nF low-pass filter with 0.75, −0.25 and 1.5 V. Both simulators produced the same 322 HDL observations. The maximum absolute error against the exponential response was 3.51 µV for a 5 ns analog step.
+
+## Connect a bidirectional GPIO
+
+Connect the DUT's `inout` pin to `pad` of the supplied `kirimasim_ams_gpio` module and provide its output enable. When several digital drivers share the bus, assert this enable whenever any of them drives. Each active digital driver must have normal or higher drive strength. The helper reads the resolved pad for the D/A while enabled and presents Z to the D/A when released. The A/D's weak readback stays connected to the pad, including the turnaround slot. This keeps analog readback available to receivers and prevents it from sustaining its own D/A drive.
+
+```sh
+kirimasim --top=top --vpi=./build/kirimasim_ams.vpi \
+  rtl/kirimasim_ams_gpio.sv tests/gpio.sv \
+  +ams_netlist=tests/gpio.cir +ams_scope=top.io +ams_stats
+```
+
+In the netlist use `drive` as the digital D/A input and `sense` as the digital A/D output. In this example the DUT pulls the pad low, then releases it to a 1 kΩ pull-up and a 1 nF load. Both hosts reported the rising pad at 2,687,008 ps, against the analytic threshold time of 2,687,006.74 ps.
 
 ## Verify the bridge
 

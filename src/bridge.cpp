@@ -59,6 +59,20 @@ Logic read_logic(vpiHandle object) {
     }
 }
 
+double read_volts(vpiHandle object) {
+    s_vpi_value value{};
+    value.format = vpiRealVal;
+    vpi_get_value(object, &value);
+    if (!std::isfinite(value.value.real)) throw std::runtime_error("HDL source voltage must be finite");
+    return value.value.real;
+}
+
+std::pair<std::string, std::string> mapping(const std::string& text, const char* syntax) {
+    const auto sep = text.rfind(':');
+    if (sep == std::string::npos || !sep || sep + 1 == text.size()) throw std::runtime_error(syntax);
+    return {fold(text.substr(0, sep)), text.substr(sep + 1)};
+}
+
 void deposit(vpiHandle object, Logic logic, Tick delay) {
     s_vpi_value value{};
     value.format = vpiScalarVal;
@@ -104,6 +118,11 @@ class Bridge {
         std::optional<std::size_t> index; // ground has no MNA row
         double last = 0;
     };
+    struct VoltageInput {
+        std::string source, variable;
+        vpiHandle object = nullptr;
+        double volts = 0;
+    };
 
     Session session{nullptr, kirimaspice_transient_end};
     kirimaspice_error error{};
@@ -113,6 +132,7 @@ class Bridge {
     std::vector<Output> outputs;
     std::vector<Event> events;
     std::vector<VoltageProbe> probes;
+    std::vector<VoltageInput> voltage_inputs;
     std::optional<double> delta;
     std::exception_ptr binding_error;
     double quantum = 0, stop = 0;
@@ -203,11 +223,16 @@ class Bridge {
             if (arg.rfind("+ams_netlist=", 0) == 0) netlist = arg.substr(13);
             if (arg.rfind("+ams_scope=", 0) == 0) scope_name = arg.substr(11);
             if (arg.rfind("+ams_probe=", 0) == 0) {
-                const auto mapping = arg.substr(11);
-                const auto sep = mapping.rfind(':');
-                if (sep == std::string::npos || !sep || sep + 1 == mapping.size())
-                    throw std::runtime_error("supply +ams_probe=<analog-node>:<real-variable>");
-                probes.push_back({fold(mapping.substr(0, sep)), mapping.substr(sep + 1), nullptr, {}, 0});
+                auto [node, variable] = mapping(arg.substr(11), "supply +ams_probe=<analog-node>:<real-variable>");
+                probes.push_back({node, variable, nullptr, {}, 0});
+            }
+            if (arg.rfind("+ams_drive=", 0) == 0) {
+                const auto names = mapping(arg.substr(11), "supply +ams_drive=<voltage-source>:<real-variable>");
+                if (std::any_of(voltage_inputs.begin(), voltage_inputs.end(), [&](const auto& input) {
+                        return input.source == names.first;
+                    }))
+                    throw std::runtime_error("multiple real drives for " + names.first);
+                voltage_inputs.push_back({names.first, names.second});
             }
             if (arg.rfind("+ams_delta=", 0) == 0) {
                 const auto number = arg.substr(11);
@@ -237,6 +262,12 @@ class Bridge {
         }
         const int precision = global_precision(nullptr, vpi_get(vpiTimePrecision, nullptr));
         quantum = std::pow(10.0, precision);
+        for (auto& in : voltage_inputs) {
+            in.object = signal(in.variable);
+            if (vpi_get(vpiType, in.object) != vpiRealVar)
+                throw std::runtime_error("voltage drive requires a real variable: " + in.variable);
+            watch<&Bridge::changed>(cbValueChange, 0, in.object);
+        }
         changed();
     }
 
@@ -295,6 +326,8 @@ class Bridge {
     bool inputs_changed() const {
         return std::any_of(inputs.begin(), inputs.end(), [](const Input& input) {
             return read_logic(input.object) != input.value;
+        }) || std::any_of(voltage_inputs.begin(), voltage_inputs.end(), [](const VoltageInput& in) {
+            return read_volts(in.object) != in.volts;
         });
     }
 
@@ -302,8 +335,18 @@ class Bridge {
         if (operating_points && !inputs_changed()) return;
         if (operating_points == 64) throw std::runtime_error("mixed-signal operating point did not settle in 64 iterations");
         for (auto& in : inputs) in.value = read_logic(in.object);
+        std::vector<kirimaspice_source_voltage> initial_voltages;
+        for (auto& in : voltage_inputs) {
+            in.volts = read_volts(in.object);
+            initial_voltages.push_back({in.source.c_str(), in.volts});
+        }
+        kirimaspice_session_inputs initial{};
+        initial.read_digital = read_initial;
+        initial.context = this;
+        initial.voltages = initial_voltages.data();
+        initial.voltage_count = initial_voltages.size();
         kirimaspice_transient* raw = nullptr;
-        auto result = kirimaspice_transient_begin_file_with_reader(netlist.c_str(), read_initial, this, &raw, &error);
+        auto result = kirimaspice_transient_begin_file_configured(netlist.c_str(), &initial, &raw, &error);
         if (binding_error) std::rethrow_exception(binding_error);
         check(result);
         session.reset(raw);
@@ -419,6 +462,13 @@ class Bridge {
             if (value != input.value) {
                 check(kirimaspice_transient_drive(session.get(), input.name.c_str(), value, &error));
                 input.value = value;
+            }
+        }
+        for (auto& input : voltage_inputs) {
+            const double volts = read_volts(input.object);
+            if (volts != input.volts) {
+                check(kirimaspice_transient_drive_voltage(session.get(), input.source.c_str(), volts, &error));
+                input.volts = volts;
             }
         }
         if (point_time() == stop) {

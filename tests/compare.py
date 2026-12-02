@@ -23,14 +23,19 @@ def execute(command, log):
     return run
 
 
-def probe_vpi(args):
-    hdl, compiled = TESTS / "probe.sv", args.output / "probe.vvp"
-    plugin = args.plugin.with_name("probe.vpi")
-    subprocess.run([args.iverilog, "-g2012", "-o", compiled, hdl], check=True)
-    commands = {
-        "kirimasim": [args.kirimasim, "--vpi=" + str(plugin), hdl],
-        "icarus": [args.vvp, "-M" + str(plugin.parent), "-mprobe", compiled],
+def host_commands(args, case, *extra_sources, plugin=None):
+    plugin = plugin or args.plugin
+    sources = [*extra_sources, TESTS / (case + ".sv")]
+    compiled = args.output / (case + ".vvp")
+    subprocess.run([args.iverilog, "-g2012", "-s", "top", "-o", compiled, *sources], check=True)
+    return {
+        "kirimasim": [args.kirimasim, "--top=top", "--vpi=" + str(plugin), *sources],
+        "icarus": [args.vvp, "-M" + str(plugin.parent), "-m" + plugin.stem, compiled],
     }
+
+
+def probe_vpi(args):
+    commands = host_commands(args, "probe", plugin=args.plugin.with_name("probe.vpi"))
     required = {"start 1 1 1", "removed 1", "deposit 3", "change a 3", "change n 3",
                 "observed a 3", "observed b 5", "finish request 7", "end 7"}
     for host, command in commands.items():
@@ -68,16 +73,10 @@ def reference(case, events):
 
 
 def compare_real_probes(args):
-    hdl = TESTS / "wave.sv"
-    compiled = args.output / "real.vvp"
-    subprocess.run([args.iverilog, "-g2012", "-o", compiled, hdl], check=True)
     flags = ["+ams_netlist=" + str(TESTS / "wave.cir"), "+ams_scope=top", "+probe_trace",
              "+ams_probe=cap:wave_cap", "+ams_probe=source:wave_source", "+ams_probe=0:wave_ref"]
     traces = []
-    for host, command in [
-        ("kirimasim", [args.kirimasim, "--vpi=" + str(args.plugin), hdl]),
-        ("icarus", [args.vvp, "-M" + str(args.plugin.parent), "-m" + args.plugin.stem, compiled]),
-    ]:
+    for host, command in host_commands(args, "wave").items():
         log = args.output / ("real-" + host + ".log")
         result = execute(command + flags, log)
         assert result.returncode == 0 and "kirimasim-ams: error" not in result.stdout, log
@@ -85,18 +84,21 @@ def compare_real_probes(args):
         trace = [(int(t), float(cap), float(source), float(ground)) for t, cap, source, ground in rows]
         assert [row[0] for row in trace] == [0, 1000, 2000, 2500, 3000, 4000, 5000, 6000, 6500, 7000, 8000], log
         traces.append(trace)
+        for index, (options, diagnostic) in enumerate([
+            (["+ams_drive=Vin:wave_cap"], "a constant independent voltage source is required"),
+            (["+ams_drive=Vin:marker"], "voltage drive requires a real variable"),
+            (["+ams_drive=Vin:wave_cap", "+ams_drive=VIN:wave_source"], "multiple real drives"),
+        ]):
+            log = args.output / f"drive-error-{host}-{index}.log"
+            result = execute(command + flags + options, log)
+            assert result.returncode >= 0 and diagnostic in result.stdout, log
     assert traces[0] == traces[1], "real probe values differ between hosts"
 
 
 def run_case(args, case):
     deck_name = "sine" if case in {"ambiguous", "early_finish"} else case
-    deck, hdl = TESTS / (deck_name + ".cir"), TESTS / (case + ".sv")
-    compiled = args.output / (case + ".vvp")
-    subprocess.run([args.iverilog, "-g2012", "-s", "top", "-o", compiled, hdl], check=True)
-    commands = {
-        "kirimasim": [args.kirimasim, "--vpi=" + str(args.plugin), hdl],
-        "icarus": [args.vvp, "-M" + str(args.plugin.parent), "-m" + args.plugin.stem, compiled],
-    }
+    deck = TESTS / (deck_name + ".cir")
+    commands = host_commands(args, case)
     traces = []
     for host, command in commands.items():
         averages = []
@@ -135,6 +137,66 @@ def run_case(args, case):
         print(f"{case}: both hosts reported the expected diagnostic")
 
 
+def real_drive_trace(log):
+    rows = [line.split()[1:] for line in log.splitlines() if line.startswith("rc ")]
+    trace = [(int(t), float(cap), float(source)) for t, cap, source in rows]
+    # 1k * 1n = 1 us. The input changes at 12,345 ps and 712,345 ps.
+    ta, tb, tau = 12345, 712345, 1e6
+    at_second_edge = -.25 + math.exp(-(tb - ta) / tau)
+    assert trace[0] == (0, .75, .75) and trace[-1][0] == 1_600_000
+    assert len(trace) > 300 and all(a[0] < b[0] for a, b in zip(trace, trace[1:]))
+    for t, cap, source in trace:
+        if t <= ta:
+            drive, expected = .75, .75
+        elif t <= tb:
+            drive, expected = -.25, -.25 + math.exp(-(t - ta) / tau)
+        else:
+            drive = 1.5
+            expected = drive + (at_second_edge - drive) * math.exp(-(t - tb) / tau)
+        # dt/tau=.005. Budget the first-order startup after each edge
+        # and the trapezoidal error throughout each smooth interval.
+        assert source == drive and abs(cap - expected) < 4e-5, (t, cap, expected)
+    return trace
+
+
+def gpio_trace(log):
+    events = [(kind, int(t), value) for kind, t, value in
+              re.findall(r"^(pad|sense) (\d+) ([01xz])$", log, re.M)]
+    pad = [(t, value) for kind, t, value in events if kind == "pad"]
+    sense = [(t, value) for kind, t, value in events if kind == "sense"]
+    assert [v for _, v in pad] == ["1", "0", "1"] and pad[:2] == [(0, "1"), (12345, "0")]
+    assert [v for _, v in sense] == ["1", "0", "1"] and sense[0] == (0, "1")
+    # While driving, two 1k resistors give .5 V and tau=.5 us. On
+    # release, the other leg is 1k + Rz and the external pull-up charges C.
+    high = (1e12 + 1e3) / (1e12 + 2e3)
+    v_release = .5 + (high - .5) * math.exp(-4)
+    falling = 12345 + .5e6 * math.log((high - .5) / (.65 - .5))
+    rising = 2012345 + high * 1e6 * math.log((high - v_release) / (high - .75))
+    # 2 ns steps, shorter tau=.5 us: dt²/tau=8 ps, plus localization/quantization.
+    assert abs(sense[1][0] - falling) <= 10 and abs(sense[2][0] - rising) <= 10, sense
+    assert pad[2] == sense[2]
+    return pad, sense
+
+
+def compare_io(args):
+    for case, scope, mappings, reference_trace in [
+        ("real_drive", "top", ["+ams_drive=vbias:stimulus", "+ams_probe=cap:cap", "+ams_probe=src:source"],
+         real_drive_trace),
+        ("gpio", "top.io", [], gpio_trace),
+    ]:
+        sources = [TESTS.parent / "rtl" / "kirimasim_ams_gpio.sv"] if case == "gpio" else []
+        traces = []
+        for host, command in host_commands(args, case, *sources).items():
+            log = args.output / f"{case}-{host}.log"
+            result = execute(command + ["+ams_scope=" + scope, "+ams_netlist=" + str(TESTS / (case + ".cir")),
+                                        "+ams_stats", *mappings], log)
+            assert result.returncode == 0 and "kirimasim-ams: error" not in result.stdout, log
+            assert "retakes=2 late=0" in result.stdout, log
+            traces.append(reference_trace(result.stdout))
+        assert traces[0] == traces[1], (case, "host trace difference")
+        print(f"{case}: both hosts matched the analytic reference and each other")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--plugin", type=Path, required=True)
@@ -156,6 +218,7 @@ def main():
             parser.error("the reference comparison requires the stable Icarus Verilog 13.0 toolchain")
     probe_vpi(args)
     compare_real_probes(args)
+    compare_io(args)
     for case in (*CASES, "early_finish", *DIAGNOSTICS):
         run_case(args, case)
 

@@ -1,0 +1,6 @@
+HDL real drive with RC filtering
+Vbias src 0 9
+R1 src cap 1k
+C1 cap 0 1n
+.tran 5n 1.6u
+.end

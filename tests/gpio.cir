@@ -1,0 +1,11 @@
+Bidirectional pad with an external pull-up and a capacitive load
+Vref supply 0 1
+Rpull supply bus 1k
+Cload bus 0 1n
+Adrive [drive] [out] dv
+Rseries out bus 1k
+Asense [bus] [sense] av
+.model dv dac_bridge(r_z=1e12 t_rise=0 t_fall=0)
+.model av adc_bridge(in_low=.75 in_high=.65 rise_delay=0 fall_delay=0 cross_tol=.1p)
+.tran 2n 5u
+.end
