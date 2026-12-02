@@ -1,0 +1,6 @@
+Sine comparator, 1 MHz, 0.25 V rising threshold
+Vwave v 0 SIN(0 1 1MEG)
+Aread [v] [sense] adc
+.model adc adc_bridge(in_low=.25 in_high=.25 cross_tol=.1p rise_delay=0 fall_delay=0)
+.tran 4n 2u
+.end

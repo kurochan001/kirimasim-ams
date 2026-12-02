@@ -1,0 +1,8 @@
+Combinational feedback with no stable operating point
+Awrite [drive] [volts] dv
+Aread [volts] [sense] av
+Rload volts 0 1k
+.model dv dac_bridge(out_undef=0 t_rise=0 t_fall=0)
+.model av adc_bridge(in_low=.5 in_high=.5 rise_delay=0 fall_delay=0)
+.tran 1n 10n
+.end

@@ -1,0 +1,397 @@
+// Copyright (c) 2026 The kirimasim-ams Authors
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+#include "kirimaspice/transient.h"
+#include "vpi_user.h"
+
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <cstdint>
+#include <exception>
+#include <limits>
+#include <map>
+#include <memory>
+#include <stdexcept>
+#include <string>
+#include <vector>
+#ifdef __APPLE__
+#include <dlfcn.h>
+#endif
+
+namespace {
+using Tick = std::uint64_t;
+using Clock = std::chrono::steady_clock;
+using Logic = kirimaspice_logic;
+using Session = std::unique_ptr<kirimaspice_transient, decltype(&kirimaspice_transient_end)>;
+
+s_vpi_time sim_time(Tick t) {
+    s_vpi_time value{};
+    value.type = vpiSimTime;
+    value.high = static_cast<PLI_UINT32>(t >> 32);
+    value.low = static_cast<PLI_UINT32>(t);
+    return value;
+}
+
+Tick now() {
+    auto time = sim_time(0);
+    vpi_get_time(nullptr, &time);
+    return (Tick{time.high} << 32) | time.low;
+}
+
+std::string fold(std::string name) {
+    for (char& c : name) {
+        if (c >= 'A' && c <= 'Z') c += 'a' - 'A';
+    }
+    return name;
+}
+
+Logic read_logic(vpiHandle object) {
+    s_vpi_value value{};
+    value.format = vpiScalarVal;
+    vpi_get_value(object, &value);
+    switch (value.value.scalar) {
+    case vpi0: return KIRIMASPICE_LOGIC_0;
+    case vpi1: return KIRIMASPICE_LOGIC_1;
+    case vpiZ: return KIRIMASPICE_LOGIC_Z;
+    case vpiX: return KIRIMASPICE_LOGIC_X;
+    default: throw std::runtime_error("invalid VPI scalar value");
+    }
+}
+
+void deposit(vpiHandle object, Logic logic, Tick delay) {
+    s_vpi_value value{};
+    value.format = vpiScalarVal;
+    switch (logic) {
+    case KIRIMASPICE_LOGIC_0: value.value.scalar = vpi0; break;
+    case KIRIMASPICE_LOGIC_1: value.value.scalar = vpi1; break;
+    case KIRIMASPICE_LOGIC_X: value.value.scalar = vpiX; break;
+    case KIRIMASPICE_LOGIC_Z: value.value.scalar = vpiZ; break;
+    }
+    auto time = sim_time(delay);
+    vpi_put_value(object, &value, delay ? &time : nullptr, delay ? vpiPureTransportDelay : vpiNoDelay);
+}
+
+int global_precision(vpiHandle parent, int precision) {
+    // Some VPI hosts implement the property only on an elaborated module.
+    if (auto it = vpi_iterate(vpiModule, parent)) {
+        while (auto module = vpi_scan(it)) {
+            precision = std::min(precision, vpi_get(vpiTimePrecision, module));
+            precision = global_precision(module, precision);
+        }
+    }
+    return precision;
+}
+
+class Bridge {
+    struct Input {
+        std::string name;
+        vpiHandle object;
+        Logic value;
+    };
+    struct Output {
+        vpiHandle object;
+        Logic committed, tentative;
+    };
+    struct Event {
+        vpiHandle object;
+        Logic value;
+        Tick due;
+    };
+
+    Session session{nullptr, kirimaspice_transient_end};
+    kirimaspice_error error{};
+    std::string netlist, scope_name;
+    std::map<std::string, std::vector<vpiHandle>> signals;
+    std::vector<Input> inputs;
+    std::vector<Output> outputs;
+    std::vector<Event> events;
+    std::exception_ptr binding_error;
+    double quantum = 0, stop = 0;
+    Tick final_tick = 0, pending_tick = 0;
+    vpiHandle pacing = nullptr;
+    bool rw_pending = false, ro_pending = false, failed = false, stats = false;
+    unsigned operating_points = 0;
+    unsigned long long syncs = 0, retakes = 0, late = 0;
+    Clock::duration work{};
+
+    template<void (Bridge::*method)()>
+    static PLI_INT32 callback(p_cb_data) noexcept {
+        auto& bridge = instance();
+        if (bridge.failed) return 0;
+        const auto start = Clock::now();
+        try {
+            (bridge.*method)();
+        } catch (const std::exception& err) {
+            bridge.failed = true;
+            vpi_printf("kirimasim-ams: error at tick %llu: %s\n",
+                       static_cast<unsigned long long>(now()), err.what());
+            bridge.session.reset();
+            vpi_control(vpiFinish, 1);
+        }
+        bridge.work += Clock::now() - start;
+        return 0;
+    }
+
+    template<void (Bridge::*method)()>
+    static vpiHandle watch(int reason, Tick delay = 0, vpiHandle object = nullptr) {
+        auto time = sim_time(delay);
+        s_cb_data cb{};
+        cb.reason = reason;
+        cb.cb_rtn = callback<method>;
+        cb.time = &time;
+        cb.obj = object;
+        auto handle = vpi_register_cb(&cb);
+        if (!handle) throw std::runtime_error("VPI refused callback " + std::to_string(reason));
+        return handle;
+    }
+
+    void check(kirimaspice_status result) const {
+        if (result != KIRIMASPICE_OK) throw std::runtime_error(error.message[0] ? error.message : "session API failure");
+    }
+
+    Tick ceil_tick(double seconds) const {
+        // Find the first tick whose time, converted the same way as an advance
+        // limit, reaches the analog point. One division can round either way.
+        const double ticks = seconds / quantum;
+        if (!std::isfinite(ticks) || ticks < 0 || ticks >= 0x1p52)
+            throw std::runtime_error("time exceeds the range of distinguishable analog ticks");
+        Tick tick = static_cast<Tick>(ticks);
+        if (tick * quantum < seconds) ++tick;
+        return tick;
+    }
+
+    vpiHandle pin(const std::string& name, bool output) const {
+        const auto entry = signals.find(fold(name));
+        if (entry == signals.end()) throw std::runtime_error("no scalar " + scope_name + "." + name);
+        if (entry->second.size() != 1) throw std::runtime_error("ambiguous case-insensitive name: " + name);
+        auto object = entry->second.front();
+        if (vpi_get(vpiSize, object) != 1) throw std::runtime_error("bridge pin must be one bit: " + name);
+        if (output && vpi_get(vpiType, object) != vpiReg)
+            throw std::runtime_error("A/D output must be a writable variable: " + name);
+        return object;
+    }
+
+    void start() {
+#ifdef __APPLE__
+        // vvp unloads plugins before Darwin runs thread-local destructors.
+        // Keep the analog runtime's code mapped until process exit.
+        Dl_info library{};
+        if (!dladdr(reinterpret_cast<const void*>(&kirimaspice_transient_end), &library))
+            throw std::runtime_error("could not locate the analog runtime");
+        auto hold = dlopen(library.dli_fname, RTLD_LAZY | RTLD_NODELETE);
+        if (!hold) throw std::runtime_error("could not retain the analog runtime");
+        dlclose(hold);
+#endif
+        s_vpi_vlog_info info{};
+        if (!vpi_get_vlog_info(&info)) throw std::runtime_error("VPI command line unavailable");
+        for (int i = 0; i < info.argc; ++i) {
+            const std::string arg(info.argv[i]);
+            if (arg.rfind("+ams_netlist=", 0) == 0) netlist = arg.substr(13);
+            if (arg.rfind("+ams_scope=", 0) == 0) scope_name = arg.substr(11);
+            if (arg == "+ams_stats") stats = true;
+        }
+        if (netlist.empty() || scope_name.empty())
+            throw std::runtime_error("supply +ams_netlist=<path> and +ams_scope=<module>");
+        auto scope = vpi_handle_by_name(scope_name.data(), nullptr);
+        if (!scope || vpi_get(vpiType, scope) != vpiModule)
+            throw std::runtime_error("module scope not found: " + scope_name);
+        for (int type : {vpiReg, vpiNet}) {
+            if (auto it = vpi_iterate(type, scope)) {
+                while (auto object = vpi_scan(it)) {
+                    const auto name = vpi_get_str(vpiName, object);
+                    if (name) signals[fold(name)].push_back(object);
+                }
+            }
+        }
+        const int precision = global_precision(nullptr, vpi_get(vpiTimePrecision, nullptr));
+        quantum = std::pow(10.0, precision);
+        changed();
+    }
+
+    static int read_initial(void* context, const char* name, Logic* value) noexcept {
+        auto& b = *static_cast<Bridge*>(context);
+        try {
+            auto object = b.pin(name, false);
+            *value = read_logic(object);
+            if (!b.operating_points) {
+                b.inputs.push_back({name, object, *value});
+                watch<&Bridge::changed>(cbValueChange, 0, object);
+            }
+            return 0;
+        } catch (...) {
+            b.binding_error = std::current_exception();
+            return 1;
+        }
+    }
+
+    bool inputs_changed() const {
+        return std::any_of(inputs.begin(), inputs.end(), [](const Input& input) {
+            return read_logic(input.object) != input.value;
+        });
+    }
+
+    void initial_point() {
+        if (operating_points && !inputs_changed()) return;
+        if (operating_points == 64) throw std::runtime_error("mixed-signal operating point did not settle in 64 iterations");
+        for (auto& in : inputs) in.value = read_logic(in.object);
+        kirimaspice_transient* raw = nullptr;
+        auto result = kirimaspice_transient_begin_file_with_reader(netlist.c_str(), read_initial, this, &raw, &error);
+        if (binding_error) std::rethrow_exception(binding_error);
+        check(result);
+        session.reset(raw);
+        ++operating_points;
+        check(kirimaspice_transient_stop_time(raw, &stop));
+        ceil_tick(stop);
+        outputs.clear();
+        for (std::size_t i = 0; const auto* name = kirimaspice_transient_output_name(raw, i); ++i) {
+            auto object = pin(name, true);
+            kirimaspice_digital_sample sample{};
+            check(kirimaspice_transient_sample(raw, i, &sample));
+            outputs.push_back({object, sample.value, sample.value});
+            if (read_logic(object) != sample.value) deposit(object, sample.value, 0);
+        }
+    }
+
+    double point_time() const {
+        kirimaspice_point point{};
+        check(kirimaspice_transient_point(session.get(), &point));
+        return point.time;
+    }
+
+    double step(double limit) {
+        const double previous = point_time();
+        check(kirimaspice_transient_advance(session.get(), limit, &error));
+        const double time = point_time();
+        if (!(time > previous) || time > limit) throw std::runtime_error("analog session did not reach a valid next point");
+        for (std::size_t i = 0; i < outputs.size(); ++i) {
+            kirimaspice_digital_sample sample{};
+            check(kirimaspice_transient_sample(session.get(), i, &sample));
+            auto& output = outputs[i];
+            if (sample.value != output.tentative) {
+                events.push_back({output.object, sample.value, ceil_tick(sample.time + sample.delay)});
+                output.tentative = sample.value;
+            }
+        }
+        return time;
+    }
+
+    void reach(Tick tick) {
+        const double limit = std::min(stop, tick * quantum);
+        double time = point_time();
+        while (time < limit) time = step(limit);
+    }
+
+    void commit(Tick tick, bool publish) {
+        check(kirimaspice_transient_commit(session.get(), &error));
+        final_tick = tick;
+        for (auto& output : outputs) output.committed = output.tentative;
+        for (const auto& event : events) {
+            if (publish) {
+                if (event.due < tick) ++late;
+                deposit(event.object, event.value, event.due > tick ? event.due - tick : 0);
+            }
+        }
+        events.clear();
+        ++syncs;
+    }
+
+    void retake(Tick tick, bool publish) {
+        if (pacing && !vpi_remove_cb(pacing)) throw std::runtime_error("could not cancel pending analog callback");
+        pacing = nullptr;
+        check(kirimaspice_transient_rollback(session.get(), &error));
+        for (auto& output : outputs) output.tentative = output.committed;
+        events.clear();
+        reach(tick);
+        commit(tick, publish);
+        ++retakes;
+    }
+
+    void changed() {
+        if (!rw_pending) {
+            rw_pending = true;
+            watch<&Bridge::read_write>(cbReadWriteSynch);
+        }
+    }
+
+    void request_read_only() {
+        if (!ro_pending) {
+            ro_pending = true;
+            watch<&Bridge::read_only>(cbReadOnlySynch);
+        }
+    }
+
+    void read_write() {
+        rw_pending = false;
+        const Tick tick = now();
+        if (!tick) initial_point();
+        // Replay here so that any crossing first revealed by a shorter step
+        // can still be deposited in this slot. Drive only the settled inputs.
+        else if (pacing && final_tick < tick && tick < pending_tick && inputs_changed()) retake(tick, true);
+        request_read_only();
+    }
+
+    void pace() {
+        pacing = nullptr;
+        const Tick tick = now();
+        if (tick != pending_tick) throw std::runtime_error("analog callback fired at the wrong tick");
+        commit(tick, true);
+        request_read_only();
+    }
+
+    void read_only() {
+        ro_pending = false;
+        const Tick tick = now();
+        if (pacing) return; // a same-slot input glitch settled to its old value
+        if (tick != final_tick) throw std::runtime_error("digital and analog time differ");
+        for (auto& input : inputs) {
+            const Logic value = read_logic(input.object);
+            if (value != input.value) {
+                check(kirimaspice_transient_drive(session.get(), input.name.c_str(), value, &error));
+                input.value = value;
+            }
+        }
+        if (point_time() == stop) {
+            vpi_control(vpiFinish, 0);
+            return;
+        }
+        const double first = step(stop);
+        pending_tick = ceil_tick(first);
+        if (pending_tick <= tick) throw std::runtime_error("next analog point did not advance a tick");
+        const double target = std::min(stop, pending_tick * quantum);
+        if (target > first && target - first <= 4 * std::numeric_limits<double>::epsilon() * first) {
+            // Solve directly at the tick. Adding a nearly zero step to the
+            // tentative endpoint loses the derivative of storage elements.
+            check(kirimaspice_transient_rollback(session.get(), &error));
+            for (auto& output : outputs) output.tentative = output.committed;
+            events.clear();
+        }
+        reach(pending_tick);
+        pacing = watch<&Bridge::pace>(cbAfterDelay, pending_tick - tick);
+    }
+
+    void end() {
+        if (!session) return;
+        if (pacing && final_tick < now()) retake(now(), false);
+        if (stats) {
+            const double us = std::chrono::duration<double, std::micro>(work).count();
+            vpi_printf("ams_stats syncs=%llu retakes=%llu late=%llu op=%u callback_us=%.3f\n",
+                       syncs, retakes, late, operating_points, us);
+        }
+        session.reset();
+    }
+
+public:
+    static Bridge& instance() {
+        static Bridge bridge;
+        return bridge;
+    }
+    static void install() {
+        watch<&Bridge::start>(cbStartOfSimulation);
+        watch<&Bridge::end>(cbEndOfSimulation);
+    }
+};
+} // namespace
+
+extern "C" {
+void (*vlog_startup_routines[])() = {Bridge::install, nullptr};
+}

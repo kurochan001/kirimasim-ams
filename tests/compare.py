@@ -1,0 +1,142 @@
+# Copyright (c) 2026 The kirimasim-ams Authors
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+"""Run the same VPI binary in two hosts and check the HDL observations in ps."""
+import argparse
+import math
+import re
+import statistics
+import subprocess
+from pathlib import Path
+
+TESTS = Path(__file__).resolve().parent
+CASES = ("sine", "oscillator", "sar")
+DIAGNOSTICS = {
+    "ambiguous": "ambiguous case-insensitive name: sense",
+    "unsettled": "operating point did not settle in 64 iterations",
+}
+
+
+def execute(command, log):
+    run = subprocess.run(command, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                         timeout=60)
+    log.write_text(run.stdout)
+    return run
+
+
+def probe_vpi(args):
+    hdl, compiled = TESTS / "probe.sv", args.output / "probe.vvp"
+    plugin = args.plugin.with_name("probe.vpi")
+    subprocess.run([args.iverilog, "-g2012", "-o", compiled, hdl], check=True)
+    commands = {
+        "kirimasim": [args.kirimasim, "--vpi=" + str(plugin), hdl],
+        "icarus": [args.vvp, "-M" + str(plugin.parent), "-mprobe", compiled],
+    }
+    required = {"start 1 1 1", "removed 1", "deposit 3", "change a 3", "change n 3",
+                "observed a 3", "observed b 5", "finish request 7", "end 7"}
+    for host, command in commands.items():
+        log = args.output / f"probe-{host}.log"
+        result = execute(command, log)
+        assert result.returncode == 0 and "cancel FAILED" not in result.stdout, log
+        assert required <= set(result.stdout.splitlines()), log
+    print("VPI probe: all six callback and scheduling checks passed in both hosts")
+
+
+def reference(case, events):
+    samples = [(tick, int(value)) for tag, tick, value in events if tag == "sample"]
+    if case == "sine":
+        # sin(2 pi f t) = 1/4, at 1 MHz. The binary search stops within
+        # 0.1 ps after crossing, and reporting rounds upwards to 1 ps.
+        offset = math.asin(.25) * 1e6 / (2 * math.pi)
+        expected = [(0, 0), (offset, 1), (5e5 - offset, 0),
+                    (1e6 + offset, 1), (1.5e6 - offset, 0)]
+        assert len(samples) == len(expected)
+        for (tick, value), (t, level) in zip(samples, expected):
+            assert value == level and 0 <= tick - t <= 1.1, (tick, t)
+    elif case == "oscillator":
+        # BE startup followed by trapezoidal steps (dt/RC = .001).
+        # Allow 1 ps integration error, 0.1 ps localization plus one tick
+        # per half cycle. For two halves the bounds add.
+        assert [value for _, value in samples] == [0, 1, 0, 1, 0, 1, 0, 1]
+        assert abs(samples[1][0] - 1e6 * math.log(4)) <= 2.1
+        period = 2e6 * math.log(3)
+        for i in range(3, len(samples)):
+            assert abs(samples[i][0] - samples[i - 2][0] - period) <= 4.2
+    else:
+        codes = [(tick, int(value)) for tag, tick, value in events if tag == "code"]
+        # Binary weights 1/2, 1/4, 1/8. Vin = (k + 1/2)/8.
+        assert codes == [(36_000 + 100_000 * k, k) for k in range(8)]
+
+
+def run_case(args, case):
+    deck_name = "sine" if case in {"ambiguous", "early_finish"} else case
+    deck, hdl = TESTS / (deck_name + ".cir"), TESTS / (case + ".sv")
+    compiled = args.output / (case + ".vvp")
+    subprocess.run([args.iverilog, "-g2012", "-s", "top", "-o", compiled, hdl], check=True)
+    commands = {
+        "kirimasim": [args.kirimasim, "--vpi=" + str(args.plugin), hdl],
+        "icarus": [args.vvp, "-M" + str(args.plugin.parent), "-m" + args.plugin.stem, compiled],
+    }
+    traces = []
+    for host, command in commands.items():
+        averages = []
+        for attempt in range(args.repeat):
+            log = args.output / f"{case}-{host}-{attempt}.log"
+            result = execute(command + ["+ams_netlist=" + str(deck), "+ams_scope=top", "+ams_stats"], log)
+            if case in DIAGNOSTICS:
+                assert DIAGNOSTICS[case] in result.stdout, log
+                assert result.returncode >= 0, (log, result.returncode)
+                break
+            assert result.returncode == 0 and "kirimasim-ams: error" not in result.stdout, log
+            events = [(tag, int(tick), value) for tag, tick, value in
+                      re.findall(r"^(sample|code) (\d+) (\w+)$", result.stdout, re.M)]
+            if case in CASES:
+                reference(case, events)
+            else:
+                assert "finish 1777 0" in result.stdout, log
+            traces.append(events)
+            stats = re.search(r"^ams_stats syncs=(\d+) retakes=(\d+) late=(\d+) op=(\d+) callback_us=([.\d]+)$",
+                              result.stdout, re.M)
+            assert stats, log
+            syncs, retakes, late, op = map(int, stats.groups()[:4])
+            assert late == 0 and syncs > 0, log
+            if case == "sar":
+                assert retakes > 0, log
+            if case == "oscillator":
+                assert op > 1, log
+            if case == "early_finish":
+                assert retakes == syncs == 1, log
+            averages.append(float(stats[5]) / syncs)
+        if averages:
+            print(f"{case} {host} syncs={syncs} retakes={retakes} "
+                  f"median_callback_us_per_sync={statistics.median(averages):.3f}")
+    assert all(trace == traces[0] for trace in traces), f"{case}: HDL outputs differ"
+    if case in DIAGNOSTICS:
+        print(f"{case}: both hosts reported the expected diagnostic")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--plugin", type=Path, required=True)
+    parser.add_argument("--kirimasim", default="kirimasim")
+    parser.add_argument("--iverilog", default="iverilog")
+    parser.add_argument("--vvp", default="vvp")
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--repeat", type=int, default=1)
+    args = parser.parse_args()
+    if args.repeat < 1:
+        parser.error("--repeat must be positive")
+    args.plugin = args.plugin.resolve()
+    args.output.mkdir(parents=True, exist_ok=True)
+    for binary, flag in [(args.kirimasim, "--version"), (args.iverilog, "-V"), (args.vvp, "-V")]:
+        version = subprocess.run([binary, flag], text=True, stdout=subprocess.PIPE,
+                                 stderr=subprocess.STDOUT, check=True).stdout.splitlines()[0]
+        print(version)
+        if flag == "-V" and not re.search(r"\b13\.0\b.*\(stable\)", version):
+            parser.error("the reference comparison requires the stable Icarus Verilog 13.0 toolchain")
+    probe_vpi(args)
+    for case in (*CASES, "early_finish", *DIAGNOSTICS):
+        run_case(args, case)
+
+
+if __name__ == "__main__":
+    main()

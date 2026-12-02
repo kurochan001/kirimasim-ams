@@ -1,0 +1,14 @@
+Three-bit SAR, eight mid-code input voltages and an ideal binary-weighted DAC
+Vin vin 0 PWL(0 .0625 95n .0625 96n .1875 195n .1875 196n .3125 295n .3125 296n .4375
++ 395n .4375 396n .5625 495n .5625 496n .6875 595n .6875 596n .8125 695n .8125 696n .9375)
+Adrive [b2 b1 b0] [v2 v1 v0] dac
+Rmsb v2 dac_out 2k
+Rmid v1 dac_out 4k
+Rlsb v0 dac_out 8k
+Rground dac_out 0 8k
+Ediff err 0 vin dac_out 1
+Acompare [err] [above] adc
+.model dac dac_bridge(t_rise=0 t_fall=0)
+.model adc adc_bridge(in_low=0 in_high=0 rise_delay=.5n fall_delay=.5n cross_tol=.1p)
+.tran 4n 800n
+.end

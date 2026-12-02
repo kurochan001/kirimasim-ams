@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+cmake_minimum_required(VERSION 3.20)
+project(kirimasim_ams LANGUAGES CXX)
+find_path(KIRIMASPICE_INCLUDE_DIR kirimaspice/transient.h REQUIRED)
+find_library(KIRIMASPICE_LIBRARY kirimaspice_c REQUIRED)
+find_path(VPI_INCLUDE_DIR vpi_user.h REQUIRED)
+add_library(kirimasim_ams MODULE src/bridge.cpp)
+target_compile_features(kirimasim_ams PRIVATE cxx_std_17)
+target_include_directories(kirimasim_ams PRIVATE "${KIRIMASPICE_INCLUDE_DIR}" "${VPI_INCLUDE_DIR}")
+target_link_libraries(kirimasim_ams PRIVATE "${KIRIMASPICE_LIBRARY}")
+set_target_properties(kirimasim_ams PROPERTIES PREFIX "" SUFFIX ".vpi")
+if(APPLE)
+    target_link_options(kirimasim_ams PRIVATE "LINKER:-undefined,dynamic_lookup")
+endif()
+
+include(CTest)
+if(BUILD_TESTING)
+    enable_language(C)
+    add_library(probe MODULE tests/probe.c)
+    target_compile_features(probe PRIVATE c_std_11)
+    target_include_directories(probe PRIVATE "${VPI_INCLUDE_DIR}")
+    set_target_properties(probe PROPERTIES PREFIX "" SUFFIX ".vpi")
+    if(APPLE)
+        target_link_options(probe PRIVATE "LINKER:-undefined,dynamic_lookup")
+    endif()
+    find_package(Python3 COMPONENTS Interpreter QUIET)
+    find_program(KIRIMASIM_EXECUTABLE kirimasim)
+    find_program(IVERILOG_EXECUTABLE iverilog)
+    find_program(VVP_EXECUTABLE vvp)
+    if(Python3_Interpreter_FOUND AND KIRIMASIM_EXECUTABLE AND IVERILOG_EXECUTABLE AND VVP_EXECUTABLE)
+        add_test(NAME mixed_signal_comparison COMMAND "${Python3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/compare.py"
+            --plugin "$<TARGET_FILE:kirimasim_ams>" --kirimasim "${KIRIMASIM_EXECUTABLE}"
+            --iverilog "${IVERILOG_EXECUTABLE}" --vvp "${VVP_EXECUTABLE}"
+            --output "${CMAKE_CURRENT_BINARY_DIR}/comparison")
+    endif()
+endif()

@@ -1,0 +1,61 @@
+# kirimasim-ams
+
+A VPI bridge between a digital simulator and a kirimaspice transient session. A SystemVerilog signal drives each analog D/A input, and a variable receives each A/D result. The same plugin runs in kirimasim and Icarus Verilog 13.0. This repository implements the VPI milestone of the [mixed-signal development plan](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.md).
+
+## Build
+
+Build kirimaspice with its C API and install the `transient-api` component. Use the VPI declarations supplied by kirimasim. For sibling source directories and an existing kirimaspice build, run these commands from this repository.
+
+```sh
+cmake --build ../kirimaspice/build --target kirimaspice_c
+cmake --install ../kirimaspice/build --component transient-api --prefix "$PWD/build/spice"
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_PREFIX_PATH="$PWD/build/spice" \
+  -DVPI_INCLUDE_DIR="$PWD/../kirimasim/src/kernel/include"
+cmake --build build
+```
+
+The host's dynamic loader must be able to find the shared libraries used by the kirimaspice build, including SuiteSparse. The CMake cache entries `KIRIMASPICE_INCLUDE_DIR` and `KIRIMASPICE_LIBRARY` can also point directly at the headers and built shared library.
+
+## Run the sine comparator
+
+```sh
+kirimasim --vpi=./build/kirimasim_ams.vpi tests/sine.sv \
+  +ams_netlist=tests/sine.cir +ams_scope=top +ams_stats
+
+iverilog -g2012 -s top -o build/sine.vvp tests/sine.sv
+vvp -Mbuild -mkirimasim_ams build/sine.vvp \
+  +ams_netlist=tests/sine.cir +ams_scope=top +ams_stats
+```
+
+The netlist contains one fixed-step `.tran`. The digital node names on its `dac_bridge` and `adc_bridge` elements select one-bit objects directly inside the module named by `+ams_scope`. Matching ignores ASCII case and reports an error for an ambiguous name. A D/A input can read a net or variable. An A/D output needs a writable variable. Its four-state value can reach other logic through an ordinary HDL assignment.
+
+At time zero the bridge reads the actual HDL drives before solving the analog operating point. A/D deposits and subsequent D/A changes repeat the solve in the same time slot. Feedback that still changes after 64 solves ends the run with a diagnostic.
+
+During the transient, the analog session advances tentatively. A pacing callback keeps the digital simulator running through the next analog point. An earlier D/A change cancels that callback and replays the analog interval to the digital tick. Replay runs during a writable phase so a newly found A/D change can still be delivered in that slot. The D/A takes its settled value at the end of the slot. A/D events are published only after commit, with transport delay and delivery rounded up to a digital tick. The analog stop time or an earlier HDL finish ends the experiment.
+
+## Verify the bridge
+
+```sh
+python3 tests/compare.py --plugin build/kirimasim_ams.vpi \
+  --kirimasim kirimasim --iverilog iverilog --vvp vvp \
+  --output build/comparison --repeat 5
+```
+
+Use Icarus Verilog 13.0 for the milestone comparison. The suite checks the six VPI scheduling operations used by the bridge, compares every observed digital transition across hosts, checks the RC oscillator and sine comparator against their analytic solutions, and converts the midpoints of all eight three-bit SAR codes. Further cases cover early HDL finish, ambiguous names and a zero-time loop. The tests inspect diagnostics because a host can exit successfully after a VPI finish request. Logs are saved under the selected output directory.
+
+`+ams_stats` reports committed synchronizations, early replays, late deposits, time-zero solves and time spent in VPI callbacks. The comparison reports the median of each run's total callback time divided by its synchronization count. This includes analog solves, scheduling, and initialization. Host execution between callbacks is excluded.
+
+### Results from 2026-12-03
+
+The release build on macOS arm64 used kirimasim 0.4.0 (`042c95bf5648`), stable Icarus Verilog 13.0 and the kirimaspice C API from [commit 3ba997f](https://github.com/kurochan001/kirimaspice/commit/3ba997fca057feceb1740934079cfe4fc88e4682). Each host ran each circuit five times. All digital transitions matched on a 1 ps grid.
+
+- The 1 MHz sine crossed 0.25 V at ticks 40,216 and 459,785 in its first period. The analytic crossings are 40,215.31 and 459,784.69 ps. There were 504 synchronizations. Mean callback time per synchronization, taking the median of five runs, was 11.122 µs in kirimasim and 8.669 µs in Icarus.
+- The Schmitt RC oscillator had a measured period of 2,197,226 ps. With 1 kΩ, 1 nF and thresholds of 0.25 and 0.75 V, the analytic period is 2 RC ln(3), or 2,197,224.58 ps. Its 8,007 synchronizations averaged 24.605 and 5.807 µs respectively.
+- The SAR converted all eight successive mid-code input voltages to codes 0 through 7. It committed 262 synchronizations and replayed 33 intervals after early D/A changes. Callback time per synchronization was 35.932 and 30.801 µs respectively.
+
+Both hosts reported zero late deposits in all three circuits. Timing values describe these local runs and include analog solver work.
+
+## License
+
+Apache-2.0 WITH LLVM-exception. See [LICENSE](LICENSE).
