@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+variable_add top.marker
+variable_add top.wave_source
+variable_add top.wave_cap
+zoom_fit

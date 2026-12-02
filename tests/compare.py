@@ -67,6 +67,27 @@ def reference(case, events):
         assert codes == [(36_000 + 100_000 * k, k) for k in range(8)]
 
 
+def compare_real_probes(args):
+    hdl = TESTS / "wave.sv"
+    compiled = args.output / "real.vvp"
+    subprocess.run([args.iverilog, "-g2012", "-o", compiled, hdl], check=True)
+    flags = ["+ams_netlist=" + str(TESTS / "wave.cir"), "+ams_scope=top", "+probe_trace",
+             "+ams_probe=cap:wave_cap", "+ams_probe=source:wave_source", "+ams_probe=0:wave_ref"]
+    traces = []
+    for host, command in [
+        ("kirimasim", [args.kirimasim, "--vpi=" + str(args.plugin), hdl]),
+        ("icarus", [args.vvp, "-M" + str(args.plugin.parent), "-m" + args.plugin.stem, compiled]),
+    ]:
+        log = args.output / ("real-" + host + ".log")
+        result = execute(command + flags, log)
+        assert result.returncode == 0 and "kirimasim-ams: error" not in result.stdout, log
+        rows = [line.split()[1:] for line in result.stdout.splitlines() if line.startswith("volts ")]
+        trace = [(int(t), float(cap), float(source), float(ground)) for t, cap, source, ground in rows]
+        assert [row[0] for row in trace] == [0, 1000, 2000, 2500, 3000, 4000, 5000, 6000, 6500, 7000, 8000], log
+        traces.append(trace)
+    assert traces[0] == traces[1], "real probe values differ between hosts"
+
+
 def run_case(args, case):
     deck_name = "sine" if case in {"ambiguous", "early_finish"} else case
     deck, hdl = TESTS / (deck_name + ".cir"), TESTS / (case + ".sv")
@@ -134,6 +155,7 @@ def main():
         if flag == "-V" and not re.search(r"\b13\.0\b.*\(stable\)", version):
             parser.error("the reference comparison requires the stable Icarus Verilog 13.0 toolchain")
     probe_vpi(args)
+    compare_real_probes(args)
     for case in (*CASES, "early_finish", *DIAGNOSTICS):
         run_case(args, case)
 

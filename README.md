@@ -34,6 +34,19 @@ At time zero the bridge reads the actual HDL drives before solving the analog op
 
 During the transient, the analog session advances tentatively. A pacing callback keeps the digital simulator running through the next analog point. An earlier D/A change cancels that callback and replays the analog interval to the digital tick. Replay runs during a writable phase so a newly found A/D change can still be delivered in that slot. The D/A takes its settled value at the end of the slot. A/D events are published only after commit, with transport delay and delivery rounded up to a digital tick. The analog stop time or an earlier HDL finish ends the experiment.
 
+## Record analog and digital signals together
+
+Declare a SystemVerilog `real` inside the bridge scope and use `+ams_probe=<analog-node>:<variable>` for each voltage to record. The bridge writes the operating point and each committed voltage, including a final point reached when the HDL finishes early. A simulator that removes unused variables during elaboration needs an HDL reference to each probe variable. The sample testbench includes one.
+
+```sh
+kirimasim --vpi=./build/kirimasim_ams.vpi --wave=build/rc.fst tests/wave.sv \
+  +ams_netlist=tests/wave.cir +ams_scope=top \
+  +ams_probe=source:wave_source +ams_probe=cap:wave_cap
+surfer build/rc.fst --command-file tests/wave.sucl
+```
+
+This opens the drive voltage, capacitor voltage, and digital marker on one time axis. Add `+ams_delta=0.25` to publish a probe again only after its voltage differs from its last published value by **more than** 0.25 V. Equality holds the previous value. Each probe tracks its own last value. The option changes waveform reporting only. Set the `--wave` file extension to `.vcd` for VCD output.
+
 ## Verify the bridge
 
 ```sh
@@ -43,6 +56,19 @@ python3 tests/compare.py --plugin build/kirimasim_ams.vpi \
 ```
 
 Use Icarus Verilog 13.0 for the milestone comparison. The suite checks the six VPI scheduling operations used by the bridge, compares every observed digital transition across hosts, checks the RC oscillator and sine comparator against their analytic solutions, and converts the midpoints of all eight three-bit SAR codes. Further cases cover early HDL finish, ambiguous names and a zero-time loop. The tests inspect diagnostics because a host can exit successfully after a VPI finish request. Logs are saved under the selected output directory.
+
+To check FST contents, point the optional test reader at the libfst already built by kirimasim. The bridge itself uses the host's waveform writer. Use the path to `kirimasim` and the actual libfst build paths from your checkout.
+
+```sh
+cmake -S . -B build \
+  -DKIRIMASIM_EXECUTABLE="$PWD/../kirimasim/build/dev/src/driver/kirimasim" \
+  -DFST_INCLUDE_DIR="$PWD/../kirimasim/build/dev/_deps/libfst-src/src" \
+  -DFST_LIBRARY="$PWD/../kirimasim/build/dev/libkirimasim_fstapi.a"
+cmake --build build
+ctest --test-dir build -R mixed_signal_fst --output-on-failure
+```
+
+The test reads native FST doubles and compares them with an independent C API run of the same RC circuit. It checks all eleven committed times, two early input changes, early HDL termination, and six filter settings including the adjacent floating-point values on either side of the 0.25 V boundary. On 2026-12-03, Surfer 0.7.0 opened the resulting FST and loaded all three signals in the supplied view.
 
 `+ams_stats` reports committed synchronizations, early replays, late deposits, time-zero solves and time spent in VPI callbacks. The comparison reports the median of each run's total callback time divided by its synchronization count. This includes analog solves, scheduling, and initialization. Host execution between callbacks is excluded.
 

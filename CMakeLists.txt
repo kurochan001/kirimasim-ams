@@ -34,4 +34,19 @@ if(BUILD_TESTING)
             --iverilog "${IVERILOG_EXECUTABLE}" --vvp "${VVP_EXECUTABLE}"
             --output "${CMAKE_CURRENT_BINARY_DIR}/comparison")
     endif()
+    find_path(FST_INCLUDE_DIR fstapi.h)
+    find_library(FST_LIBRARY NAMES fst kirimasim_fstapi)
+    find_package(ZLIB QUIET)
+    if(Python3_Interpreter_FOUND AND KIRIMASIM_EXECUTABLE AND FST_INCLUDE_DIR AND FST_LIBRARY AND ZLIB_FOUND)
+        add_executable(fst_values tests/fst_values.c)
+        target_include_directories(fst_values PRIVATE "${FST_INCLUDE_DIR}")
+        target_link_libraries(fst_values PRIVATE "${FST_LIBRARY}" ZLIB::ZLIB)
+        add_executable(wave_reference tests/wave_reference.c)
+        target_include_directories(wave_reference PRIVATE "${KIRIMASPICE_INCLUDE_DIR}")
+        target_link_libraries(wave_reference PRIVATE "${KIRIMASPICE_LIBRARY}")
+        add_test(NAME mixed_signal_fst COMMAND "${Python3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/waveforms.py" --plugin "$<TARGET_FILE:kirimasim_ams>"
+            --kirimasim "${KIRIMASIM_EXECUTABLE}" --reader "$<TARGET_FILE:fst_values>"
+            --reference "$<TARGET_FILE:wave_reference>" --output "${CMAKE_CURRENT_BINARY_DIR}/waveforms")
+    endif()
 endif()

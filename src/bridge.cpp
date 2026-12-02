@@ -11,6 +11,7 @@
 #include <limits>
 #include <map>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -97,6 +98,12 @@ class Bridge {
         Logic value;
         Tick due;
     };
+    struct VoltageProbe {
+        std::string node, variable;
+        vpiHandle object = nullptr;
+        std::optional<std::size_t> index; // ground has no MNA row
+        double last = 0;
+    };
 
     Session session{nullptr, kirimaspice_transient_end};
     kirimaspice_error error{};
@@ -105,6 +112,8 @@ class Bridge {
     std::vector<Input> inputs;
     std::vector<Output> outputs;
     std::vector<Event> events;
+    std::vector<VoltageProbe> probes;
+    std::optional<double> delta;
     std::exception_ptr binding_error;
     double quantum = 0, stop = 0;
     Tick final_tick = 0, pending_tick = 0;
@@ -160,12 +169,17 @@ class Bridge {
         return tick;
     }
 
-    vpiHandle pin(const std::string& name, bool output) const {
+    vpiHandle signal(const std::string& name) const {
         const auto entry = signals.find(fold(name));
-        if (entry == signals.end()) throw std::runtime_error("no scalar " + scope_name + "." + name);
+        if (entry == signals.end()) throw std::runtime_error("no signal " + scope_name + "." + name);
         if (entry->second.size() != 1) throw std::runtime_error("ambiguous case-insensitive name: " + name);
-        auto object = entry->second.front();
-        if (vpi_get(vpiSize, object) != 1) throw std::runtime_error("bridge pin must be one bit: " + name);
+        return entry->second.front();
+    }
+
+    vpiHandle pin(const std::string& name, bool output) const {
+        auto object = signal(name);
+        if (vpi_get(vpiType, object) == vpiRealVar || vpi_get(vpiSize, object) != 1)
+            throw std::runtime_error("bridge pin must be one bit: " + name);
         if (output && vpi_get(vpiType, object) != vpiReg)
             throw std::runtime_error("A/D output must be a writable variable: " + name);
         return object;
@@ -188,6 +202,24 @@ class Bridge {
             const std::string arg(info.argv[i]);
             if (arg.rfind("+ams_netlist=", 0) == 0) netlist = arg.substr(13);
             if (arg.rfind("+ams_scope=", 0) == 0) scope_name = arg.substr(11);
+            if (arg.rfind("+ams_probe=", 0) == 0) {
+                const auto mapping = arg.substr(11);
+                const auto sep = mapping.rfind(':');
+                if (sep == std::string::npos || !sep || sep + 1 == mapping.size())
+                    throw std::runtime_error("supply +ams_probe=<analog-node>:<real-variable>");
+                probes.push_back({fold(mapping.substr(0, sep)), mapping.substr(sep + 1), nullptr, {}, 0});
+            }
+            if (arg.rfind("+ams_delta=", 0) == 0) {
+                const auto number = arg.substr(11);
+                std::size_t used = 0;
+                try {
+                    delta = std::stod(number, &used);
+                } catch (const std::exception&) {
+                    throw std::runtime_error("+ams_delta requires a finite nonnegative voltage");
+                }
+                if (used != number.size() || !std::isfinite(*delta) || *delta < 0)
+                    throw std::runtime_error("+ams_delta requires a finite nonnegative voltage");
+            }
             if (arg == "+ams_stats") stats = true;
         }
         if (netlist.empty() || scope_name.empty())
@@ -195,7 +227,7 @@ class Bridge {
         auto scope = vpi_handle_by_name(scope_name.data(), nullptr);
         if (!scope || vpi_get(vpiType, scope) != vpiModule)
             throw std::runtime_error("module scope not found: " + scope_name);
-        for (int type : {vpiReg, vpiNet}) {
+        for (int type : {vpiReg, vpiNet, vpiRealVar}) {
             if (auto it = vpi_iterate(type, scope)) {
                 while (auto object = vpi_scan(it)) {
                     const auto name = vpi_get_str(vpiName, object);
@@ -206,6 +238,42 @@ class Bridge {
         const int precision = global_precision(nullptr, vpi_get(vpiTimePrecision, nullptr));
         quantum = std::pow(10.0, precision);
         changed();
+    }
+
+    void bind_probes() {
+        for (auto& probe : probes) {
+            auto object = signal(probe.variable);
+            if (vpi_get(vpiType, object) != vpiRealVar)
+                throw std::runtime_error("voltage probe requires a real variable: " + probe.variable);
+            if (std::any_of(probes.begin(), probes.end(), [object](const VoltageProbe& other) {
+                    return other.object == object;
+                }))
+                throw std::runtime_error("multiple voltage probes drive " + probe.variable);
+            probe.object = object;
+            if (probe.node == "0" || probe.node == "gnd") continue;
+            for (std::size_t i = 0; const char* node = kirimaspice_transient_node_name(session.get(), i); ++i) {
+                if (fold(node) == probe.node) {
+                    probe.index = i;
+                    break;
+                }
+            }
+            if (!probe.index) throw std::runtime_error("unknown analog probe node: " + probe.node);
+        }
+    }
+
+    void publish_voltages(bool initial) {
+        if (probes.empty()) return;
+        kirimaspice_point point{};
+        check(kirimaspice_transient_point(session.get(), &point));
+        for (auto& probe : probes) {
+            const double volts = probe.index ? point.node_voltages[*probe.index] : 0.0;
+            if (!initial && delta && std::abs(volts - probe.last) <= *delta) continue;
+            s_vpi_value value{};
+            value.format = vpiRealVal;
+            value.value.real = volts;
+            vpi_put_value(probe.object, &value, nullptr, vpiNoDelay);
+            probe.last = volts;
+        }
     }
 
     static int read_initial(void* context, const char* name, Logic* value) noexcept {
@@ -239,10 +307,12 @@ class Bridge {
         if (binding_error) std::rethrow_exception(binding_error);
         check(result);
         session.reset(raw);
+        if (!operating_points) bind_probes();
         ++operating_points;
         check(kirimaspice_transient_stop_time(raw, &stop));
         ceil_tick(stop);
         outputs.clear();
+        publish_voltages(true);
         for (std::size_t i = 0; const auto* name = kirimaspice_transient_output_name(raw, i); ++i) {
             auto object = pin(name, true);
             kirimaspice_digital_sample sample{};
@@ -292,6 +362,7 @@ class Bridge {
             }
         }
         events.clear();
+        publish_voltages(false);
         ++syncs;
     }
 
