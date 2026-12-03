@@ -89,10 +89,13 @@ cmake -S . -B build \
   -DFST_INCLUDE_DIR="$PWD/../kirimasim/build/dev/_deps/libfst-src/src" \
   -DFST_LIBRARY="$PWD/../kirimasim/build/dev/libkirimasim_fstapi.a"
 cmake --build build
-ctest --test-dir build -R mixed_signal_fst --output-on-failure
+ctest --test-dir build -N
+ctest --test-dir build --no-tests=error --output-on-failure
 ```
 
-The test reads native FST doubles and compares them with an independent C API run of the same RC circuit. It checks all eleven committed times, two early input changes, early HDL termination, and six filter settings including the adjacent floating-point values on either side of the 0.25 V boundary. On 2026-12-03, Surfer 0.7.0 opened the resulting FST and loaded all three signals in the supplied view.
+With both hosts and the FST reader available, CTest lists `mixed_signal_comparison` and `mixed_signal_fst`. To select a specific Icarus installation, pass `-DIVERILOG_EXECUTABLE` and `-DVVP_EXECUTABLE` with the paths to its two executables.
+
+The waveform test reads native FST doubles and compares them with an independent C API run of the same RC circuit. It checks all eleven committed times, two early input changes, early HDL termination, and six filter settings including the adjacent floating-point values on either side of the 0.25 V boundary. On 2026-12-03, Surfer 0.7.0 opened the resulting FST and loaded all three signals in the supplied view.
 
 `+ams_stats` reports committed synchronizations, early replays, late deposits, time-zero solves and time spent in VPI callbacks. The comparison reports the median of each run's total callback time divided by its synchronization count. This includes analog solves, scheduling, and initialization. Host execution between callbacks is excluded.
 
@@ -105,6 +108,18 @@ The release build on macOS arm64 used kirimasim 0.4.0 (`042c95bf5648`), stable I
 - The SAR converted all eight successive mid-code input voltages to codes 0 through 7. It committed 262 synchronizations and replayed 33 intervals after early D/A changes. Callback time per synchronization was 35.932 and 30.801 µs respectively.
 
 Both hosts reported zero late deposits in all three circuits. Timing values describe these local runs and include analog solver work.
+
+### Cross-platform verification on 2026-12-03
+
+Both CTest suites passed on macOS 27.2.1 arm64 and Ubuntu 24.04.5 aarch64. Each used kirimasim 0.4.0 at `e8812898f6c5`, stable Icarus Verilog 13.0, [kirimaspice `9b1e259`](https://github.com/kurochan001/kirimaspice/commit/9b1e2595dd03f95deba0005839f45b2773d34fa6) and the bridge at `595606b`.
+
+| Circuit | Observations per host | Result on both platforms |
+| --- | ---: | --- |
+| RC with one real-valued source | 322 | Maximum capacitor voltage error of 3.51 µV against the exponential response |
+| RC with two real-valued sources | 300 | Both sources took their settled values in the same slot. Maximum capacitor voltage error of 6.14 µV |
+| Bidirectional GPIO | 3 pad and 3 sense transitions | The released pad crossed the rising threshold at 2,687,008 ps |
+
+The reported times and voltages matched across operating systems for both hosts. The sine comparator, oscillator and SAR ADC also produced the same digital traces. Reading the seven FST files from each kirimasim run gave identical transition times, digital values and native double values across operating systems.
 
 ## License
 
