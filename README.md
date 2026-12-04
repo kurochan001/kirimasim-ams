@@ -125,4 +125,4 @@ The reported times and voltages matched across operating systems for both hosts.
 
 ## License
 
-Apache-2.0 WITH LLVM-exception. See [LICENSE](LICENSE).
+Apache-2.0 WITH LLVM-exception. See [LICENSE](LICENSE) and its [bilingual reading copies](LICENSE.md).

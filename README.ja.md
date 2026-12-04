@@ -125,4 +125,4 @@ macOS 27.2.1 arm64 と Ubuntu 24.04.5 aarch64 で、両方の CTest スイート
 
 ## ライセンス
 
-Apache License 2.0 with LLVM Exceptions（`Apache-2.0 WITH LLVM-exception`）です。[LICENSE](LICENSE) を参照してください。
+Apache License 2.0 with LLVM Exceptions（`Apache-2.0 WITH LLVM-exception`）です。[正式な LICENSE](LICENSE) と[日本語参照訳](LICENSE.ja.md)を参照してください。
