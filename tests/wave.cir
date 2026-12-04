@@ -1,4 +1,5 @@
 PWL source and RC low-pass observed alongside a digital drive
+* SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 Vin source 0 PWL(0 .125 4 .625 8 .125)
 R1 source cap 1k
 C1 cap 0 1m

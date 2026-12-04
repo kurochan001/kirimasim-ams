@@ -1,4 +1,5 @@
 Schmitt RC oscillator, initial capacitor voltage zero
+* SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 Adrive [drive] [supply] dac
 Rcharge supply cap 1k
 Cstore cap 0 1n

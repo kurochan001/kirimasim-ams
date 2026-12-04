@@ -1,4 +1,5 @@
 Bidirectional pad with an external pull-up and a capacitive load
+* SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 Vref supply 0 1
 Rpull supply bus 1k
 Cload bus 0 1n

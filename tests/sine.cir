@@ -1,4 +1,5 @@
 Sine comparator, 1 MHz, 0.25 V rising threshold
+* SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 Vwave v 0 SIN(0 1 1MEG)
 Aread [v] [sense] adc
 .model adc adc_bridge(in_low=.25 in_high=.25 cross_tol=.1p rise_delay=0 fall_delay=0)

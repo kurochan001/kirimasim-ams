@@ -1,4 +1,5 @@
 Combinational feedback with no stable operating point
+* SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 Awrite [drive] [volts] dv
 Aread [volts] [sense] av
 Rload volts 0 1k
