@@ -1,11 +1,22 @@
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 cmake_minimum_required(VERSION 3.20)
 project(kirimasim_ams LANGUAGES CXX)
+
+# The bridge is built as C++23, as kirimasim and kirimaspice are. 26 is
+# accepted too, to see when it can move.
+if(NOT DEFINED CMAKE_CXX_STANDARD)
+    set(CMAKE_CXX_STANDARD 23)
+elseif(NOT CMAKE_CXX_STANDARD MATCHES "^(23|26)$")
+    message(FATAL_ERROR "kirimasim-ams is built as C++23 (CMAKE_CXX_STANDARD 23, "
+                        "or 26 to try the next standard), not ${CMAKE_CXX_STANDARD}")
+endif()
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
 find_path(KIRIMASPICE_INCLUDE_DIR kirimaspice/transient.h REQUIRED)
 find_library(KIRIMASPICE_LIBRARY kirimaspice_c REQUIRED)
 find_path(VPI_INCLUDE_DIR vpi_user.h REQUIRED)
 add_library(kirimasim_ams MODULE src/bridge.cpp)
-target_compile_features(kirimasim_ams PRIVATE cxx_std_17)
 target_include_directories(kirimasim_ams PRIVATE "${KIRIMASPICE_INCLUDE_DIR}" "${VPI_INCLUDE_DIR}")
 target_link_libraries(kirimasim_ams PRIVATE "${KIRIMASPICE_LIBRARY}")
 set_target_properties(kirimasim_ams PROPERTIES PREFIX "" SUFFIX ".vpi")
