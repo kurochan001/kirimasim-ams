@@ -1,5 +1,7 @@
 # kirimasim-ams
 
+[日本語](README.ja.md)
+
 A VPI bridge between a digital simulator and a kirimaspice transient session. A SystemVerilog signal drives each analog D/A input, and a variable receives each A/D result. The same plugin runs in kirimasim and Icarus Verilog 13.0. This repository implements the VPI milestone of the [mixed-signal development plan](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.md).
 
 ## Build
