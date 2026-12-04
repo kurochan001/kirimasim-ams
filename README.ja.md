@@ -2,6 +2,11 @@
 
 [English](README.md)
 
+[![C++17](https://img.shields.io/badge/C%2B%2B-17-00599C?logo=cplusplus&logoColor=white)](#ビルド)
+[![Linux](https://img.shields.io/badge/OS-Linux-FCC624?logo=linux&logoColor=black)](#ビルド)
+[![macOS](https://img.shields.io/badge/OS-macOS-000000?logo=apple&logoColor=white)](#ビルド)
+[![License: Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
+
 デジタルシミュレータと kirimaspice の過渡解析セッションをつなぐ VPI ブリッジです。アナログ側の各 D/A 入力を SystemVerilog の信号で駆動し、各 A/D の結果を変数で受け取ります。同じプラグインが kirimasim と Icarus Verilog 13.0 の両方で動きます。このリポジトリは、[デジタル・アナログ混在シミュレーションの開発計画](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.ja.md)のうち、VPI のマイルストーンを実装したものです。
 
 ## ビルド

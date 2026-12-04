@@ -2,6 +2,11 @@
 
 [日本語](README.ja.md)
 
+[![C++17](https://img.shields.io/badge/C%2B%2B-17-00599C?logo=cplusplus&logoColor=white)](#build)
+[![Linux](https://img.shields.io/badge/OS-Linux-FCC624?logo=linux&logoColor=black)](#build)
+[![macOS](https://img.shields.io/badge/OS-macOS-000000?logo=apple&logoColor=white)](#build)
+[![License: Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
+
 A VPI bridge between a digital simulator and a kirimaspice transient session. A SystemVerilog signal drives each analog D/A input, and a variable receives each A/D result. The same plugin runs in kirimasim and Icarus Verilog 13.0. This repository implements the VPI milestone of the [mixed-signal development plan](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.md).
 
 ## Build
