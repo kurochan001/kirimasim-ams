@@ -1,0 +1,28 @@
+# Copyright (c) 2026 The kirimasim-ams Authors
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # kirimasim and kirimaspice at the revisions of the README's cross-platform
+  # verification (2026-12-03). Move them together with a new verification;
+  # the Nightly workflow follows their main branches.
+  pinned:
+    name: pinned
+    uses: ./.github/workflows/build-test.yml
+    with:
+      kirimasim-ref: e8812898f6c5c79d6980780c5b34fc8a03e0989f
+      kirimaspice-ref: 9b1e2595dd03f95deba0005839f45b2773d34fa6

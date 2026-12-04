@@ -1,0 +1,208 @@
+# Copyright (c) 2026 The kirimasim-ams Authors
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+# The job that CI and Nightly share. It builds kirimaspice's C API, kirimasim
+# and Icarus Verilog 13.0, then the bridge, and runs both CTest suites. The
+# checkouts sit side by side in the workspace, as the README's build commands
+# expect.
+name: Build and test
+
+on:
+  workflow_call:
+    inputs:
+      kirimasim-ref:
+        description: Commit or branch of kurochan001/kirimasim
+        required: true
+        type: string
+      kirimaspice-ref:
+        description: Commit or branch of kurochan001/kirimaspice
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  # Icarus Verilog 13.0, the stable release the README's comparisons use: the
+  # commit of tag v13_0. Ubuntu 24.04 packages 12.0 and Homebrew's formula
+  # moves to new releases, so both runners build this commit.
+  ICARUS_COMMIT: dfeee909ed9f20b4870dd93423156c0170c0e1ff
+  # Upstream's include of mach-o/dyld.h, made after 13.0, which the macOS 27
+  # SDK needs (steveicarus/iverilog#1315). Homebrew's 13.0 has it too.
+  ICARUS_FIX: f20865a5ea4ea7f5cdcbb6d19b0751a9390a8978
+  HOMEBREW_NO_AUTO_UPDATE: "1"
+  HOMEBREW_NO_INSTALL_CLEANUP: "1"
+
+jobs:
+  build-test:
+    name: build-test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # GitHub's standard runners: Linux x86-64 with the runner's GCC, and
+        # macOS arm64 with Apple clang. No self-hosted runners: the public logs
+        # of a job name the machine that ran it.
+        os: [ubuntu-24.04, macos-26]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Check out kirimasim-ams
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: kirimasim-ams
+
+      - name: Check out kirimasim
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: kurochan001/kirimasim
+          ref: ${{ inputs.kirimasim-ref }}
+          path: kirimasim
+
+      - name: Check out kirimaspice
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: kurochan001/kirimaspice
+          ref: ${{ inputs.kirimaspice-ref }}
+          path: kirimaspice
+
+      # The cache keys use the commits, so a branch name given by Nightly
+      # reuses a build until that branch moves.
+      - name: Record the revisions
+        id: rev
+        run: |
+          for repo in kirimasim kirimaspice; do
+            echo "$repo=$(git -C "$repo" rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+            git -C "$repo" log -1 --format="$repo %H %cs %s"
+          done
+
+      # bison 3, gperf and autoconf build Icarus Verilog; macOS ships bison 2.3.
+      - name: Install build dependencies
+        run: |
+          if [[ "$RUNNER_OS" == "Linux" ]]; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ninja-build libsuitesparse-dev \
+              zlib1g-dev libbz2-dev autoconf gperf bison flex
+          else
+            brew install ninja suite-sparse autoconf gperf bison
+            echo "$(brew --prefix bison)/bin" >> "$GITHUB_PATH"
+          fi
+
+      # sed reads to the end: with head, a tool that writes after head has
+      # left gets SIGPIPE, which pipefail turns into a failed step.
+      - name: Show tool versions
+        run: |
+          c++ --version | sed -n 1p
+          cmake --version | sed -n 1p
+          python3 --version
+          bison --version | sed -n 1p
+
+      - name: Cache Icarus Verilog
+        id: icarus
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: icarus
+          key: icarus-${{ matrix.os }}-${{ env.ICARUS_COMMIT }}-${{ env.ICARUS_FIX }}
+
+      - name: Check out Icarus Verilog
+        if: steps.icarus.outputs.cache-hit != 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: steveicarus/iverilog
+          ref: ${{ env.ICARUS_COMMIT }}
+          path: iverilog
+
+      - name: Build Icarus Verilog
+        if: steps.icarus.outputs.cache-hit != 'true'
+        working-directory: iverilog
+        run: |
+          git fetch --depth 2 origin "$ICARUS_FIX"
+          git show "$ICARUS_FIX" -- driver/main.c | git apply
+          sh autoconf.sh
+          ./configure --prefix="$GITHUB_WORKSPACE/icarus"
+          make -j"$(getconf _NPROCESSORS_ONLN)"
+          make install
+
+      - name: Check the Icarus Verilog version
+        run: |
+          version="$(icarus/bin/iverilog -V 2>&1 | sed -n 1p)"
+          echo "$version"
+          [[ "$version" == *"version 13.0 (stable)"* ]]
+
+      # Homebrew's prefix is not on CMake's default search path. The installed
+      # library keeps the directories it was linked against, so the bridge
+      # finds SuiteSparse on both runners.
+      - name: Cache kirimaspice's C API
+        id: kirimaspice
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: kirimasim-ams/build/spice
+          key: kirimaspice-c-${{ matrix.os }}-${{ steps.rev.outputs.kirimaspice }}-${{ hashFiles('kirimasim-ams/.github/workflows/build-test.yml') }}
+
+      - name: Build and install kirimaspice's C API
+        if: steps.kirimaspice.outputs.cache-hit != 'true'
+        run: |
+          prefix=()
+          if [[ "$RUNNER_OS" == "macOS" ]]; then
+            prefix=("-DCMAKE_PREFIX_PATH=$(brew --prefix)")
+          fi
+          cmake -S kirimaspice -B kirimaspice/build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_TESTS=OFF -DCMAKE_INSTALL_RPATH_USE_LINK_PATH=ON "${prefix[@]}"
+          cmake --build kirimaspice/build --target kirimaspice_c
+          cmake --install kirimaspice/build --component transient-api --prefix kirimasim-ams/build/spice
+
+      # Only the host executable and the FST library the waveform test reads
+      # with; kirimasim's own CI builds and tests the rest.
+      - name: Cache kirimasim
+        id: kirimasim
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            kirimasim/build/release/src/driver/kirimasim
+            kirimasim/build/release/libkirimasim_fstapi.a
+            kirimasim/build/release/_deps/libfst-src/src
+          key: kirimasim-${{ matrix.os }}-${{ steps.rev.outputs.kirimasim }}-${{ hashFiles('kirimasim-ams/.github/workflows/build-test.yml') }}
+
+      - name: Build kirimasim and its FST library
+        if: steps.kirimasim.outputs.cache-hit != 'true'
+        working-directory: kirimasim
+        run: |
+          cmake --preset release
+          cmake --build --preset release --target kirimasim kirimasim_fstapi
+
+      - name: Configure the bridge
+        working-directory: kirimasim-ams
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_PREFIX_PATH="$PWD/build/spice" \
+            -DVPI_INCLUDE_DIR="$PWD/../kirimasim/src/kernel/include" \
+            -DKIRIMASIM_EXECUTABLE="$PWD/../kirimasim/build/release/src/driver/kirimasim" \
+            -DFST_INCLUDE_DIR="$PWD/../kirimasim/build/release/_deps/libfst-src/src" \
+            -DFST_LIBRARY="$PWD/../kirimasim/build/release/libkirimasim_fstapi.a" \
+            -DIVERILOG_EXECUTABLE="$PWD/../icarus/bin/iverilog" \
+            -DVVP_EXECUTABLE="$PWD/../icarus/bin/vvp"
+
+      - name: Build the bridge
+        run: cmake --build kirimasim-ams/build
+
+      # CMake leaves a suite out when it cannot find a host or the FST reader.
+      - name: Check that both suites are registered
+        run: |
+          ctest --test-dir kirimasim-ams/build -N | tee "$RUNNER_TEMP/tests.txt"
+          grep -q 'mixed_signal_comparison$' "$RUNNER_TEMP/tests.txt"
+          grep -q 'mixed_signal_fst$' "$RUNNER_TEMP/tests.txt"
+
+      - name: Test
+        run: ctest --test-dir kirimasim-ams/build --no-tests=error --output-on-failure
+
+      - name: Upload the host logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: logs-${{ matrix.os }}
+          path: |
+            kirimasim-ams/build/comparison
+            kirimasim-ams/build/waveforms
+          if-no-files-found: ignore

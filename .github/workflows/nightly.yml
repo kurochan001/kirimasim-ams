@@ -1,0 +1,22 @@
+# Copyright (c) 2026 The kirimasim-ams Authors
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+name: Nightly
+
+on:
+  schedule:
+    - cron: "47 19 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # The bridge against the current main branches of kirimasim and
+  # kirimaspice, to see a change there before CI's pinned revisions move.
+  upstream-main:
+    name: upstream main
+    uses: ./.github/workflows/build-test.yml
+    with:
+      kirimasim-ref: main
+      kirimaspice-ref: main
