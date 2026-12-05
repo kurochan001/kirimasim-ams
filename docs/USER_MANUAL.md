@@ -283,7 +283,15 @@ With `+ams_stats`, the number of synchronizations and the callback time are prin
 - A signal that changes every clock, connected to a D/A, causes a re-solve at each change. Do not connect signals the analog side does not need.
 - `+ams_delta` reduces writes, not synchronizations.
 - kirimaspice stops a transient after ITL5 analog steps, 100,000 by default. A run with more points than that needs `.options itl5=<n>` in the netlist, with `n` at least the `.tran` stop time divided by the step, plus the points that D/A changes and A/D crossings add. Reaching the limit ends the run with `transient step failed; rollback before retry` ([troubleshooting](#troubleshooting)).
-- On kirimasim, a probe write takes longer the longer the run has gone on ([kirimasim#198](https://github.com/kurochan001/kirimasim/issues/198)), so a long run with probes is much slower than on Icarus Verilog. In a run of 80,000 synchronizations with one probe, kirimasim 0.5.0 took 39 s and Icarus Verilog 13.0 took 0.2 s. `+ams_delta=0.01` brought kirimasim to 0.9 s, and without the probe it took 0.6 s ([measurement](notes/review-2026-12-05.md#long-runs-on-kirimasim)). Until that issue is fixed, use `+ams_delta` or fewer probes for long runs on kirimasim.
+- On kirimasim, a probe write takes longer the longer the run has gone on ([kirimasim#198](https://github.com/kurochan001/kirimasim/issues/198)), so a long run with probes is much slower than on Icarus Verilog, as the table below shows. Until that issue is fixed, use `+ams_delta` or fewer probes for long runs on kirimasim.
+
+Wall time of one run of 80,000 synchronizations, an RC behind a D/A that toggles every 10 ns, on Ubuntu 24.04.5 x86-64: the median of three runs ([measurement](notes/review-2026-12-05.md#long-runs-on-kirimasim)).
+
+| Run | kirimasim 0.5.0 | Icarus Verilog 13.0 |
+| --- | ---: | ---: |
+| Without a probe | 0.63 s | 0.26 s |
+| One probe | 38.55 s | 0.17 s |
+| One probe, `+ams_delta=0.01` | 0.88 s | Not measured |
 
 ## Run the tests
 
