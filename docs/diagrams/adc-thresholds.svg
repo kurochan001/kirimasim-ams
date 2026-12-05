@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="336" viewBox="0 0 960 336" role="img" aria-labelledby="title desc" xml:lang="en">
+  <!-- Copyright (c) 2026 The kirimasim-ams Authors -->
+  <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+  <title id="title">adc_bridge output against its input voltage, for the three orders of the thresholds</title>
+  <desc id="desc">Three panels plot the A/D output, 0, X or 1, against the input voltage. With in_low below in_high, as in the X both ways case at 0.25 and 0.75 V, the output is 0 at or below in_low, 1 at or above in_high and X between. With equal thresholds, as in the sine comparator at 0.25 V, an input equal to them gives 1. With in_low above in_high, as in the RC oscillator at 0.75 and 0.25 V, the output switches to 1 at or above the larger threshold and to 0 at or below the smaller one, and holds its value between; an input that starts between gives 0.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #243847; }
+    .mono { font-family: ui-monospace, Menlo, Consolas, "Hiragino Sans", monospace; }
+    .title { font-size: 19px; font-weight: 650; }
+    .sub { font-size: 14px; fill: #52616c; }
+    .body { font-size: 16px; }
+    .note { font-size: 13px; fill: #52616c; }
+    .label { font-size: 14px; }
+    .strong { font-weight: 650; }
+    .ok { fill: #137365; }
+    .no { fill: #915328; }
+    .hdl { fill: #145c86; }
+  </style>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5 0 10Z" fill="#145c86"/></marker><marker id="warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5 0 10Z" fill="#915328"/></marker><marker id="grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5 0 10Z" fill="#798b96"/></marker></defs>
+  <rect width="960" height="336" rx="8" fill="#ffffff"/>
+  <defs><marker id="next" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5 0 10Z" fill="#137365"/></marker></defs>
+  <rect x="20" y="16" width="300" height="300" rx="6" fill="#f7fafb" stroke="#d9e2e5"/>
+  <text x="170" y="42" class="label strong mono" text-anchor="middle">in_low &lt; in_high</text>
+  <text x="170" y="64" class="note" text-anchor="middle">"X both ways": 0.25 / 0.75 V</text>
+  <text x="54" y="109" class="label strong" text-anchor="end">1</text>
+  <text x="54" y="149" class="label strong no" text-anchor="end">X</text>
+  <text x="54" y="189" class="label strong" text-anchor="end">0</text>
+  <path d="M68 92V206H306" fill="none" stroke="#798b96" marker-end="url(#grey)"/>
+  <text x="300" y="226" class="note" text-anchor="end">input voltage</text>
+  <path d="M126 96V206M242 96V206" stroke="#bdcbd0" stroke-dasharray="4 4"/>
+  <path d="M68 184H126M242 104H300" stroke="#145c86" stroke-width="3"/>
+  <path d="M126 144H242" stroke="#915328" stroke-width="3"/>
+  <text x="126" y="246" class="note mono" text-anchor="middle">in_low</text>
+  <text x="242" y="246" class="note mono" text-anchor="middle">in_high</text>
+  <text x="170" y="276" class="note" text-anchor="middle">0 at or below in_low, 1 at or</text>
+  <text x="170" y="296" class="note" text-anchor="middle">above in_high, X between</text>
+  <rect x="336" y="16" width="300" height="300" rx="6" fill="#f7fafb" stroke="#d9e2e5"/>
+  <text x="486" y="42" class="label strong mono" text-anchor="middle">in_low = in_high</text>
+  <text x="486" y="64" class="note" text-anchor="middle">sine comparator: 0.25 V</text>
+  <text x="370" y="109" class="label strong" text-anchor="end">1</text>
+  <text x="370" y="149" class="label strong no" text-anchor="end">X</text>
+  <text x="370" y="189" class="label strong" text-anchor="end">0</text>
+  <path d="M384 92V206H622" fill="none" stroke="#798b96" marker-end="url(#grey)"/>
+  <text x="616" y="226" class="note" text-anchor="end">input voltage</text>
+  <path d="M442 96V206" stroke="#bdcbd0" stroke-dasharray="4 4"/>
+  <path d="M384 184H437M442 104H616" stroke="#145c86" stroke-width="3"/>
+  <circle cx="442" cy="104" r="5" fill="#145c86"/>
+  <circle cx="442" cy="184" r="5" fill="#ffffff" stroke="#145c86" stroke-width="2"/>
+  <text x="442" y="246" class="note mono" text-anchor="middle">in_low = in_high</text>
+  <text x="486" y="276" class="note" text-anchor="middle">An input equal to the</text>
+  <text x="486" y="296" class="note" text-anchor="middle">thresholds gives 1</text>
+  <rect x="652" y="16" width="300" height="300" rx="6" fill="#f7fafb" stroke="#d9e2e5"/>
+  <text x="802" y="42" class="label strong mono" text-anchor="middle">in_low &gt; in_high</text>
+  <text x="802" y="64" class="note" text-anchor="middle">RC oscillator: 0.75 / 0.25 V</text>
+  <text x="686" y="109" class="label strong" text-anchor="end">1</text>
+  <text x="686" y="149" class="label strong no" text-anchor="end">X</text>
+  <text x="686" y="189" class="label strong" text-anchor="end">0</text>
+  <path d="M700 92V206H938" fill="none" stroke="#798b96" marker-end="url(#grey)"/>
+  <text x="932" y="226" class="note" text-anchor="end">input voltage</text>
+  <path d="M700 184H874V108" fill="none" stroke="#145c86" stroke-width="3" marker-end="url(#arrow)"/>
+  <path d="M932 104H758V180" fill="none" stroke="#137365" stroke-width="3" marker-end="url(#next)"/>
+  <text x="758" y="246" class="note mono" text-anchor="middle">in_high</text>
+  <text x="874" y="246" class="note mono" text-anchor="middle">in_low</text>
+  <text x="802" y="276" class="note" text-anchor="middle">Holds its value between.</text>
+  <text x="802" y="296" class="note" text-anchor="middle">Starting between gives 0</text>
+</svg>

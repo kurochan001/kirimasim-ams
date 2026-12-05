@@ -96,6 +96,8 @@ Inputs are analog nodes and outputs are digital signals.
 - With equal thresholds: an input equal to them gives 1.
 - With `in_low` > `in_high`: hysteresis. The output switches to 1 at or above the larger threshold and to 0 at or below the smaller one, and holds its previous value between. An input that starts between gives 0.
 
+![The A/D output against the input voltage. With in_low below in_high, as in the X both ways case, it is 0 at or below in_low, X between and 1 at or above in_high. With equal thresholds, as in the sine comparator, an input equal to them gives 1. With in_low above in_high, as in the RC oscillator, it switches to 1 at or above the larger threshold and to 0 at or below the smaller one, and holds its value between.](diagrams/adc-thresholds.svg)
+
 Two A/D outputs on one digital signal end the run with `multiple A/D drivers for <signal>`.
 
 ![The X both ways case over 9 ns. The D/A input d is X, then 0 at 1 ns, 1 at 3 ns, X at 5 ns and 0 at 7 ns. Its node starts at out_undef, 0.5 V, and moves at the slope of a full swing in t_rise or t_fall, 1 ns. The A/D output q, with thresholds 0.25 and 0.75 V, is X between them: X at 0, 0 at 1.25 ns, X at 3.25 ns, 1 at 3.75 ns, X at 5.25 ns and 0 at 7.25 ns.](diagrams/boundary-x.svg)
