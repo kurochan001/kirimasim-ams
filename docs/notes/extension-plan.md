@@ -58,6 +58,9 @@ These limits were confirmed by reading `src/bridge.cpp`, the README and kirimasp
 | 10 | No install step, version number or release tag | `CMakeLists.txt` has no `install()` or `VERSION`, and the remote has no tags |
 | 11 | Linux and macOS only | The README badges and the CI matrix |
 | 12 | Reaching the analog stop time also ends the HDL run | `read_only()` calls `vpi_control(vpiFinish, 0)` at the `.tran` stop time |
+| 13 | A mistyped plusarg starting with `+ams_` is ignored, not reported | `start()` checks six fixed names and skips everything else |
+| 14 | `+ams_delta` does not accept SPICE scale suffixes such as `250m` | It is read with `std::stod`, and any characters left after the number are an error |
+| 15 | The host's exit status can be 0 even after a bridge error | kirimasim handles `vpiFinish` by the rules of `$finish` (the VPI contract), and `$finish` exits with 0 (section 5 of the CLI specification). The tests judge by the diagnostic in the log, not by the exit status |
 
 ## Direction
 
@@ -69,7 +72,7 @@ The goal is to connect real mixed-signal circuits without rewriting the testbenc
 - Circuits: run circuits with transistors and check them against an independent run (limit 9).
 - Quantities: currents, differential voltages and threshold crossings available to the HDL (limits 4–6).
 - Speed: fewer synchronizations, with targets set only after measuring (limit 7).
-- Operation: installable, versioned, and connected to regression and debugging tools (limit 10).
+- Operation: installable, versioned, reporting misuse and failures reliably, and connected to regression and debugging tools (limits 10, 13–15).
 
 ### Principles kept
 
@@ -117,13 +120,13 @@ An arrow means "must be finished first". The lower two groups wait for work in o
 
 | | Milestone | Content | Limits removed | Needs | Size |
 | --- | --- | --- | --- | --- | --- |
-| M6 | Foundation and release 0.1.0 | Split the bridge so that several can exist; add installation and a version | 10 | Nothing | M |
+| M6 | Foundation and release 0.1.0 | Split the bridge so that several can exist; add installation and a version; catch mistyped plusargs, accept scale factors in `+ams_delta`, and investigate the exit status after errors | 10, 13, 14 | Nothing | M |
 | M7 | Wider connections | Configuration file, hierarchical names, vectors, current and differential probes, per-probe thresholds | 2, 4, 6, 8, 12 | M6 | L |
 | M8 | Record, replay and transistor circuits | Record D/A changes and replay them in standalone kirimaspice and ngspice-47 to compare | 9 | M6 | L |
 | M9 | Several analog blocks | Any number of netlist and scope pairs in one run | 1 | M7 | M |
 | M10 | Real-valued connections and analog events | Current-source drives, ramped drives, crossing events on any node, parameter overrides | 5 | M7, kirimaspice API additions | L |
 | M11 | Fewer synchronizations | Breakdown measurement, multi-step lookahead, variable steps | 7 | M8; variable steps need kirimaspice session support | L |
-| M12 | Debug and regression output | Generated probes, a synchronization trace, JSON statistics, failing exit status | — | M7 | M |
+| M12 | Debug and regression output | Generated probes, a synchronization trace, JSON statistics, failing exit status | 15 | M7 | M |
 | M13 | New kirimasim features | Running alongside cocotb, P9 pause, P11 save and restore, P13 waveform viewing | 3 | kirimasim P5.6, P9, P11, P13 | L |
 
 Sizes are S for a day or less, M for a few days and L for a week or more. They are estimates on the same scale as kirimaspice's TODO, not measurements. Limit 11 (operating systems) is in no milestone.
@@ -134,7 +137,7 @@ Each milestone pairs its work with its completion criteria. As in M1–M5, the c
 
 ### M6: Foundation and release 0.1.0
 
-Before adding features, restructure the bridge so that several can exist, and make it installable at a known version. Behavior does not change.
+Before adding features, restructure the bridge so that several can exist, and make it installable at a known version. The split itself does not change behavior. After it, fix the behaviors users are likely to trip over, then release v0.1.0.
 
 Work:
 
@@ -143,13 +146,20 @@ Work:
 3. Add `install()` and a version to CMake. Install the plugin, `rtl/` and the documentation.
 4. Add a `+ams_version` plusarg that prints the version.
 5. Add a CHANGELOG and a design note on synchronization. Move user-facing examples from `tests/` to `examples/`.
-6. Tag v0.1.0, with the kirimasim and kirimaspice revisions used for verification in the release notes.
+6. Make an unknown plusarg starting with `+ams_` an error (limit 13), with the closest valid name suggested in the message. State in the reference manual and the CHANGELOG that the bridge reserves plusargs starting with `+ams_`.
+7. Read `+ams_delta` by kirimaspice's scale factor rule ([NETLIST_CONVENTIONS, rule 1](https://github.com/kurochan001/kirimaspice/blob/main/docs/spec/NETLIST_CONVENTIONS.md#1-scale-factors)) (limit 14). `250m` is 0.25 and `1meg` is 10<sup>6</sup>, and letters after a scale factor are ignored, so `250mV` is also 0.25. kirimaspice's C API has no function that reads numbers, so implement the same rule in the bridge and use NETLIST_CONVENTIONS's examples as its tests. M7's configuration file reads numbers with the same function.
+8. Investigate, with a VPI probe on both hosts, the exit status after a bridge error (limit 15). Record the status after `vpi_control(vpiFinish, 1)`, and if a host offers a way to make it non-zero, use it for bridge errors. In kirimasim, `vpi_control(vpiStop)` follows `--stop`, so also look at combining it with `--stop=error`. Icarus Verilog's `vvp` enters interactive mode on `$stop`, so do not use `vpiStop` there. Anything that needs kirimasim's cooperation is agreed in M12.
+9. Update the reference manual, the user manual and the FAQ for items 6–8.
+10. Tag v0.1.0, with the kirimasim and kirimaspice revisions used for verification in the release notes.
 
 Done when:
 
 - The existing 11 cases and the FST test give the same transition times and the same double values before and after the split.
 - Unit tests cover rollback and the time-zero iteration without a host.
 - The README examples run with only the plugin installed by `cmake --install`.
+- A typo such as `+ams_prob=cap:cap` is an error on both hosts, suggesting the valid name.
+- `+ams_delta=250m` and `+ams_delta=250mV` give the same probe values as `+ams_delta=0.25` on both hosts. A value that does not start with a number is still an error.
+- For both hosts, the README states the exit status after a bridge error and whether there is a way to make it non-zero.
 
 ### M7: Wider connections
 
@@ -275,7 +285,7 @@ Work:
 1. Generate probes: a script that writes, from a netlist, a SystemVerilog module with `real` variables for all or chosen nodes, and the matching configuration file. The host still writes the waveforms.
 2. Add a synchronization trace, `+ams_trace=<file>`, one line per commit, rollback and A/D report.
 3. Write statistics as JSON as well, in a form kirimasim-regress can aggregate.
-4. Report failures reliably. As the README notes, a host can exit normally even when the bridge requests an end through VPI. Agree with kirimasim on how bridge errors reach kirimasim's `--result` and `--fail-on-error`.
+4. Report failures reliably (limit 15). kirimasim ends a run stopped by `vpiFinish` with status 0. Propose to kirimasim, as part of P5.6's VPI work, a way for a plugin to report failure so that the run ends with status 1, and to have it recorded in the `--result` file. Choose the way for Icarus Verilog from what M6 found.
 5. Add the configuration format and the new diagnostics to the user documentation (the [user manual](../USER_MANUAL.md), the [reference manual](../REFERENCE_MANUAL.md) and the [FAQ](../FAQ.md)).
 
 Done when:
@@ -326,6 +336,7 @@ The largest risk is that M10 and later stall while waiting for other repositorie
 | Very short analog steps just before a tick | Storage elements lose their derivatives; today `read_only()` avoids this with a special case | Put boundary times into M6's unit tests |
 | kirimasim evaluates parts that VPI touches on its normal path rather than fused | The digital side may run slower (not measured) | Measure whole-run time, not only callback time |
 | kirimasim's P9 and P11 are not approved | M13's timing is unknown | Keep M13's items independent and start each when it can |
+| Reserving plusargs starting with `+ams_` | A user's own plusargs starting with `+ams_` become errors from M6 | State the reservation in the reference manual and the CHANGELOG, and explain it in the error message |
 
 ### Decisions
 
@@ -337,14 +348,16 @@ The largest risk is that M10 and later stall while waiting for other repositorie
 | E4 | Pass bounds for transistor circuits | Set bounds on the ngspice-47 differences first, or measure first | Measure first |
 | E5 | More operating systems and hosts (Windows, Verilator and so on) | Add them, or not now | Not now; the kirimaspice plan also leaves hosts other than kirimasim and Icarus out of scope |
 | E6 | How to ask kirimaspice for API | One plan note for all, or one issue per feature | One issue per feature, one row of the M10 table each |
+| E7 | Unknown `+ams_` plusargs | Stop with an error, or warn and continue | An error, so that a typo cannot silently run to the end with unintended settings |
 
 ## Next steps
 
 The first checkpoint is M6 done and v0.1.0 tagged. In parallel, finish the probes and issues early so that later milestones do not wait.
 
 - [x] Put this plan in `docs/notes/` (2026-12-05)
-- [ ] Decide E2–E6
+- [ ] Decide E2–E7
 - [ ] Split `src/bridge.cpp` and add unit tests with a fake VPI (M6)
+- [ ] Catch unknown `+ams_` plusargs, accept scale factors in `+ams_delta`, and investigate the exit status after errors on both hosts (M6)
 - [ ] Add `install()`, a version and a CHANGELOG, and tag v0.1.0 (M6)
 - [ ] Add bit-select and vector reads and writes to `tests/probe.c` and check both hosts (preparing M7)
 - [ ] Open kirimaspice issues for M10's four APIs and for variable steps in sessions
