@@ -87,6 +87,16 @@ void deposit(vpiHandle object, Logic logic, Tick delay) {
     vpi_put_value(object, &value, delay ? &time : nullptr, delay ? vpiPureTransportDelay : vpiNoDelay);
 }
 
+double tick_length(int precision) {
+    // Each literal is the double nearest to its power of ten. std::pow need
+    // not return that double, though glibc and Apple's libm do for these.
+    static constexpr double lengths[] = {1e-15, 1e-14, 1e-13, 1e-12, 1e-11, 1e-10, 1e-9, 1e-8, 1e-7,
+                                         1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1, 1e0, 1e1, 1e2};
+    if (precision < -15 || precision > 2)
+        throw std::runtime_error("time precision outside 1 fs to 100 s: 1e" + std::to_string(precision) + " s");
+    return lengths[precision + 15];
+}
+
 int global_precision(vpiHandle parent, int precision) {
     // Some VPI hosts implement the property only on an elaborated module.
     if (auto it = vpi_iterate(vpiModule, parent)) {
@@ -275,7 +285,7 @@ class Bridge {
             }
         }
         const int precision = global_precision(nullptr, vpi_get(vpiTimePrecision, nullptr));
-        quantum = std::pow(10.0, precision);
+        quantum = tick_length(precision);
         for (auto& in : voltage_inputs) {
             in.object = signal(in.variable);
             if (vpi_get(vpiType, in.object) != vpiRealVar)

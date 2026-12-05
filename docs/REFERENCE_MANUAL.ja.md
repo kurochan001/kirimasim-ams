@@ -146,7 +146,7 @@ module kirimasim_ams_gpio(inout wire pad, input wire output_enable);
 
 ### 目盛り
 
-ブリッジの時間の単位（目盛り）は、`vpi_get(vpiTimePrecision, NULL)` と、すべてのモジュールの時間精度のうち、いちばん細かいものです。アナログの時刻は目盛りの数に精度を掛けたものです。
+ブリッジの時間の単位（目盛り）は、`vpi_get(vpiTimePrecision, NULL)` と、すべてのモジュールの時間精度のうち、いちばん細かいものです。アナログの時刻は目盛りの数に精度を掛けたものです。精度は計算せず、`1e-15`（1 fs）から `1e2`（100 s）までの 10 のべきの 10 進のリテラルで表します。
 
 - アナログの確定点は、どれも目盛りの時刻か、アナログの終了時刻にあります。
 - アナログの時刻が目盛りから 4 ulp 以内で、目盛りの半分より近いときは、その目盛りとして扱います。そこで終わったステップは、目盛りの時刻で終わるように解き直します。そこにある A/D のイベントはその目盛りで書き、終了時刻がそこにあれば、その目盛りで実行を終えます。このため、`.tran` の刻みが目盛りの整数倍なら、点は刻みの格子の上に残ります。
@@ -275,6 +275,7 @@ kirimaspice が返したメッセージは、そのまま出ます。ネット�
 - `next analog point did not advance a tick`
 - `session API failure`
 - `could not locate the analog runtime`、`could not retain the analog runtime`（macOS のみ）
+- `time precision outside 1 fs to 100 s: 1e<n> s`
 
 ## ビルドのオプション
 

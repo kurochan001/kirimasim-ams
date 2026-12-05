@@ -146,7 +146,7 @@ module kirimasim_ams_gpio(inout wire pad, input wire output_enable);
 
 ### Ticks
 
-The bridge's unit of time, the tick, is the finest of `vpi_get(vpiTimePrecision, NULL)` and every module's time precision. An analog time is a tick count times that precision.
+The bridge's unit of time, the tick, is the finest of `vpi_get(vpiTimePrecision, NULL)` and every module's time precision. An analog time is a tick count times that precision. The precision is taken as the decimal literal of its power of ten, from `1e-15` (1 fs) to `1e2` (100 s), not computed.
 
 - Every committed analog point lies on a tick or at the analog stop time.
 - An analog time within 4 ulps of a tick, and less than half a tick from it, counts as that tick. A step that ends there is solved again to end at the tick itself. An A/D event there is due at that tick, and a stop time there ends the run at that tick. With a `.tran` step of a whole number of ticks, the points therefore stay on the step grid.
@@ -275,6 +275,7 @@ These messages indicate a defect in the host or the bridge. Please report them w
 - `next analog point did not advance a tick`
 - `session API failure`
 - `could not locate the analog runtime`, `could not retain the analog runtime` (macOS only)
+- `time precision outside 1 fs to 100 s: 1e<n> s`
 
 ## Build options
 
