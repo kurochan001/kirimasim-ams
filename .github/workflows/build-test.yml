@@ -79,16 +79,24 @@ jobs:
           done
 
       # bison 3, gperf and autoconf build Icarus Verilog; macOS ships bison 2.3.
+      # The SuiteSparse version goes into the key of kirimaspice's cached C
+      # API, which links against it, so a runner image with a new SuiteSparse
+      # builds the library again.
       - name: Install build dependencies
+        id: deps
         run: |
           if [[ "$RUNNER_OS" == "Linux" ]]; then
             sudo apt-get update
             sudo apt-get install -y --no-install-recommends ninja-build libsuitesparse-dev \
               zlib1g-dev libbz2-dev autoconf gperf bison flex
+            suitesparse="$(dpkg-query -W -f='${Version}' libsuitesparse-dev)"
           else
             brew install ninja suite-sparse autoconf gperf bison
             echo "$(brew --prefix bison)/bin" >> "$GITHUB_PATH"
+            suitesparse="$(brew list --versions suite-sparse | awk '{print $2}')"
           fi
+          echo "SuiteSparse $suitesparse"
+          echo "suitesparse=${suitesparse//[^A-Za-z0-9._+-]/_}" >> "$GITHUB_OUTPUT"
 
       # sed reads to the end: with head, a tool that writes after head has
       # left gets SIGPIPE, which pipefail turns into a failed step.
@@ -139,7 +147,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: kirimasim-ams/build/spice
-          key: kirimaspice-c-${{ matrix.os }}-${{ steps.rev.outputs.kirimaspice }}-${{ hashFiles('kirimasim-ams/.github/workflows/build-test.yml') }}
+          key: kirimaspice-c-${{ matrix.os }}-suitesparse-${{ steps.deps.outputs.suitesparse }}-${{ steps.rev.outputs.kirimaspice }}-${{ hashFiles('kirimasim-ams/.github/workflows/build-test.yml') }}
 
       - name: Build and install kirimaspice's C API
         if: steps.kirimaspice.outputs.cache-hit != 'true'
