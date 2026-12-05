@@ -62,6 +62,8 @@ cmake --build build
 
 実行時には、ホストのローダーが `kirimaspice_c` の共有ライブラリと SuiteSparse を見つけられる必要があります。CI は kirimaspice を `-DCMAKE_INSTALL_RPATH_USE_LINK_PATH=ON` で構成し、インストールしたライブラリにリンク先のディレクトリを残しています。
 
+![kirimaspice、kirimasim-ams、kirimasim を並べて置く。kirimaspice で kirimaspice_c をビルドし、transient-api コンポーネントを kirimasim-ams/build/spice にインストールする。CMake はそれを CMAKE_PREFIX_PATH で、kirimasim の vpi_user.h を VPI_INCLUDE_DIR で見つけ、build/kirimasim_ams.vpi をビルドする。実行時には kirimasim か vvp がプラグインを読み込み、プラグインが libkirimaspice_c と SuiteSparse を読み込む。](diagrams/build-layout.ja.svg)
+
 ## 最初のシミュレーション
 
 リポジトリの `tests/` にある正弦波の比較器を動かします。ネットリストは、振幅 1 V、1 MHz の正弦波を、しきい値 0.25 V の A/D で論理値にします。

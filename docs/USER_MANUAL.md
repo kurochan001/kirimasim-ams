@@ -62,6 +62,8 @@ This produces `build/kirimasim_ams.vpi`. If CMake cannot find kirimaspice's head
 
 At run time, the host's loader must find the `kirimaspice_c` shared library and SuiteSparse. CI configures kirimaspice with `-DCMAKE_INSTALL_RPATH_USE_LINK_PATH=ON`, so the installed library keeps the directories it was linked against.
 
+![kirimaspice, kirimasim-ams and kirimasim side by side. kirimaspice_c is built in kirimaspice, and its transient-api component is installed into kirimasim-ams/build/spice. CMake finds that through CMAKE_PREFIX_PATH and the vpi_user.h of kirimasim through VPI_INCLUDE_DIR, and builds build/kirimasim_ams.vpi. At run time kirimasim or vvp loads the plugin, which loads libkirimaspice_c and SuiteSparse.](diagrams/build-layout.svg)
+
 ## A first simulation
 
 Run the sine comparator in `tests/`. The netlist turns a 1 V, 1 MHz sine into a logic value with an A/D threshold of 0.25 V.

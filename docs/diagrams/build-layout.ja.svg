@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="440" viewBox="0 0 960 440" role="img" aria-labelledby="title desc" xml:lang="ja">
+  <!-- Copyright (c) 2026 The kirimasim-ams Authors -->
+  <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+  <title id="title">3 つのチェックアウトからビルドが使うものと、ホストが読み込むもの</title>
+  <desc id="desc">kirimaspice、kirimasim-ams、kirimasim を並べて置く。kirimaspice の C API（kirimaspice_c）をビルドし、transient-api コンポーネントを kirimasim-ams/build/spice にインストールすると、include/kirimaspice/transient.h と lib の下の共有ライブラリができる。kirimasim は src/kernel/include の vpi_user.h を与える。kirimasim-ams の CMake は前者を CMAKE_PREFIX_PATH で、後者を VPI_INCLUDE_DIR で見つけ、build/kirimasim_ams.vpi をビルドする。実行時には kirimasim（--vpi）か vvp（-M と -m）がプラグインを読み込み、プラグインは kirimaspice_c と SuiteSparse を読み込む。動的ローダーが両方を見つけられる必要がある。</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #243847; }
+    .mono { font-family: ui-monospace, Menlo, Consolas, "Hiragino Sans", monospace; }
+    .title { font-size: 19px; font-weight: 650; }
+    .sub { font-size: 14px; fill: #52616c; }
+    .body { font-size: 16px; }
+    .note { font-size: 13px; fill: #52616c; }
+    .label { font-size: 14px; }
+    .strong { font-weight: 650; }
+    .ok { fill: #137365; }
+    .no { fill: #915328; }
+    .hdl { fill: #145c86; }
+  </style>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5 0 10Z" fill="#145c86"/></marker><marker id="warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5 0 10Z" fill="#915328"/></marker><marker id="grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5 0 10Z" fill="#798b96"/></marker></defs>
+  <rect width="960" height="440" rx="8" fill="#ffffff"/>
+  <text x="160" y="36" class="title mono" text-anchor="middle">kirimaspice/</text>
+  <text x="160" y="58" class="sub" text-anchor="middle">SPICE シミュレータ。先にビルド</text>
+  <text x="480" y="36" class="title mono" text-anchor="middle">kirimasim-ams/</text>
+  <text x="480" y="58" class="sub" text-anchor="middle">このリポジトリ</text>
+  <text x="800" y="36" class="title mono" text-anchor="middle">kirimasim/</text>
+  <text x="800" y="58" class="sub" text-anchor="middle">ホスト。VPI のヘッダーも</text>
+  <rect x="20" y="78" width="280" height="122" rx="6" fill="#f1f4f6" stroke="#798b96"/>
+  <text x="36" y="104" class="label strong mono">build/</text>
+  <text x="36" y="126" class="note mono">cmake --build build</text>
+  <text x="52" y="144" class="note mono">--target kirimaspice_c</text>
+  <text x="36" y="162" class="note mono">cmake --install build</text>
+  <text x="52" y="180" class="note mono">--component transient-api</text>
+  <rect x="340" y="78" width="280" height="122" rx="6" fill="#e9f4f1" stroke="#137365"/>
+  <text x="356" y="104" class="label strong mono ok">build/spice/</text>
+  <text x="356" y="126" class="note mono">include/kirimaspice/transient.h</text>
+  <text x="356" y="144" class="note mono">lib/libkirimaspice_c.{so,dylib}</text>
+  <rect x="660" y="78" width="280" height="122" rx="6" fill="#f1f4f6" stroke="#798b96"/>
+  <text x="676" y="104" class="label strong mono">src/kernel/include/</text>
+  <text x="676" y="126" class="note mono">vpi_user.h</text>
+  <path d="M300 139H338" stroke="#145c86" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <path d="M480 200V246" stroke="#145c86" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+  <text x="490" y="228" class="note mono">CMAKE_PREFIX_PATH</text>
+  <path d="M800 200V272H624" fill="none" stroke="#145c86" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+  <text x="810" y="228" class="note mono">VPI_INCLUDE_DIR</text>
+  <rect x="340" y="248" width="280" height="64" rx="6" fill="#e9f4f1" stroke="#137365"/>
+  <text x="480" y="274" class="label strong mono ok" text-anchor="middle">build/kirimasim_ams.vpi</text>
+  <text x="480" y="296" class="note mono" text-anchor="middle">cmake --build build</text>
+  <path d="M480 312V346" stroke="#145c86" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <rect x="20" y="348" width="920" height="76" rx="6" fill="#eef4f7" stroke="#bdcbd0"/>
+  <text x="36" y="374" class="label strong">実行時</text>
+  <text x="36" y="396" class="note mono">kirimasim --vpi=build/kirimasim_ams.vpi …   または   vvp -Mbuild -mkirimasim_ams …</text>
+  <text x="36" y="416" class="note">プラグインは SuiteSparse をリンクした libkirimaspice_c を読み込む。動的ローダーが両方を見つける必要がある。</text>
+</svg>
