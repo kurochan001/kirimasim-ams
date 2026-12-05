@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="584" viewBox="0 0 680 584" role="img" aria-labelledby="title desc" xml:lang="ja">
+  <!-- Copyright (c) 2026 The kirimasim-ams Authors -->
+  <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+  <title id="title">kirimasim-ams · 開発の進捗</title>
+  <desc id="desc">M1〜M5 は完了。M1 と M2 は kirimaspice、ブリッジの M3〜M5 はこのリポジトリで、2026-12-03 に kirimasim 0.4.0 と Icarus Verilog 13.0 で検証。CI の Ubuntu 24.04 x86-64 と macOS 26 arm64 で、比較の11ケースすべてが両ホストで合格し、FST の読み戻しテストも合格。次は M6。M14〜M16 の FMI 3 の FMU を含む M7〜M16 は計画段階。</desc>
+  <style>
+    text { font-family: Inter, -apple-system, "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #172c37; }
+    .title { font-size: 28px; font-weight: 700; }
+    .date, .status { font-size: 15px; fill: #425661; }
+    .section { font-size: 20px; font-weight: 650; }
+    .id { font-family: "SFMono-Regular", Consolas, monospace; font-size: 15px; font-weight: 650; }
+    .name, .phase { font-size: 17px; font-weight: 600; }
+    .active { fill: #006052; }
+  </style>
+  <rect x="1" y="1" width="678" height="582" rx="12" fill="#fcfdfb" stroke="#cdd8d9"/>
+  <path d="M25 25v22" stroke="#007d69" stroke-width="4"/>
+  <text x="38" y="47" class="title">開発の進捗</text>
+  <text x="655" y="44" class="date" text-anchor="end">2026-12-05</text>
+  <rect x="24" y="69" width="204" height="48" rx="6" fill="#edf2f2"/>
+  <path d="M37 93l4 4 7-9" fill="none" stroke="#385866" stroke-width="2.5"/>
+  <text x="56" y="99" class="phase">M1–M2</text>
+  <text x="216" y="99" class="status" text-anchor="end">完了</text>
+  <rect x="238" y="69" width="204" height="48" rx="6" fill="#d7f0e9"/>
+  <path d="M251 93l4 4 7-9" fill="none" stroke="#006052" stroke-width="2.5"/>
+  <text x="270" y="99" class="phase">M3–M5</text>
+  <text x="430" y="99" class="status active" text-anchor="end">完了</text>
+  <rect x="452" y="69" width="204" height="48" rx="6" fill="#f1f3f4"/>
+  <circle cx="470" cy="93" r="5.5" fill="none" stroke="#64757d" stroke-width="1.7"/>
+  <text x="484" y="99" class="phase">M6–M16</text>
+  <text x="644" y="99" class="status" text-anchor="end">計画</text>
+  <text x="25" y="150" class="name">M3〜M5 の進捗</text>
+  <text x="655" y="150" class="section active" text-anchor="end">完了</text>
+  <rect x="25" y="161" width="630" height="7" rx="3.5" fill="#dce9e5"/>
+  <rect x="25" y="161" width="630" height="7" rx="3.5" fill="#007461"/>
+  <text x="25" y="190" class="status">2026-12-03 に kirimasim 0.4.0 と Icarus Verilog 13.0 で検証</text>
+  <text x="25" y="230" class="section">マイルストーン</text>
+  <path d="M24 243h632" stroke="#bdccce"/>
+  <text x="26" y="269" class="id">M1–M2</text>
+  <text x="114" y="269" class="name">セッションと境界の素子</text>
+  <text x="654" y="269" class="status" text-anchor="end">kirimaspice で ngspice 47 と照合</text>
+  <path d="M24 279h632" stroke="#dce4e4"/>
+  <text x="26" y="303" class="id">M3</text>
+  <text x="114" y="303" class="name">ブリッジ</text>
+  <text x="654" y="303" class="status active" text-anchor="end">kirimasim と Icarus 13.0 で同じエッジ</text>
+  <path d="M24 313h632" stroke="#dce4e4"/>
+  <text x="26" y="337" class="id">M4</text>
+  <text x="114" y="337" class="name">一つの波形</text>
+  <text x="654" y="337" class="status active" text-anchor="end">FST の値が各確定時刻で C API と一致</text>
+  <path d="M24 347h632" stroke="#dce4e4"/>
+  <text x="26" y="371" class="id">M5</text>
+  <text x="114" y="371" class="name">実数値と双方向の接続</text>
+  <text x="654" y="371" class="status active" text-anchor="end">RC の誤差は最大 6.14 µV</text>
+  <path d="M24 381h632" stroke="#dce4e4"/>
+  <text x="26" y="405" class="id">M6</text>
+  <text x="114" y="405" class="name">土台とリリース 0.1.0</text>
+  <text x="654" y="405" class="status" text-anchor="end">次に着手</text>
+  <path d="M24 415h632" stroke="#dce4e4"/>
+  <text x="26" y="439" class="id">M7–M13</text>
+  <text x="114" y="439" class="name">ブリッジの拡張</text>
+  <text x="654" y="439" class="status" text-anchor="end">計画</text>
+  <path d="M24 449h632" stroke="#dce4e4"/>
+  <text x="26" y="473" class="id">M14–M16</text>
+  <text x="114" y="473" class="name">FMI 3 の FMU</text>
+  <text x="654" y="473" class="status" text-anchor="end">計画</text>
+  <path d="M24 483h632" stroke="#dce4e4"/>
+  <rect x="24" y="499" width="632" height="60" rx="6" fill="#e5f4ef"/>
+  <text x="37" y="524" class="name active">比較の11ケースすべてが両ホストで合格</text>
+  <text x="37" y="546" class="status">CI の Ubuntu 24.04 x86-64 と macOS 26 arm64。FST の読み戻しテストも合格</text>
+</svg>

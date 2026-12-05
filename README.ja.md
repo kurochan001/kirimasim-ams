@@ -13,6 +13,8 @@
 
 デジタルシミュレータと kirimaspice の過渡解析セッションをつなぐ VPI ブリッジです。アナログ側の各 D/A 入力を SystemVerilog の信号で駆動し、各 A/D の結果を変数で受け取ります。同じプラグインが kirimasim と Icarus Verilog 13.0 の両方で動きます。このリポジトリは、[デジタル・アナログ混在シミュレーションの開発計画](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.ja.md)のうち、M3〜M5（ブリッジ、一つの波形、実数値と双方向の接続）を実装したものです。
 
+[![M1〜M5 は完了。M1 と M2 は kirimaspice、ブリッジの M3〜M5 はこのリポジトリで、2026-12-03 に kirimasim 0.4.0 と Icarus Verilog 13.0 で検証。CI の Ubuntu 24.04 x86-64 と macOS 26 arm64 で、比較の11ケースすべてが両ホストで合格し、FST の読み戻しテストも合格。次は M6。M14〜M16 の FMI 3 の FMU を含む M7〜M16 は計画段階。](docs/diagrams/development-progress.ja.svg)](docs/notes/extension-plan.ja.md)
+
 ![デジタルホスト（kirimasim または Icarus Verilog）が kirimasim_ams.vpi を読み込む。ネットリストで名前を指定した 1 ビットの HDL 信号が dac_bridge の入力を駆動し、adc_bridge の出力を受け取る。real 変数で独立 DC 電源を駆動し、別の real 変数でノード電圧を受け取れる。波形はホストが記録する。](docs/diagrams/bridge-overview.ja.svg)
 
 ## ビルド
