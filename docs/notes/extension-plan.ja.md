@@ -577,7 +577,7 @@ CI は今の 2 環境（Ubuntu 24.04 x86-64 と macOS 26 arm64）を保ち、FMU
 - [ ] `install()`、バージョン、CHANGELOG を足し、v0.1.0 のタグを打つ（M6）
 - [x] VPI プローブで、目印の変数によるインスタンスの探索と `real` 型のポートを、両ホストで確かめる（M7 の準備。2026-12-05 に Linux で確認、[記録](m7-shell-probe.ja.md)。以後は CI で毎回確かめる）
 - [x] ステップが目盛りから丸めの範囲で終わったとき、アナログの点を刻みの格子に保つ（[issue #1](https://github.com/kurochan001/kirimasim-ams/issues/1)、2026-12-05、[レビュー](review-2026-12-05.ja.md)）
-- [ ] [2026-12-05 のレビュー](review-2026-12-05.ja.md#提案)の提案を M6 で取り上げる
+- [x] [2026-12-05 のレビュー](review-2026-12-05.ja.md#提案)の提案を取り上げる（2026-12-05、[その後の対応](review-2026-12-05.ja.md#その後の対応)）
 - [ ] kirimaspice と ngspice がノード名に使える文字を確かめる（E9、M7 の準備）
 - [ ] kirimaspice に、M10 の API 4 件とセッションの可変刻み対応の Issue を立てる
 - [x] kirimaspice に、ステップが失敗した理由（ITL5 など）がわかるステータスかメッセージ（[kirimaspice#1](https://github.com/kurochan001/kirimaspice/issues/1)）と、D/A のランプの終わりが現在時刻から丸めの範囲にあるときに到達済みとして扱うこと（[kirimaspice#2](https://github.com/kurochan001/kirimaspice/issues/2)）を依頼する（2026-12-05）

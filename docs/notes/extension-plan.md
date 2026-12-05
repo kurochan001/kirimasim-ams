@@ -577,7 +577,7 @@ The first checkpoint is M6 done and v0.1.0 tagged. In parallel, finish the probe
 - [ ] Add `install()`, a version and a CHANGELOG, and tag v0.1.0 (M6)
 - [x] Check, with a VPI probe on both hosts, finding an instance by a marker variable and `real` ports (preparing M7; checked on Linux on 2026-12-05, [record](m7-shell-probe.md); CI checks it every time since)
 - [x] Keep analog points on the step grid when a step ends within rounding of a tick ([issue #1](https://github.com/kurochan001/kirimasim-ams/issues/1), 2026-12-05, [review](review-2026-12-05.md))
-- [ ] Take up the proposals of the [review of 2026-12-05](review-2026-12-05.md#proposals) in M6
+- [x] Take up the proposals of the [review of 2026-12-05](review-2026-12-05.md#proposals) (2026-12-05, [follow-up](review-2026-12-05.md#follow-up))
 - [ ] Check which characters kirimaspice and ngspice accept in node names (E9, preparing M7)
 - [ ] Open kirimaspice issues for M10's four APIs and for variable steps in sessions
 - [x] Ask kirimaspice for a status or message that names why a step failed, such as ITL5 ([kirimaspice#1](https://github.com/kurochan001/kirimaspice/issues/1)), and to count the end of a D/A ramp within rounding of the current time as reached ([kirimaspice#2](https://github.com/kurochan001/kirimaspice/issues/2)) (2026-12-05)
