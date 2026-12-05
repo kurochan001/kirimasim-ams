@@ -74,6 +74,8 @@ Circuits with a closed-form answer are compared with it, and the FST test compar
 
 The bridge writes it to the HDL at the crossing time plus the propagation delay, rounded up to the tick of the design's time precision. Rounding adds less than one tick, and locating the crossing adds an error within `cross_tol`. The sine comparator test, with 1 ps precision and `cross_tol=.1p`, checks that the lag is within 1.1 ps. For finer times, use a finer `timeprecision`.
 
+![The analog voltage crosses in_high at tc, between two ticks, located to within cross_tol. The analog point is committed at T₁, the next tick. The event is due at tc plus rise_delay, rounded up to a tick: Tₑ. At T₁ the bridge writes it with a transport delay of Tₑ − T₁, and the HDL sees the new value at Tₑ.](diagrams/ad-event-timing.svg)
+
 ### Why does a probe look like a staircase?
 
 Probes are written only when an analog point is committed, so they hold their values between points. `+ams_delta` reduces the writes further; it takes a voltage such as `0.01` or, with a scale factor as in a netlist, `10m`. For a smoother trace, use a smaller `.tran` step.

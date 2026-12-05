@@ -180,6 +180,8 @@ A/D changes are found during the tentative computation and written at commit. Th
 - If it equals the commit time, it is written with no delay.
 - If it is already past, it is written with no delay and counted in `late`. In the tests, `late` is always 0.
 
+![The analog voltage crosses in_high at tc, between two ticks, located to within cross_tol. The analog point is committed at T₁, the next tick. The event is due at tc plus rise_delay, rounded up to a tick: Tₑ. At T₁ the bridge writes it with a transport delay of Tₑ − T₁, and the HDL sees the new value at Tₑ.](diagrams/ad-event-timing.svg)
+
 ### Probe writes
 
 Probes are written at every operating point solve and at every committed analog point. With `+ams_delta`, a write at commit happens only when the absolute difference from the last written value exceeds it; operating point writes always happen. Each probe keeps its own last value.

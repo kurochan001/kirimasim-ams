@@ -264,6 +264,8 @@ In this example, the released `pad` charges through the pull-up and becomes 1 at
 - When the analog stop time (the `.tran` stop time) is reached, the bridge ends the host's run. To run the HDL longer, make the `.tran` stop time long enough.
 - When the HDL ends first, the bridge commits the analog side up to that time and writes the probes before ending.
 
+![The analog voltage crosses in_high at tc, between two ticks, located to within cross_tol. The analog point is committed at T₁, the next tick. The event is due at tc plus rise_delay, rounded up to a tick: Tₑ. At T₁ the bridge writes it with a transport delay of Tₑ − T₁, and the HDL sees the new value at Tₑ.](diagrams/ad-event-timing.svg)
+
 The synchronization procedure is in the README's [timing diagram](../README.md#run-the-sine-comparator) and in the [reference manual](REFERENCE_MANUAL.md#time-and-synchronization-rules).
 
 ![HDL time moves forward from T₀. In cbReadOnlySynch the bridge drives the settled values and tries the analog session up to T₁. When a D/A input changes at Tₓ first, cbReadWriteSynch removes the callback at T₁, replays T₀ to Tₓ with the old drive and commits. cbReadOnlySynch at Tₓ then drives the new value.](diagrams/bridge-sync.svg)

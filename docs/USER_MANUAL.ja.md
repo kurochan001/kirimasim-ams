@@ -264,6 +264,8 @@ kirimasim --top=top --vpi=./build/kirimasim_ams.vpi \
 - アナログの終了時刻（`.tran` の終了時刻）に達すると、ブリッジがホストの実行を終えます。HDL を長く動かしたいときは、`.tran` の終了時刻を十分に長くしてください。
 - HDL が先に終わったときは、その時刻までアナログ側を確定し、プローブに書いてから終わります。
 
+![アナログ電圧は 2 つの目盛りの間の tc で in_high を横切り、その時刻は cross_tol 以内に絞られる。アナログの点は次の目盛り T₁ で確定する。イベントの時刻は、tc に rise_delay を足して目盛りに切り上げた Tₑ。T₁ でブリッジは Tₑ − T₁ の伝送遅延を付けて書き、HDL は Tₑ で新しい値を見る。](diagrams/ad-event-timing.ja.svg)
+
 同期の手順は README の[タイミング図](../README.ja.md#正弦波比較器を動かす)と、[リファレンスマニュアル](REFERENCE_MANUAL.ja.md#時間と同期の規則)にあります。
 
 ![HDL の時刻は T₀ から右に進む。cbReadOnlySynch でブリッジは落ち着いた値を与え、アナログセッションを T₁ まで仮に計算する。それより前の Tₓ で D/A 入力が変わると、cbReadWriteSynch が T₁ のコールバックを取り消し、T₀ から Tₓ までを古い駆動値で解き直して確定する。続く Tₓ の cbReadOnlySynch が新しい値を与える。](diagrams/bridge-sync.ja.svg)

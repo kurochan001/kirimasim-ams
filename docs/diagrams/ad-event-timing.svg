@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="372" viewBox="0 0 960 372" role="img" aria-labelledby="title desc" xml:lang="en">
+  <!-- Copyright (c) 2026 The kirimasim-ams Authors -->
+  <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+  <title id="title">When an A/D change reaches the HDL</title>
+  <desc id="desc">The analog voltage crosses in_high at time tc between two ticks; the analog side locates the crossing to within cross_tol. The next committed analog point is T1, the tick after tc. The event is due at tc plus rise_delay, rounded up to a tick, Te. At T1 the bridge commits the interval and writes the event with a transport delay of Te minus T1, and the HDL sees the new value at Te. In the sine comparator, with no delay and 1 ps ticks, the crossing at 40,215.31 ps reaches the HDL at 40,216 ps.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #243847; }
+    .mono { font-family: ui-monospace, Menlo, Consolas, "Hiragino Sans", monospace; }
+    .title { font-size: 19px; font-weight: 650; }
+    .sub { font-size: 14px; fill: #52616c; }
+    .body { font-size: 16px; }
+    .note { font-size: 13px; fill: #52616c; }
+    .label { font-size: 14px; }
+    .strong { font-weight: 650; }
+    .ok { fill: #137365; }
+    .no { fill: #915328; }
+    .hdl { fill: #145c86; }
+  </style>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5 0 10Z" fill="#145c86"/></marker><marker id="warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5 0 10Z" fill="#915328"/></marker><marker id="grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5 0 10Z" fill="#798b96"/></marker></defs>
+  <rect width="960" height="372" rx="8" fill="#ffffff"/>
+  <path d="M343.5 100V300" stroke="#d9e2e5" stroke-dasharray="2 4"/>
+  <path d="M400 60V300M600 60V300" stroke="#bdcbd0" stroke-dasharray="4 5"/>
+  <text x="20" y="115" class="body">Analog</text>
+  <path d="M190 110H930" stroke="#915328" stroke-dasharray="6 5"/>
+  <text x="930" y="102" class="note mono" text-anchor="end">in_high</text>
+  <path d="M190 150C330 150 360 66 520 66H930" fill="none" stroke="#137365" stroke-width="3"/>
+  <circle cx="343.5" cy="110" r="5" fill="#ffffff" stroke="#915328" stroke-width="2.5"/>
+  <text x="331.5" y="100" class="note" text-anchor="end">crossing tc, to within cross_tol</text>
+  <circle cx="400" cy="85.8" r="6" fill="#137365"/>
+  <text x="414" y="104" class="note">T₁: committed point, on a tick</text>
+  <text x="20" y="200" class="body">Bridge</text>
+  <path d="M343.5 176H569.5" stroke="#915328" stroke-width="2" marker-end="url(#warm)"/>
+  <text x="457.5" y="168" class="note mono" text-anchor="middle">+ rise_delay</text>
+  <path d="M571.5 176H598" stroke="#915328" stroke-width="2" stroke-dasharray="3 3" marker-end="url(#warm)"/>
+  <text x="608" y="181" class="note">round up</text>
+  <path d="M400 214H598" stroke="#145c86" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <circle cx="400" cy="214" r="4" fill="#145c86"/>
+  <text x="610" y="219" class="note">written at T₁ with a transport delay of Tₑ − T₁</text>
+  <text x="20" y="272" class="body">HDL</text>
+  <path d="M190 278H600V256H930" fill="none" stroke="#145c86" stroke-width="2.5"/>
+  <text x="610" y="250" class="note">the HDL sees 1 at Tₑ</text>
+  <text x="20" y="320" class="body">Ticks</text>
+  <path d="M190 304H930" stroke="#798b96"/>
+  <path d="M200 298v12" stroke="#798b96"/>
+  <path d="M300 298v12" stroke="#798b96"/>
+  <path d="M400 298v12" stroke="#798b96"/>
+  <path d="M500 298v12" stroke="#798b96"/>
+  <path d="M600 298v12" stroke="#798b96"/>
+  <path d="M700 298v12" stroke="#798b96"/>
+  <path d="M800 298v12" stroke="#798b96"/>
+  <path d="M900 298v12" stroke="#798b96"/>
+  <text x="400" y="328" class="label strong" text-anchor="middle">T₁</text>
+  <text x="600" y="328" class="label strong" text-anchor="middle">Tₑ</text>
+  <text x="343.5" y="328" class="label mono" text-anchor="middle">tc</text>
+  <text x="20" y="358" class="sub">Sine comparator: no delay and 1 ps ticks, so the crossing at 40,215.31 ps reaches the HDL at 40,216 ps.</text>
+</svg>
