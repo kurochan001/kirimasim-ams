@@ -276,7 +276,7 @@ Work:
 2. Add a synchronization trace, `+ams_trace=<file>`, one line per commit, rollback and A/D report.
 3. Write statistics as JSON as well, in a form kirimasim-regress can aggregate.
 4. Report failures reliably. As the README notes, a host can exit normally even when the bridge requests an end through VPI. Agree with kirimasim on how bridge errors reach kirimasim's `--result` and `--fail-on-error`.
-5. Write user documentation: usage, the configuration format, the list of diagnostics, and an FAQ.
+5. Add the configuration format and the new diagnostics to the user documentation (the [user manual](../USER_MANUAL.md), the [reference manual](../REFERENCE_MANUAL.md) and the [FAQ](../FAQ.md)).
 
 Done when:
 

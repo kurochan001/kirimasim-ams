@@ -2,6 +2,8 @@
 
 [日本語](README.ja.md)
 
+[Documentation guide](docs/README.md) · [User manual](docs/USER_MANUAL.md) · [Reference manual](docs/REFERENCE_MANUAL.md) · [Glossary](docs/GLOSSARY.md) · [FAQ](docs/FAQ.md) · [Extension plan](docs/notes/extension-plan.md)
+
 [![CI](https://github.com/kurochan001/kirimasim-ams/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kurochan001/kirimasim-ams/actions/workflows/ci.yml?query=branch%3Amain)
 [![Nightly](https://github.com/kurochan001/kirimasim-ams/actions/workflows/nightly.yml/badge.svg?branch=main)](https://github.com/kurochan001/kirimasim-ams/actions/workflows/nightly.yml?query=branch%3Amain)
 [![C++23](https://img.shields.io/badge/C%2B%2B-23-00599C?logo=cplusplus&logoColor=white)](#build)
@@ -197,6 +199,16 @@ Both CTest suites passed on macOS 27.2.1 arm64 and Ubuntu 24.04.5 aarch64. Each 
 | Bidirectional GPIO | 3 pad and 3 sense transitions | The released pad crossed the rising threshold at 2,687,008 ps |
 
 The reported times and voltages matched across operating systems for both hosts. The sine comparator, oscillator and SAR ADC also produced the same digital traces. Reading the seven FST files from each kirimasim run gave identical transition times, digital values and native double values across operating systems.
+
+## Documentation
+
+The [documentation guide](docs/README.md) helps you choose a document by what you want to do.
+
+- [User manual](docs/USER_MANUAL.md): building, connecting a circuit, running, probes and real drives, time, troubleshooting
+- [Reference manual](docs/REFERENCE_MANUAL.md): plusargs, boundary elements, synchronization rules, statistics output, diagnostics, build options
+- [Glossary](docs/GLOSSARY.md): the terms the documents use
+- [FAQ](docs/FAQ.md): common questions on getting started, connections, results and time, and speed
+- [Extension plan](docs/notes/extension-plan.md): milestones M6–M13 and their completion criteria
 
 ## License
 

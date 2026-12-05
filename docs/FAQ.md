@@ -1,0 +1,125 @@
+# FAQ
+
+[日本語](FAQ.ja.md) · [Documentation guide](README.md) · This English version is canonical. The Japanese version is its translation; where they differ, follow this one.
+
+Written on 2026-12-05 for commit `df22dc8`. The answers describe kirimasim-ams as it is now. Details are in the [user manual](USER_MANUAL.md) and the [reference manual](REFERENCE_MANUAL.md), and terms in the [glossary](GLOSSARY.md).
+
+- [Before you start](#before-you-start)
+- [Connections](#connections)
+- [Results and time](#results-and-time)
+- [Speed](#speed)
+- [The project](#the-project)
+
+## Before you start
+
+### What can kirimasim-ams do?
+
+It runs a SystemVerilog testbench and design together with an analog circuit written as a SPICE netlist, on one time axis. Digital outputs drive analog nodes, and analog voltages that cross a threshold come back as digital values. A `real` variable can drive a voltage source, and another can read a node voltage. The tests include a sine comparator, an RC oscillator, a 3-bit SAR ADC and a bidirectional GPIO ([README](../README.md#verify-the-bridge)).
+
+### Does Verilog-AMS code run?
+
+No. The analog side is a SPICE netlist read by kirimaspice. The Verilog-AMS language, analog behavior written in HDL and automatic connect module insertion are also out of scope in the [extension plan](notes/extension-plan.md#out-of-scope).
+
+### Which simulators can I use it with?
+
+kirimasim and Icarus Verilog 13.0 are checked. Other simulators with VPI have not been tried. Commercial simulators are neither run nor compared.
+
+### Which operating systems does it run on?
+
+Linux and macOS. CI runs on Ubuntu 24.04 x86-64 and macOS 26 arm64, and on 2026-12-03 both test suites also passed on macOS 27.2.1 arm64 and Ubuntu 24.04.5 aarch64. Windows has not been tried.
+
+### Can I use an ngspice netlist?
+
+Boundary elements use ngspice's `A` element with `dac_bridge` and `adc_bridge` models, with ngspice's parameter names and defaults. kirimaspice reads the rest of the netlist; for dialect differences see kirimaspice's [porting from ngspice](https://github.com/kurochan001/kirimaspice/blob/main/docs/PORTING.md).
+
+## Connections
+
+### How do I connect a vector, or a signal deep inside the DUT?
+
+Only one-bit signals directly in the `+ams_scope` module can be connected. Split vectors into one `wire` per bit in the scope, and connect to the DUT through ports or continuous assignments ([user manual](USER_MANUAL.md#prepare-the-hdl)). Direct hierarchical names and vectors are planned in M7 of the extension plan.
+
+### How do I pass an A/D result to a net or a DUT input?
+
+An A/D output must be a writable variable (`reg`). Receive it in a `reg` and pass it to the net with `assign`.
+
+### Can I see currents?
+
+Only node voltages can be probed for now. Put a small series resistor in the circuit, probe the voltage on both ends, and divide the difference by the resistance in the HDL. Current probes are planned in M7 of the extension plan.
+
+### Can I drive a current source or a PWL source from the HDL?
+
+Only independent DC voltage sources without a transient waveform can be driven, and their value changes in steps. Current sources and ramped drives wait for kirimaspice API additions (M10 of the extension plan).
+
+### Can I connect two or more analog blocks?
+
+One run uses one netlist and one scope. For now, put the blocks in one netlist and gather the connected signals in one scope. Several blocks are planned in M9 of the extension plan.
+
+### Are names case-sensitive?
+
+No. The netlist's `sense` connects to the HDL's `Sense`. If two names in the scope differ only in case and that name is used, the run ends with an error.
+
+## Results and time
+
+### How are the results checked?
+
+Each test case is compared with an analytic solution, and kirimasim and Icarus Verilog 13.0 must agree to one tick. For example, the sine comparator test checks that each crossing is reported no more than 1.1 ps after the analytic time. Results are in the README under [results from 2026-12-03](../README.md#results-from-2026-12-03). No test has transistors yet.
+
+### Why does an A/D change appear slightly after the crossing?
+
+The bridge writes it to the HDL at the crossing time plus the propagation delay, rounded up to the tick of the design's time precision. Rounding adds less than one tick, and locating the crossing adds an error within `cross_tol`. The sine comparator test, with 1 ps precision and `cross_tol=.1p`, checks that the lag is within 1.1 ps. For finer times, use a finer `timeprecision`.
+
+### Why does a probe look like a staircase?
+
+Probes are written only when an analog point is committed, so they hold their values between points. `+ams_delta` reduces the writes further. For a smoother trace, use a smaller `.tran` step.
+
+### Why does the HDL end at the analog stop time?
+
+When the analog stop time is reached, the bridge asks the host to end the run. To run the HDL longer, make the `.tran` stop time long enough. A setting that keeps the HDL running while holding the values is planned in M7 of the extension plan.
+
+### Why do I get `operating point did not settle in 64 iterations`?
+
+At time zero, an A/D output changes a D/A input through the HDL, that D/A changes the A/D again, and the loop never settles. `tests/unsettled.sv`, for example, feeds the inverted A/D result back to the D/A, so there is no stable operating point. Check the HDL's initial values or the circuit.
+
+### Does the same input always give the same result?
+
+Yes. The bridge runs in one thread and does not use wall-clock time. Only `callback_us` in `+ams_stats` is wall time and varies between runs.
+
+### Why is the host's exit status 0 after an error?
+
+On an error the bridge asks the host to end through VPI, but the host may still exit normally. In scripts, look for `kirimasim-ams: error` in the log, as the tests do.
+
+## Speed
+
+### How fast is it?
+
+The bridge synchronizes with the host at every analog step. In the 2026-12-03 measurements, callback time per synchronization was 5.8–35.9 µs. For the same RC oscillator it was 24.6 µs in kirimasim and 5.8 µs in Icarus Verilog; the cause of the difference has not been measured yet. The conditions are in the README under [results from 2026-12-03](../README.md#results-from-2026-12-03).
+
+### How do I make it faster?
+
+Use as large a `.tran` step as accuracy allows, and do not connect signals the analog side does not need to a D/A ([user manual](USER_MANUAL.md#look-at-speed)). Lookahead to reduce synchronizations is planned in M11 of the extension plan.
+
+### Can the analog step be variable?
+
+No. Bridge sessions are fixed-step only. Variable steps will be used once kirimaspice sessions support them (M11 of the extension plan).
+
+## The project
+
+### How does it relate to kirimasim and kirimaspice?
+
+kirimasim is a SystemVerilog simulator and kirimaspice a SPICE simulator, and neither depends on the other. kirimasim-ams connects them as the only component that knows both. This repository implements M3–M5 of kirimaspice's [mixed-signal plan](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.md).
+
+### How will it grow?
+
+The [extension plan](notes/extension-plan.md) lists milestones M6–M13 with their completion criteria.
+
+### Does it use GPL code?
+
+No. Icarus Verilog is only run as an external program in the tests.
+
+### What is the license?
+
+Apache License 2.0 with LLVM Exceptions (`Apache-2.0 WITH LLVM-exception`). See [LICENSE](../LICENSE) and its [bilingual reading copies](../LICENSE.md).
+
+### How do I report a problem?
+
+Open a GitHub issue with what the [user manual lists](USER_MANUAL.md#reporting-a-problem).

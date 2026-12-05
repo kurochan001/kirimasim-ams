@@ -2,6 +2,8 @@
 
 [English](README.md)
 
+[文書の案内](docs/README.ja.md) · [ユーザーマニュアル](docs/USER_MANUAL.ja.md) · [リファレンスマニュアル](docs/REFERENCE_MANUAL.ja.md) · [用語集](docs/GLOSSARY.ja.md) · [FAQ](docs/FAQ.ja.md) · [拡張計画](docs/notes/extension-plan.ja.md)
+
 [![CI](https://github.com/kurochan001/kirimasim-ams/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kurochan001/kirimasim-ams/actions/workflows/ci.yml?query=branch%3Amain)
 [![Nightly](https://github.com/kurochan001/kirimasim-ams/actions/workflows/nightly.yml/badge.svg?branch=main)](https://github.com/kurochan001/kirimasim-ams/actions/workflows/nightly.yml?query=branch%3Amain)
 [![C++23](https://img.shields.io/badge/C%2B%2B-23-00599C?logo=cplusplus&logoColor=white)](#ビルド)
@@ -197,6 +199,16 @@ macOS 27.2.1 arm64 と Ubuntu 24.04.5 aarch64 で、両方の CTest スイート
 | 双方向 GPIO | pad と sense の遷移が各 3 回 | 解放した pad が 2,687,008 ps で立ち上がりのしきい値を横切った |
 
 報告された時刻と電圧は、両ホストとも OS の間で一致しました。正弦波比較器、発振器、SAR ADC も同じデジタル波形を出しました。kirimasim の各実行で得た 7 個の FST ファイルを読むと、遷移時刻、デジタル値、double の値が OS の間で同一でした。
+
+## 文書
+
+[文書の案内](docs/README.ja.md)で、したいことから文書を選べます。
+
+- [ユーザーマニュアル](docs/USER_MANUAL.ja.md)：ビルド、回路のつなぎ方、実行、プローブと実数の駆動、時間の扱い、困ったとき
+- [リファレンスマニュアル](docs/REFERENCE_MANUAL.ja.md)：plusarg、境界素子、同期の規則、統計の出力、診断メッセージ、ビルドのオプション
+- [用語集](docs/GLOSSARY.ja.md)：文書で使う用語
+- [FAQ](docs/FAQ.ja.md)：使う前に、つなぎ方、結果と時間、速さについてよくある質問
+- [拡張計画](docs/notes/extension-plan.ja.md)：M6〜M13 のマイルストーンと完了の条件
 
 ## ライセンス
 
