@@ -41,7 +41,7 @@ git ls-files -z '*.cpp' '*.c' '*.h' | xargs -0 clang-format --dry-run --Werror
 
 ## コード
 
-- このプロジェクトのコードのファイルは、著作権の行と SPDX の行 `Apache-2.0 WITH LLVM-exception` で始めます。
+- このプロジェクトのコードのファイルには SPDX の行 `Apache-2.0 WITH LLVM-exception` を書き、新しいファイルはその前に著作権の行 `Copyright (c) 2026 The kirimasim-ams Authors` を置いて始めます。`CMakeLists.txt` と、テストの回路とテストベンチの多くは、SPDX の行だけです。
 - 変更した行は、リポジトリの `.clang-format` で整形してください（`git clang-format`）。ソースは clang-format 23 で整形済みで、CI の `format` ジョブが clang-format 23.1.5 で確かめます。この版は `tools/clang-format-requirements.txt` が固定し、入れ方もそこにあります。`git config blame.ignoreRevsFile .git-blame-ignore-revs` とすると、GitHub の blame の表示と同じく、`git blame` がその整形のコミットを飛ばします。インデントと改行は `.editorconfig` に従います。
 - ビルドは `-Wall -Wextra -Wpedantic` で警告を出し、CI は警告をエラーにします（`-DKIRIMASIM_AMS_WERROR=ON`）。
 - GPL や LGPL のコードは取り込みません。Icarus Verilog はホストとしてビルドし、動かすだけです。

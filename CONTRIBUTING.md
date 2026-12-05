@@ -41,7 +41,7 @@ git ls-files -z '*.cpp' '*.c' '*.h' | xargs -0 clang-format --dry-run --Werror
 
 ## Code
 
-- Each file of the project's own code starts with the copyright line and the SPDX line `Apache-2.0 WITH LLVM-exception`.
+- Each file of the project's own code carries the SPDX line `Apache-2.0 WITH LLVM-exception`, and a new file starts with the copyright line `Copyright (c) 2026 The kirimasim-ams Authors` before it. `CMakeLists.txt` and most test circuits and testbenches carry the SPDX line alone.
 - Format the lines you change with the repository's `.clang-format` (`git clang-format`); the sources were formatted with it by clang-format 23, and CI's `format` job checks them with clang-format 23.1.5, which `tools/clang-format-requirements.txt` pins and says how to install. `git config blame.ignoreRevsFile .git-blame-ignore-revs` makes `git blame` skip that commit, as GitHub's blame view does. `.editorconfig` gives the indentation and line endings.
 - The build warns with `-Wall -Wextra -Wpedantic`, and CI makes the warnings errors (`-DKIRIMASIM_AMS_WERROR=ON`).
 - No code under the GPL or LGPL is taken in. Icarus Verilog is built and run only as a host.
