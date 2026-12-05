@@ -1,0 +1,9 @@
+D/A ramps into an RC on 2.5 ps steps, synchronized on 100 ps ticks
+* Copyright (c) 2026 The kirimasim-ams Authors
+* SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+Adac [d] [ramp] dac
+.model dac dac_bridge
+R1 ramp cap 1k
+C1 cap 0 1p
+.tran 2.5p 3n
+.end

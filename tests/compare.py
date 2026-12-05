@@ -434,6 +434,43 @@ def compare_grid(args):
     print("grid: all 530 points stayed on the step grid in both hosts")
 
 
+def coarse_trace(log):
+    rows = [line.split()[1:] for line in log.splitlines() if line.startswith("coarse ")]
+    trace = [(int(t), float(cap)) for t, cap in rows]
+    # 100 ps ticks and 2.5 ps steps: 40 steps make each synchronization.
+    # The capacitor moves at every tick from the first after the D/A change.
+    assert [t for t, _ in trace] == list(range(600, 3_001, 100)), trace[:4]
+    # 1k * 1p = 1 ns. The D/A ramps for 1 ns from the change at 500 ps.
+    tau = 1_000
+    corners = [(0, 0.0), (500, 0.0), (1_500, 1.0), (3_000, 1.0)]
+    for t, cap in trace:
+        expected = 0.0
+        for (t0, u0), (t1, u1) in zip(corners, corners[1:]):
+            slope, dt = (u1 - u0) / (t1 - t0), min(t, t1) - t0
+            expected = u0 + slope * (dt - tau) + (expected - u0 + slope * tau) * math.exp(-dt / tau)
+            if t <= t1:
+                break
+        # The first BE step of each ramp corner errs by slope * h^2 / (2 tau),
+        # 3.1 µV. Allow twice that. A step of a few ulps to reach a tick
+        # loses the capacitor's current and gave 136 µV.
+        assert abs(cap - expected) < 2 * (1 / 1_000) * 2.5**2 / (2 * tau), (t, cap, expected)
+    return trace
+
+
+def compare_coarse(args):
+    flags = ["+ams_netlist=" + str(TESTS / "coarse.cir"), "+ams_scope=top", "+ams_probe=cap:cap", "+ams_stats"]
+    traces = []
+    for host, command in host_commands(args, "coarse").items():
+        log = args.output / f"coarse-{host}.log"
+        result = execute(command + flags, log)
+        assert result.returncode == 0 and "kirimasim-ams: error" not in result.stdout, log
+        # One synchronization per 100 ps tick of the 3 ns.
+        assert "syncs=30 retakes=0 late=0" in result.stdout, log
+        traces.append(coarse_trace(result.stdout))
+    assert traces[0] == traces[1], "coarse: host trace difference"
+    print("coarse: 40 analog steps per 100 ps tick matched the exact response in both hosts")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--plugin", type=Path, required=True)
@@ -461,6 +498,7 @@ def main():
     check_misuses(args)
     compare_io(args)
     compare_grid(args)
+    compare_coarse(args)
     for case in (*CASES, "logic_vars", "early_finish", *DIAGNOSTICS):
         run_case(args, case)
 

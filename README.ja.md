@@ -13,7 +13,7 @@
 
 デジタルシミュレータと kirimaspice の過渡解析セッションをつなぐ VPI ブリッジです。アナログ側の各 D/A 入力を SystemVerilog の信号で駆動し、各 A/D の結果を変数で受け取ります。同じプラグインが kirimasim と Icarus Verilog 13.0 の両方で動きます。このリポジトリは、[デジタル・アナログ混在シミュレーションの開発計画](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.ja.md)のうち、M3〜M5（ブリッジ、一つの波形、実数値と双方向の接続）を実装したものです。
 
-[![M1〜M5 は完了。M1 と M2 は kirimaspice、ブリッジの M3〜M5 はこのリポジトリで、2026-12-03 に kirimasim 0.4.0 と Icarus Verilog 13.0 で検証。CI の Ubuntu 24.04 x86-64 と macOS 26 arm64 で、比較の17ケースすべてが両ホストで合格し、FST の読み戻しテストも合格。次は M6。M14〜M16 の FMI 3 の FMU を含む M7〜M16 は計画段階。](docs/diagrams/development-progress.ja.svg)](docs/notes/extension-plan.ja.md)
+[![M1〜M5 は完了。M1 と M2 は kirimaspice、ブリッジの M3〜M5 はこのリポジトリで、2026-12-03 に kirimasim 0.4.0 と Icarus Verilog 13.0 で検証。CI の Ubuntu 24.04 x86-64 と macOS 26 arm64 で、比較の18ケースすべてが両ホストで合格し、FST の読み戻しテストも合格。次は M6。M14〜M16 の FMI 3 の FMU を含む M7〜M16 は計画段階。](docs/diagrams/development-progress.ja.svg)](docs/notes/extension-plan.ja.md)
 
 ![デジタルホスト（kirimasim または Icarus Verilog）が kirimasim_ams.vpi を読み込む。ネットリストで名前を指定した 1 ビットの HDL 信号が dac_bridge の入力を駆動し、adc_bridge の出力を受け取る。real 変数で独立 DC 電源を駆動し、別の real 変数でノード電圧を受け取れる。波形はホストが記録する。](docs/diagrams/bridge-overview.ja.svg)
 
@@ -140,6 +140,7 @@ python3 tests/compare.py --plugin build/kirimasim_ams.vpi \
 | 実数値の駆動 2 個 | `paired_drives.sv`、`paired_drives.cir` | 両方の電圧源が同じスロットで落ち着いた値をとること |
 | 双方向 GPIO | `gpio.sv`、`gpio.cir` | sense の立ち下がりと立ち上がりの時刻を解析解と 10 ps 以内で照合 |
 | 刻みの格子 | `grid.sv`、`grid.cir` | 1 ps の目盛りに 0.1 ns の刻み、D/A のランプが 1 ns のとき、530 点すべてが刻みの格子の上にあり、アナログのステップが ITL5 の 540 回に収まり、終了時刻で実行が終わること。ランプに対する RC の応答を厳密解と照合 |
+| 刻みより粗い目盛り | `coarse.sv`、`coarse.cir` | 100 ps の目盛りに 2.5 ps の刻みのとき、アナログのステップ 40 回で 1 回の同期になり、同期は 30 回。目盛りに届くための数 ulp のステップは足さない。D/A のランプに対する RC の応答を厳密解と 6.25 µV 以内で照合 |
 | 正弦波比較器 | `sine.sv`、`sine.cir` | 1 MHz の正弦波が 0.25 V を横切る 4 回の時刻が、いずれも解析解から 1.1 ps 以内の遅れであること |
 | RC 発振器 | `oscillator.sv`、`oscillator.cir` | シュミット発振器の周期を 2 RC ln(3) と照合 |
 | SAR ADC | `sar.sv`、`sar.cir` | 8 つのコード中点の入力がコード 0〜7 に変換され、解き直しが 1 回以上起きること |

@@ -460,7 +460,16 @@ class Bridge {
     void reach(Tick tick) {
         const double limit = std::min(stop, tick * quantum);
         double time = point_time();
-        while (time < limit) time = step(limit);
+        while (time < limit) {
+            const double previous = time;
+            time = step(limit);
+            // Several steps can make one tick, and their sum can fall short of
+            // it by more than rounding of one time: 80 steps of 2.5 ps ended
+            // 10 ulps before 2 × 1e-10 s. That point is the tick. A step of
+            // that length to reach it would lose the derivatives of storage
+            // elements, as in issue #1.
+            if (time < limit && limit < stop && limit - time <= 1e-9 * (time - previous)) break;
+        }
     }
 
     void commit(Tick tick, bool publish) {

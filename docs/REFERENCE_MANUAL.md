@@ -148,8 +148,9 @@ module kirimasim_ams_gpio(inout wire pad, input wire output_enable);
 
 The bridge's unit of time, the tick, is the finest of `vpi_get(vpiTimePrecision, NULL)` and every module's time precision. An analog time is a tick count times that precision. The precision is taken as the decimal literal of its power of ten, from `1e-15` (1 fs) to `1e2` (100 s), not computed.
 
-- Every committed analog point lies on a tick or at the analog stop time.
+- Every committed analog point lies on a tick, to within rounding, or at the analog stop time.
 - An analog time within 4 ulps of a tick, and less than half a tick from it, counts as that tick. A step that ends there is solved again to end at the tick itself. An A/D event there is due at that tick, and a stop time there ends the run at that tick. With a `.tran` step of a whole number of ticks, the points therefore stay on the step grid.
+- When several analog steps make one tick, their sum can fall short of it by more than that: 80 steps of 2.5 ps ended 10 ulps before 2 × 10<sup>−10</sup> s. A point short of the tick by at most 10<sup>−9</sup> of the step that reached it is taken as the tick. No step of that length is added, because it would lose the derivatives of capacitors and inductors.
 - The analog stop time must be below 2<sup>52</sup> ticks, about 4,503 seconds at 1 ps precision. Beyond that, the run ends with `time exceeds the range of distinguishable analog ticks`.
 
 ### Time zero
