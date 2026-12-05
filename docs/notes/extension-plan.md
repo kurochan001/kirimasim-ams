@@ -63,6 +63,7 @@ These limits were confirmed by reading `src/bridge.cpp`, the README and kirimasp
 | 14 | Removed on 2026-12-05: `+ams_delta` did not accept SPICE scale suffixes such as `250m` | It was read with `std::stod`, and any characters left after the number were an error. M6's work item 7 now reads it by kirimaspice's scale factor rule |
 | 15 | The host's exit status can be 0 even after a bridge error | kirimasim handles `vpiFinish` by the rules of `$finish` (the VPI contract), and `$finish` exits with 0 (section 5 of the CLI specification). The tests judge by the diagnostic in the log, not by the exit status |
 | 16 | Only an HDL host can run a block through VPI. Tools that import FMUs cannot use it | The plugin's only entry point is `vlog_startup_routines`, and there is no FMI interface |
+| 17 | An A/D output that chatters is not reported | The bridge writes every A/D change that the session reports, and counts only late writes (`late`). If the input of a comparator without hysteresis stays at its threshold, the output can change at every point without notice |
 
 ## Direction
 
@@ -74,7 +75,7 @@ The goal is to connect real mixed-signal circuits without rewriting the testbenc
 - Circuits: run circuits with transistors and check them against an independent run (limit 9).
 - Quantities: currents, differential voltages and threshold crossings available to the HDL (limits 4–6).
 - Speed: fewer synchronizations, with targets set only after measuring (limit 7).
-- Operation: installable, versioned, reporting misuse and failures reliably, and connected to regression and debugging tools (limits 10, 13–15).
+- Operation: installable, versioned, reporting misuse and failures reliably, and connected to regression and debugging tools (limits 10, 13–15, 17).
 - Other tools: run an analog block, a digital design or a mixed-signal block from any tool that imports FMI 3 Co-Simulation FMUs (limit 16).
 
 ### Principles kept
@@ -135,8 +136,8 @@ An arrow means "must be finished first". The lower two groups wait for work in o
 | M8 | Record, replay and transistor circuits | Record D/A changes and replay them in standalone kirimaspice and ngspice-47 to compare | 9 | M6 | L |
 | M9 | Several analog blocks | Several modules, and several instances of one module, each instance in its own session | 1 | M7 | M |
 | M10 | Real-valued connections and analog events | Current-source drives, ramped drives, crossing events on any node, parameter overrides | 5 | M7, kirimaspice API additions | L |
-| M11 | Fewer synchronizations | Breakdown measurement, multi-step lookahead, variable steps | 7 | M8; variable steps need kirimaspice session support | L |
-| M12 | Debug and regression output | A synchronization trace, JSON statistics, failing exit status | 15 | M7 | M |
+| M11 | Fewer synchronizations | Breakdown measurement, multi-step lookahead, variable steps, a faster search for A/D crossings | 7 | M8; variable steps need kirimaspice session support, and the crossing search a kirimaspice change | L |
+| M12 | Debug and regression output | A synchronization trace, JSON statistics, failing exit status, a warning for a chattering A/D | 15, 17 | M7 | M |
 | M13 | New kirimasim features | Running alongside cocotb, P9 pause, P11 save and restore, P13 waveform viewing | 3 (manual connection) | kirimasim P5.6, P9, P11, P13 | L |
 | M14 | Analog FMU (FMI 3) | Package a module replaced in M7 as an FMI 3 Co-Simulation FMU that runs its subcircuit in kirimaspice, in process. Build the parts the three FMUs share: variable rules, `modelDescription.xml`, packaging, and tests in two importers | 16 (analog blocks) | M7 | L |
 | M15 | Digital FMU (FMI 3) | Package a SystemVerilog design as an FMU that runs kirimasim in a child process through a VPI plugin | 16 (digital designs) | M7 | L |
@@ -330,6 +331,7 @@ Work:
 3. If slow VPI calls are found in kirimasim, open kirimasim issues with reproduction steps.
 4. Add multi-step lookahead: advance the analog side tentatively to the first A/D crossing, probe threshold excursion or stop time, and place a pacing callback only there. Make the maximum number of lookahead steps configurable.
 5. Ask kirimaspice to make the library's variable step available through the session API. The bridge only receives the error-controlled points.
+6. If the breakdown shows that the search for A/D crossings takes a large share, ask kirimaspice to search by a bracketing method that interpolates, such as the Illinois variant of regula falsi, in place of bisection. Each bisection step solves the whole circuit again from the start of the analog step, so a 4 ns step and a `cross_tol` of 0.1 ps take about log₂(4 ns / 0.1 ps) ≈ 15 solves per crossing; this is counted, not measured. The bracket is kept, so the result stays within `cross_tol`, but the located time moves inside it and double values can change.
 
 Lookahead has conditions. Probes without `delta` are written at every point, so lookahead does not help them, and a D/A change in the middle lengthens the interval to solve again.
 
@@ -338,6 +340,7 @@ Done when:
 - The measured breakdown is documented, and targets are set after it.
 - With lookahead on, every test gives the same digital transitions and the same written probe values, and late writes (`late`) stay at 0.
 - Changes in sync counts and run times are recorded for each benchmark circuit.
+- If the crossing search changes, the A/D transition times of every case are unchanged, or each change is recorded with its reason, and the solves per crossing are recorded before and after.
 
 ### M12: Debug and regression output
 
@@ -348,12 +351,14 @@ Work:
 1. Add a synchronization trace, `+ams_trace=<file>`, one line per commit, rollback and A/D report.
 2. Write statistics as JSON as well, in a form kirimasim-regress can aggregate.
 3. Report failures reliably (limit 15). kirimasim ends a run stopped by `vpiFinish` with status 0. Propose to kirimasim, as part of P5.6's VPI work, a way for a plugin to report failure so that the run ends with status 1, and to have it recorded in the `--result` file. Choose the way for Icarus Verilog from what M6 found.
-4. Add the new output formats and diagnostics to the user documentation (the [user manual](../USER_MANUAL.md), the [reference manual](../REFERENCE_MANUAL.md) and the [FAQ](../FAQ.md)).
+4. Warn about an A/D that chatters (limit 17, E19). When one A/D output changes at N consecutive committed points, print a warning that names the element, its node and its thresholds, and suggests hysteresis (`in_low` above `in_high`). Count the warnings in `+ams_stats`.
+5. Add the new output formats and diagnostics to the user documentation (the [user manual](../USER_MANUAL.md), the [reference manual](../REFERENCE_MANUAL.md) and the [FAQ](../FAQ.md)).
 
 Done when:
 
 - The synchronization trace of one circuit is identical line by line in kirimasim and Icarus, or each differing line has a documented reason.
 - A run that ends with a bridge error counts as a failure in kirimasim-regress.
+- A comparator without hysteresis whose input crosses its threshold at every step warns at the same tick in both hosts. With hysteresis it does not warn, and no existing case warns.
 
 ### M13: New kirimasim features
 
@@ -527,6 +532,7 @@ The largest risk is that M10, M11 and M13 stall while waiting for other reposito
 | pyslang cannot read the original module (port declarations that depend on macros or includes) | No shell can be generated | Allow include paths and macro definitions under `[sv]` |
 | kirimaspice API additions are late | M10 and M11's variable steps stall | Do M6–M9 and M12 first; open the issues during M6 |
 | Lookahead lengthens the intervals solved again | Circuits whose D/A changes often get slower | Make the step limit configurable and report the share of re-solving in the statistics |
+| An interpolating crossing search moves located crossings within `cross_tol` | Double values of existing cases change, and a transition near the boundary of a tick can move by one tick | Compare the transition times of every case before and after, and record each changed value with its reason |
 | Very short analog steps next to a tick | Storage elements lose their derivatives, and a point taken for the next tick leaves the step grid ([issue #1](https://github.com/kurochan001/kirimasim-ams/issues/1)). Today `read_only()` solves a point within rounding of a tick at the tick itself, and the `grid` and `instant` cases check it. `reach()` takes a point that several steps leave just short of a tick as the tick, and the `coarse` case checks it | Put boundary times into M6's unit tests |
 | kirimasim evaluates parts that VPI touches on its normal path rather than fused | The digital side may run slower (not measured) | Measure whole-run time, not only callback time |
 | kirimasim's P9 and P11 are not approved | M13's timing is unknown | Keep M13's items independent and start each when it can |
@@ -561,6 +567,7 @@ The largest risk is that M10, M11 and M13 stall while waiting for other reposito
 | E16 | What an FMU carries | Every library it needs, or libraries installed on the importer's machine | Every library, so that the FMU runs on a machine where only the importer is installed. FMI 3.0.2 recommends linking dependencies statically, but static linking of LGPL code adds obligations. So KLU and BTF (LGPL-2.1-or-later) go in unchanged, as shared libraries, with their license texts. Never carry Icarus Verilog |
 | E17 | Windows binaries in FMUs | Add them, or not now | Not now (E5). Many importers are used on Windows, so after M14, consider the analog FMU first, because it does not need kirimasim. kirimasim itself supports Linux and macOS |
 | E18 | Importers besides FMPy and fmusim | OMSimulator deciding pass or fail with them; OMSimulator with its results only recorded; MATLAB/Simulink | Decided 2026-12-05: OMSimulator, with its results only recorded. OpenModelica's User's Guide lists FMI 3.0.2 as experimental, so a difference may come from the importer. Reconsider when it is no longer experimental. MATLAB/Simulink is not used for checks: a Home license is for personal use only, so its results would not be published, and it cannot run in CI. The FMUs follow FMI 3.0.2, so Simulink users can try them with their own licenses |
+| E19 | A chattering A/D (M12) | A warning, or an error; the count N | A warning, because a circuit may change an A/D at every point on purpose. N can be set, by a plusarg and later in M7's TOML. Choose its default after running the existing cases |
 
 ## Next steps
 
@@ -570,7 +577,7 @@ The first checkpoint is M6 done and v0.1.0 tagged. In parallel, finish the probe
 - [x] Settle on TOML for settings, with signal bindings decided automatically (E2, 2026-12-05)
 - [x] Package analog, digital and mixed-signal blocks as FMI 3 FMUs, at FMI 3.0.2 (E12, 2026-12-05)
 - [x] Run OMSimulator as a third importer with its results only recorded, and do not use MATLAB/Simulink for checks (E18, 2026-12-05)
-- [ ] Decide E3–E11 and E13–E17
+- [ ] Decide E3–E11, E13–E17 and E19
 - [ ] Split `src/bridge.cpp` and add unit tests with a fake VPI (M6)
 - [x] Accept scale factors in `+ams_delta` (M6 work item 7, 2026-12-05)
 - [ ] Catch unknown `+ams_` plusargs, and investigate the exit status after errors on both hosts (M6)
