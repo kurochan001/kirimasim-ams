@@ -2,7 +2,7 @@
   <!-- Copyright (c) 2026 The kirimasim-ams Authors -->
   <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
   <title id="title">kirimasim-ams · Development progress</title>
-  <desc id="desc">M1–M5 complete: M1 and M2 in kirimaspice, and M3–M5, the bridge, in this repository, verified on 2026-12-05 with kirimasim 0.5.0 on main (0b725ee0) and Icarus Verilog 13.0. All 19 comparison cases passed in both hosts, on Ubuntu 24.04 x86-64 and macOS 26 arm64 in CI, and so did the FST readback test. M6 is next. M7–M16 are planned, including the FMI 3 FMUs of M14–M16.</desc>
+  <desc id="desc">M1–M5 complete: M1 and M2 in kirimaspice, and M3–M5, the bridge, in this repository, verified on 2026-12-05 with kirimasim 0.5.0 on main (0b725ee0) and Icarus Verilog 13.0. All 19 comparison cases passed in both hosts, on Ubuntu 24.04 x86-64 and macOS 26 arm64 in CI, and so did the FST readback test. M6 is in progress, with 1 of its 10 work items done. M7–M16 are planned, including the FMI 3 FMUs of M14–M16.</desc>
   <style>
     text { font-family: Inter, -apple-system, "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #172c37; }
     .title { font-size: 28px; font-weight: 700; }
@@ -15,7 +15,7 @@
   <rect x="1" y="1" width="678" height="582" rx="12" fill="#fcfdfb" stroke="#cdd8d9"/>
   <path d="M25 25v22" stroke="#007d69" stroke-width="4"/>
   <text x="38" y="47" class="title">Development progress</text>
-  <text x="655" y="44" class="date" text-anchor="end">2026-12-05</text>
+  <text x="655" y="44" class="date" text-anchor="end">2026-12-06</text>
   <rect x="24" y="69" width="204" height="48" rx="6" fill="#edf2f2"/>
   <path d="M37 93l4 4 7-9" fill="none" stroke="#385866" stroke-width="2.5"/>
   <text x="56" y="99" class="phase">M1–M2</text>
@@ -27,7 +27,7 @@
   <rect x="452" y="69" width="204" height="48" rx="6" fill="#f1f3f4"/>
   <circle cx="470" cy="93" r="5.5" fill="none" stroke="#64757d" stroke-width="1.7"/>
   <text x="484" y="99" class="phase">M6–M16</text>
-  <text x="644" y="99" class="status" text-anchor="end">Planned</text>
+  <text x="644" y="99" class="status" text-anchor="end">Started</text>
   <text x="25" y="150" class="name">M3–M5 completion</text>
   <text x="655" y="150" class="section active" text-anchor="end">Complete</text>
   <rect x="25" y="161" width="630" height="7" rx="3.5" fill="#dce9e5"/>
@@ -53,7 +53,7 @@
   <path d="M24 381h632" stroke="#dce4e4"/>
   <text x="26" y="405" class="id">M6</text>
   <text x="114" y="405" class="name">Foundation and release 0.1.0</text>
-  <text x="654" y="405" class="status" text-anchor="end">Next</text>
+  <text x="654" y="405" class="status" text-anchor="end">In progress: 1 of 10 items</text>
   <path d="M24 415h632" stroke="#dce4e4"/>
   <text x="26" y="439" class="id">M7–M13</text>
   <text x="114" y="439" class="name">Bridge extensions</text>

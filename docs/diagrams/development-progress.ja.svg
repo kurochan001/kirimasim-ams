@@ -2,7 +2,7 @@
   <!-- Copyright (c) 2026 The kirimasim-ams Authors -->
   <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
   <title id="title">kirimasim-ams · 開発の進捗</title>
-  <desc id="desc">M1〜M5 は完了。M1 と M2 は kirimaspice、ブリッジの M3〜M5 はこのリポジトリで、2026-12-05 に main の kirimasim 0.5.0（0b725ee0）と Icarus Verilog 13.0 で検証。CI の Ubuntu 24.04 x86-64 と macOS 26 arm64 で、比較の19ケースすべてが両ホストで合格し、FST の読み戻しテストも合格。次は M6。M14〜M16 の FMI 3 の FMU を含む M7〜M16 は計画段階。</desc>
+  <desc id="desc">M1〜M5 は完了。M1 と M2 は kirimaspice、ブリッジの M3〜M5 はこのリポジトリで、2026-12-05 に main の kirimasim 0.5.0（0b725ee0）と Icarus Verilog 13.0 で検証。CI の Ubuntu 24.04 x86-64 と macOS 26 arm64 で、比較の 19 ケースすべてが両ホストで合格し、FST の読み戻しテストも合格。M6 は進行中で、作業 10 件のうち 1 件が完了。M14〜M16 の FMI 3 の FMU を含む M7〜M16 は計画段階。</desc>
   <style>
     text { font-family: Inter, -apple-system, "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #172c37; }
     .title { font-size: 28px; font-weight: 700; }
@@ -15,7 +15,7 @@
   <rect x="1" y="1" width="678" height="582" rx="12" fill="#fcfdfb" stroke="#cdd8d9"/>
   <path d="M25 25v22" stroke="#007d69" stroke-width="4"/>
   <text x="38" y="47" class="title">開発の進捗</text>
-  <text x="655" y="44" class="date" text-anchor="end">2026-12-05</text>
+  <text x="655" y="44" class="date" text-anchor="end">2026-12-06</text>
   <rect x="24" y="69" width="204" height="48" rx="6" fill="#edf2f2"/>
   <path d="M37 93l4 4 7-9" fill="none" stroke="#385866" stroke-width="2.5"/>
   <text x="56" y="99" class="phase">M1–M2</text>
@@ -27,7 +27,7 @@
   <rect x="452" y="69" width="204" height="48" rx="6" fill="#f1f3f4"/>
   <circle cx="470" cy="93" r="5.5" fill="none" stroke="#64757d" stroke-width="1.7"/>
   <text x="484" y="99" class="phase">M6–M16</text>
-  <text x="644" y="99" class="status" text-anchor="end">計画</text>
+  <text x="644" y="99" class="status" text-anchor="end">着手</text>
   <text x="25" y="150" class="name">M3〜M5 の進捗</text>
   <text x="655" y="150" class="section active" text-anchor="end">完了</text>
   <rect x="25" y="161" width="630" height="7" rx="3.5" fill="#dce9e5"/>
@@ -53,7 +53,7 @@
   <path d="M24 381h632" stroke="#dce4e4"/>
   <text x="26" y="405" class="id">M6</text>
   <text x="114" y="405" class="name">土台とリリース 0.1.0</text>
-  <text x="654" y="405" class="status" text-anchor="end">次に着手</text>
+  <text x="654" y="405" class="status" text-anchor="end">進行中：作業 10 件のうち 1 件</text>
   <path d="M24 415h632" stroke="#dce4e4"/>
   <text x="26" y="439" class="id">M7–M13</text>
   <text x="114" y="439" class="name">ブリッジの拡張</text>
@@ -64,6 +64,6 @@
   <text x="654" y="473" class="status" text-anchor="end">計画</text>
   <path d="M24 483h632" stroke="#dce4e4"/>
   <rect x="24" y="499" width="632" height="60" rx="6" fill="#e5f4ef"/>
-  <text x="37" y="524" class="name active">比較の19ケースすべてが両ホストで合格</text>
+  <text x="37" y="524" class="name active">比較の 19 ケースすべてが両ホストで合格</text>
   <text x="37" y="546" class="status">CI の Ubuntu 24.04 x86-64 と macOS 26 arm64。FST の読み戻しテストも合格</text>
 </svg>
