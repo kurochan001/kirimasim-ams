@@ -182,6 +182,7 @@ Probes are written at every operating point solve and at every committed analog 
 - In the `cbReadOnlySynch` of the slot that reaches the analog stop time, the bridge calls `vpi_control(vpiFinish, 0)`.
 - If the HDL ends first, `cbEndOfSimulation` solves the tentative interval again up to that time, commits it and writes the probes. A/D events from it are not written. The `+ams_stats` line follows and the session closes.
 - On an error, the bridge prints `kirimasim-ams: error at tick <tick>: <message>`, closes the session and calls `vpi_control(vpiFinish, 1)`. Later callbacks do nothing. The host's exit status can still be 0.
+- If the host refuses one of the two callbacks the bridge registers when it is loaded, the bridge prints `kirimasim-ams: error at startup: <message>`, and none of its callbacks does anything in that run.
 
 ## VPI callbacks
 
@@ -214,7 +215,7 @@ ams_stats syncs=<n> retakes=<n> late=<n> op=<n> callback_us=<µs>
 
 ## Diagnostics
 
-Every bridge error has the form `kirimasim-ams: error at tick <tick>: <message>`.
+Every bridge error has the form `kirimasim-ams: error at tick <tick>: <message>`, except a callback refused while the plugin loads, which prints `kirimasim-ams: error at startup: <message>`.
 
 ### Plusargs
 

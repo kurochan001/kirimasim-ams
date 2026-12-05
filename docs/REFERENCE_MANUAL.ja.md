@@ -182,6 +182,7 @@ A/D の変化は、仮の計算の中で見つけ、確定したときに書き�
 - アナログの終了時刻に達したスロットの `cbReadOnlySynch` で、`vpi_control(vpiFinish, 0)` を呼びます。
 - HDL が先に終わると、`cbEndOfSimulation` で、仮の区間をその時刻まで解き直して確定し、プローブに書きます。このときの A/D のイベントは書きません。続いて `+ams_stats` の行を出し、セッションを閉じます。
 - エラーのときは、`kirimasim-ams: error at tick <目盛り>: <メッセージ>` を出し、セッションを閉じて `vpi_control(vpiFinish, 1)` を呼びます。その後のコールバックは何もしません。ホストの終了コードは 0 になることがあります。
+- 読み込まれたときに登録する 2 つのコールバックのどちらかをホストが断ると、`kirimasim-ams: error at startup: <メッセージ>` を出し、その実行ではブリッジのコールバックは何もしません。
 
 ## VPI コールバック
 
@@ -214,7 +215,7 @@ ams_stats syncs=<数> retakes=<数> late=<数> op=<数> callback_us=<µs>
 
 ## 診断メッセージ
 
-ブリッジのエラーは、すべて `kirimasim-ams: error at tick <目盛り>: <メッセージ>` の形で出ます。
+ブリッジのエラーは、`kirimasim-ams: error at tick <目盛り>: <メッセージ>` の形で出ます。プラグインを読み込むときにコールバックを断られた場合だけは、`kirimasim-ams: error at startup: <メッセージ>` と出ます。
 
 ### plusarg
 

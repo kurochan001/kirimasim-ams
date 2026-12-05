@@ -530,9 +530,15 @@ public:
         static Bridge bridge;
         return bridge;
     }
-    static void install() {
-        watch<&Bridge::start>(cbStartOfSimulation);
-        watch<&Bridge::end>(cbEndOfSimulation);
+    static void install() noexcept {
+        // The host calls this from C: an exception must not leave it.
+        try {
+            watch<&Bridge::start>(cbStartOfSimulation);
+            watch<&Bridge::end>(cbEndOfSimulation);
+        } catch (const std::exception& err) {
+            instance().failed = true;
+            vpi_printf("kirimasim-ams: error at startup: %s\n", err.what());
+        }
     }
 };
 } // namespace
