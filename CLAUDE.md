@@ -14,6 +14,7 @@ kirimasim-ams is a VPI bridge between a SystemVerilog simulator and kirimaspice'
 | `rtl/` | `kirimasim_ams_gpio.sv`, the bidirectional GPIO helper |
 | `tests/` | `compare.py` and `waveforms.py`, the cases they run, and the VPI probes |
 | `tools/check_docs.py` | The check of the documents' links, anchors and translations |
+| `tools/clang-format-requirements.txt` | The clang-format version, with its hashes, that the format check of CI installs |
 | `docs/` | The user and reference manuals, the FAQ and glossary, and plans and records in `docs/notes/` |
 
 ## Build and test commands
@@ -24,6 +25,7 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DKIRIMASIM_AMS_WERROR=ON \
 cmake --build build
 ctest --test-dir build --no-tests=error --output-on-failure
 python3 tools/check_docs.py
+git ls-files -z '*.cpp' '*.c' '*.h' | xargs -0 clang-format --dry-run --Werror
 ```
 
 - The tests need kirimasim, Icarus Verilog 13.0 and libfst. [Run the tests](docs/USER_MANUAL.md#run-the-tests) gives the options that find them.

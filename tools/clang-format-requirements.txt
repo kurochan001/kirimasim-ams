@@ -1,0 +1,16 @@
+# Copyright (c) 2026 The kirimasim-ams Authors
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+#
+# clang-format for the format job of CI (.github/workflows/ci.yml): version
+# 23, the major version kirimasim's CI uses. The wheels are LLVM's
+# clang-format, packaged by https://github.com/ssciwr/clang-format-wheel; the
+# hashes are those PyPI gives for Linux x86-64 and aarch64 and macOS arm64 and
+# x86-64. To run the same check locally, in a directory of your choice:
+#   python3 -m venv <dir>
+#   <dir>/bin/pip install --only-binary=:all: --require-hashes -r tools/clang-format-requirements.txt
+#   git ls-files -z '*.cpp' '*.c' '*.h' | xargs -0 <dir>/bin/clang-format --dry-run --Werror
+clang-format==23.1.5 \
+    --hash=sha256:d97ce49911ba8c89ef3f3c0735a9c7818e4780ab4812c67d1c5fcd829d16ae52 \
+    --hash=sha256:e8037e12eae19a9779e01ca6719b8d7f6a939ade8869b061912551c9748a27ad \
+    --hash=sha256:3fb740335d939dd02252cd5075050fc8858466b16cf9c1efa2f52da3baa816a7 \
+    --hash=sha256:32ec7498f9f1672dff2e65624cf317a1fd64e48a4f582d6c172d440c511bff00

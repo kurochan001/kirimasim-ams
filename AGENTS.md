@@ -19,6 +19,6 @@ For the present state of the project, read [README.md](README.md) and the [exten
 
 Show the proposal and its diff, and wait, before changing an existing expected value, published text, CI policy, dependencies, or the tools to install.
 
-Push only when a person says so, after both CTest suites and `python3 tools/check_docs.py` pass, and report their results.
+Push only when a person says so, after both CTest suites, `python3 tools/check_docs.py` and the clang-format check pass, and report their results.
 
 Do not post to another project's issues or pull requests without a person's go.

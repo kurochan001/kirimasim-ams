@@ -43,3 +43,33 @@ jobs:
 
       - name: Check the documents
         run: python3 -I tools/check_docs.py
+
+  # The C and C++ sources against .clang-format, with clang-format 23.1.5,
+  # pinned by version and hash in tools/clang-format-requirements.txt. Nightly
+  # does not run it either: the formatting does not depend on kirimasim or
+  # kirimaspice.
+  format:
+    name: format
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out kirimasim-ams
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install clang-format 23
+        run: |
+          python3 -m venv "$RUNNER_TEMP/clang-format"
+          "$RUNNER_TEMP/clang-format/bin/pip" install --only-binary=:all: --require-hashes \
+            -r tools/clang-format-requirements.txt
+          echo "$RUNNER_TEMP/clang-format/bin" >> "$GITHUB_PATH"
+
+      - name: Check the check on a planted fault
+        run: |
+          clang-format --version
+          if printf 'int  planted;\n' | clang-format --dry-run --Werror --assume-filename=planted.cpp; then
+            echo "clang-format accepted a misformatted line" >&2
+            exit 1
+          fi
+
+      - name: Check the formatting
+        run: git ls-files -z '*.cpp' '*.c' '*.h' | xargs -0 clang-format --dry-run --Werror

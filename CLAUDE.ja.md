@@ -14,6 +14,7 @@ kirimasim-ams は、SystemVerilog シミュレータと kirimaspice の過渡解
 | `rtl/` | 双方向 GPIO のヘルパー `kirimasim_ams_gpio.sv` |
 | `tests/` | `compare.py` と `waveforms.py`、それらが走らせるケース、VPI のプローブ |
 | `tools/check_docs.py` | 文書のリンク、アンカー、訳の検査 |
+| `tools/clang-format-requirements.txt` | CI の整形の検査が入れる clang-format の版とハッシュ |
 | `docs/` | ユーザーマニュアルとリファレンスマニュアル、FAQ と用語集、`docs/notes/` の計画と記録 |
 
 ## ビルドとテストのコマンド
@@ -24,6 +25,7 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DKIRIMASIM_AMS_WERROR=ON \
 cmake --build build
 ctest --test-dir build --no-tests=error --output-on-failure
 python3 tools/check_docs.py
+git ls-files -z '*.cpp' '*.c' '*.h' | xargs -0 clang-format --dry-run --Werror
 ```
 
 - テストには kirimasim、Icarus Verilog 13.0、libfst が要ります。それらを見つけるオプションは[テストを走らせる](docs/USER_MANUAL.ja.md#テストを走らせる)にあります。
