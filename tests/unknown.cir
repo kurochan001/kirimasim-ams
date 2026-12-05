@@ -1,0 +1,12 @@
+D/A and A/D with X, analog thresholds at 0.25 and 0.75 V
+* Copyright (c) 2026 The kirimasim-ams Authors
+* SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+* A full swing takes 1 ns, so each threshold is crossed 250 ps after a
+* D/A change that moves 0.5 V, and 250 ps and 750 ps after one of 1 V.
+Adrive [d] [level] dv
+Asense [level] [q] av
+R1 level 0 1k
+.model dv dac_bridge(out_low=0 out_high=1 t_rise=1n t_fall=1n)
+.model av adc_bridge(in_low=.25 in_high=.75 rise_delay=0 fall_delay=0 cross_tol=.1p)
+.tran 10p 9n
+.end

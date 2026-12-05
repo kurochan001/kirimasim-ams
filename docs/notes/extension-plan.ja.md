@@ -39,7 +39,7 @@ kirimasim-ams は、kirimaspice の過渡解析セッションを VPI でつな�
 | 節点電圧 → `real` | `+ams_probe=<節点>:<変数>` と `+ams_delta` | FST の値が C API と 11 時刻すべてで一致 |
 | 双方向 GPIO | [`rtl/kirimasim_ams_gpio.sv`](../../rtl/kirimasim_ams_gpio.sv) | 立ち上がり 2,687,008 ps（解析解 2,687,006.74 ps） |
 
-テストは [`tests/compare.py`](../../tests/compare.py) の 18 ケースと FST の読み戻しです。CI は Ubuntu 24.04 x86-64 と macOS 26 arm64 で動き、Nightly が kirimasim と kirimaspice の最新 `main` を追います。
+テストは [`tests/compare.py`](../../tests/compare.py) の 19 ケースと FST の読み戻しです。CI は Ubuntu 24.04 x86-64 と macOS 26 arm64 で動き、Nightly が kirimasim と kirimaspice の最新 `main` を追います。
 
 ### いまの制約
 
@@ -167,7 +167,7 @@ flowchart TB
 
 完了の条件：
 
-- 既存の 18 ケースと FST のテストが、分割の前後で同じ遷移時刻と同じ double の値を出す。
+- 既存の 19 ケースと FST のテストが、分割の前後で同じ遷移時刻と同じ double の値を出す。
 - 単体テストが、ホストなしで巻き戻しと時刻 0 の反復を通る。
 - `cmake --install` した先のプラグインだけで README の例が動く。
 - `+ams_prob=cap:cap` のような打ち間違いが、両ホストで、正しい名前の候補を示すエラーになる。

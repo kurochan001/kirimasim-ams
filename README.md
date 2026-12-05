@@ -13,7 +13,7 @@
 
 A VPI bridge between a digital simulator and a kirimaspice transient session. A SystemVerilog signal drives each analog D/A input, and a variable receives each A/D result. The same plugin runs in kirimasim and Icarus Verilog 13.0. This repository implements milestones M3–M5 of the [mixed-signal development plan](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.md): the bridge, one waveform, and real-valued and two-way connections.
 
-[![M1–M5 complete: M1 and M2 in kirimaspice, and M3–M5, the bridge, in this repository, verified on 2026-12-03 with kirimasim 0.4.0 and Icarus Verilog 13.0. All 18 comparison cases passed in both hosts, on Ubuntu 24.04 x86-64 and macOS 26 arm64 in CI, and so did the FST readback test. M6 is next. M7–M16 are planned, including the FMI 3 FMUs of M14–M16.](docs/diagrams/development-progress.svg)](docs/notes/extension-plan.md)
+[![M1–M5 complete: M1 and M2 in kirimaspice, and M3–M5, the bridge, in this repository, verified on 2026-12-03 with kirimasim 0.4.0 and Icarus Verilog 13.0. All 19 comparison cases passed in both hosts, on Ubuntu 24.04 x86-64 and macOS 26 arm64 in CI, and so did the FST readback test. M6 is next. M7–M16 are planned, including the FMI 3 FMUs of M14–M16.](docs/diagrams/development-progress.svg)](docs/notes/extension-plan.md)
 
 ![The digital host, kirimasim or Icarus Verilog, loads kirimasim_ams.vpi. One-bit HDL signals named in the netlist drive dac_bridge inputs and receive adc_bridge outputs. A real variable can drive an independent DC source, and another can receive a node voltage. The host writes the waveforms.](docs/diagrams/bridge-overview.svg)
 
@@ -139,6 +139,7 @@ Use Icarus Verilog 13.0 for the milestone comparison. Each case runs in both hos
 | One real-valued drive | `real_drive.sv`, `real_drive.cir` | The RC response to three HDL voltages against the exponential solution. A probe into the drive variable reports an error |
 | Two real-valued drives | `paired_drives.sv`, `paired_drives.cir` | Both sources take their settled values in the same slot |
 | Bidirectional GPIO | `gpio.sv`, `gpio.cir` | The falling and rising sense times against the analytic solution, within 10 ps |
+| X both ways | `unknown.sv`, `unknown.cir` | A D/A input that is X from the start drives `out_undef`, 0.5 V, from the operating point, and an A/D between its 0.25 V and 0.75 V thresholds gives X at time 0. Later changes to and from X follow the D/A ramps, and the A/D changes to 0, X and 1 come within 1 ps after the analytic crossings |
 | Step grid | `grid.sv`, `grid.cir` | With 0.1 ns steps on 1 ps ticks and 1 ns D/A ramps, all 530 points lie on the step grid, within an ITL5 of 540 analog steps, and the run ends at the stop time. The RC response to the ramps against the exact solution |
 | Ticks coarser than the step | `coarse.sv`, `coarse.cir` | With 100 ps ticks and 2.5 ps steps, 40 analog steps make each of the 30 synchronizations, with no step of a few ulps added to reach a tick. The RC response to a D/A ramp against the exact solution, within 6.25 µV |
 | Sine comparator | `sine.sv`, `sine.cir` | Four 0.25 V crossings of a 1 MHz sine, each no more than 1.1 ps after the analytic time |

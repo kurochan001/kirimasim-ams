@@ -39,7 +39,7 @@ kirimasim-ams is a VPI bridge to kirimaspice's transient sessions. Its body is t
 | Node voltage → `real` | `+ams_probe=<node>:<variable>` and `+ams_delta` | FST values equal the C API's at all 11 committed times |
 | Bidirectional GPIO | [`rtl/kirimasim_ams_gpio.sv`](../../rtl/kirimasim_ams_gpio.sv) | Rising edge at 2,687,008 ps (analytic 2,687,006.74 ps) |
 
-The tests are the 18 cases of [`tests/compare.py`](../../tests/compare.py) and the FST readback. CI runs on Ubuntu 24.04 x86-64 and macOS 26 arm64, and Nightly follows the current `main` of kirimasim and kirimaspice.
+The tests are the 19 cases of [`tests/compare.py`](../../tests/compare.py) and the FST readback. CI runs on Ubuntu 24.04 x86-64 and macOS 26 arm64, and Nightly follows the current `main` of kirimasim and kirimaspice.
 
 ### Current limits
 
@@ -167,7 +167,7 @@ Work:
 
 Done when:
 
-- The existing 18 cases and the FST test give the same transition times and the same double values before and after the split.
+- The existing 19 cases and the FST test give the same transition times and the same double values before and after the split.
 - Unit tests cover rollback and the time-zero iteration without a host.
 - The README examples run with only the plugin installed by `cmake --install`.
 - A typo such as `+ams_prob=cap:cap` is an error on both hosts, suggesting the valid name.

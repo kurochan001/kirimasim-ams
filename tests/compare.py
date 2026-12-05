@@ -471,6 +471,49 @@ def compare_coarse(args):
     print("coarse: 40 analog steps per 100 ps tick matched the exact response in both hosts")
 
 
+def unknown_trace(log):
+    start = re.findall(r"^unknown start ([01xz]) (\S+)$", log, re.M)
+    events = [(int(t), value) for t, value in re.findall(r"^unknown q (\d+) ([01xz])$", log, re.M)]
+    levels = [(int(t), float(v)) for t, v in re.findall(r"^unknown level (\d+) (\S+)$", log, re.M)]
+    # The D/A output is a straight line between its levels: 0, 1 and the
+    # midpoint 0.5 for X. A full swing takes 1 ns. d is X from the start,
+    # and the D/A moves at 1,000, 3,000, 5,000 and 7,000 ps.
+    corners = [(0, .5), (1_000, .5), (1_500, 0.0), (3_000, 0.0), (4_000, 1.0), (5_000, 1.0),
+               (5_500, .5), (7_000, .5), (7_500, 0.0), (9_000, 0.0)]
+
+    def line(t):
+        for (t0, v0), (t1, v1) in zip(corners, corners[1:]):
+            if t <= t1:
+                return v0 + (v1 - v0) * (t - t0) / (t1 - t0)
+
+    # Only rounding of the solve separates the node from the ramp: allow
+    # 1e-12 V, about 4,500 ulps of 1 V. X read as 0 or Z would leave it.
+    assert len(start) == 1 and start[0][0] == "x" and abs(float(start[0][1]) - .5) < 1e-12, start
+    assert levels and all(abs(v - line(t)) < 1e-12 for t, v in levels), levels
+    # The A/D gives 1 at or above 0.75 V, 0 at or below 0.25 V and X
+    # between. Each threshold is crossed 250 ps or 750 ps after a D/A
+    # change. A crossing lies in a 0.1 ps bracket and is due at the next tick.
+    expected = [(0, "x"), (1_250, "0"), (3_250, "x"), (3_750, "1"), (5_250, "x"), (7_250, "0")]
+    assert [v for _, v in events] == [v for _, v in expected], events
+    assert all(0 <= t - analytic <= 1 for (t, _), (analytic, _) in zip(events, expected)), events
+    return start, events, levels
+
+
+def compare_unknown(args):
+    flags = ["+ams_netlist=" + str(TESTS / "unknown.cir"), "+ams_scope=top", "+ams_probe=level:level", "+ams_stats"]
+    traces = []
+    for host, command in host_commands(args, "unknown").items():
+        log = args.output / f"unknown-{host}.log"
+        result = execute(command + flags, log)
+        assert result.returncode == 0 and "kirimasim-ams: error" not in result.stdout, log
+        # One synchronization per 10 ps step of the 9 ns, and one for each
+        # of the four crossings that falls between two steps.
+        assert "syncs=904 retakes=0 late=0" in result.stdout, log
+        traces.append(unknown_trace(result.stdout))
+    assert traces[0] == traces[1], "unknown: host trace difference"
+    print("unknown: X crossed the bridge both ways at the analytic times in both hosts")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--plugin", type=Path, required=True)
@@ -499,6 +542,7 @@ def main():
     compare_io(args)
     compare_grid(args)
     compare_coarse(args)
+    compare_unknown(args)
     for case in (*CASES, "logic_vars", "early_finish", *DIAGNOSTICS):
         run_case(args, case)
 
