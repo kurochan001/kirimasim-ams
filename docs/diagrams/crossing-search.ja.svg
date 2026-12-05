@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="380" viewBox="0 0 960 380" role="img" aria-labelledby="title desc" xml:lang="ja">
+  <!-- Copyright (c) 2026 The kirimasim-ams Authors -->
+  <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+  <title id="title">1 つのステップの中で交差を探す：Simulink と kirimaspice</title>
+  <desc id="desc">2 つのパネルで、同じ信号が tk から tk+1 までの 1 つのステップの中でしきい値を横切る。左は、文書が説明する Simulink のゼロクロス検出。ステップの両端で信号の符号が違い、両端の値を補間して時刻を見積もり、小さいステップで交差をはさむ。はさみ方の方法は文書に書かれていない。右は kirimaspice。両端で A/D の出力が違い、二分法で tk から中点まで回路を解き直して交差する半分を残し、幅が cross_tol 以下になるまで続ける。ステップは幅の後ろの端で終わる。</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #243847; }
+    .mono { font-family: ui-monospace, Menlo, Consolas, "Hiragino Sans", monospace; }
+    .title { font-size: 19px; font-weight: 650; }
+    .sub { font-size: 14px; fill: #52616c; }
+    .body { font-size: 16px; }
+    .note { font-size: 13px; fill: #52616c; }
+    .label { font-size: 14px; }
+    .strong { font-weight: 650; }
+    .ok { fill: #137365; }
+    .no { fill: #915328; }
+    .hdl { fill: #145c86; }
+  </style>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5 0 10Z" fill="#145c86"/></marker><marker id="warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5 0 10Z" fill="#915328"/></marker><marker id="grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5 0 10Z" fill="#798b96"/></marker></defs>
+  <rect width="960" height="380" rx="8" fill="#ffffff"/>
+  <defs><marker id="warm2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5 0 10Z" fill="#915328"/></marker></defs>
+  <rect x="20" y="16" width="450" height="326" rx="6" fill="#f7fafb" stroke="#d9e2e5"/>
+  <text x="38" y="42" class="label strong">Simulink</text>
+  <text x="38" y="62" class="note">その文書から。動かしてはいない</text>
+  <text x="38" y="88" class="note">1. ゼロクロス信号の符号が両端で違う</text>
+  <text x="38" y="106" class="note">2. 両端の値を補間して時刻を見積もる</text>
+  <text x="38" y="124" class="note">3. 小さいステップではさむ。方法は書かれていない</text>
+  <path d="M45.2 232H444.8" stroke="#915328" stroke-dasharray="6 5"/>
+  <path d="M60 300H430M60 294v12M430 294v12" stroke="#798b96"/>
+  <text x="60" y="322" class="label" text-anchor="middle">tₖ</text>
+  <text x="430" y="322" class="label" text-anchor="middle">tₖ₊₁</text>
+  <path d="M60 289.6L63.7 287.2L67.4 284.9L71.1 282.6L74.8 280.3L78.5 278.1L82.2 275.9L85.9 273.7L89.6 271.6L93.3 269.5L97 267.4L100.7 265.4L104.4 263.4L108.1 261.4L111.8 259.5L115.5 257.6L119.2 255.7L122.9 253.8L126.6 252L130.3 250.2L134 248.4L137.7 246.6L141.4 244.9L145.1 243.2L148.8 241.5L152.5 239.9L156.2 238.3L159.9 236.6L163.6 235.1L167.3 233.5L171 232L174.7 230.5L178.4 229L182.1 227.5L185.8 226.1L189.5 224.7L193.2 223.3L196.9 221.9L200.6 220.5L204.3 219.2L208 217.9L211.7 216.6L215.4 215.3L219.1 214L222.8 212.8L226.5 211.6L230.2 210.4L233.9 209.2L237.6 208L241.3 206.8L245 205.7L248.7 204.6L252.4 203.5L256.1 202.4L259.8 201.3L263.5 200.3L267.2 199.2L270.9 198.2L274.6 197.2L278.3 196.2L282 195.3L285.7 194.3L289.4 193.3L293.1 192.4L296.8 191.5L300.5 190.6L304.2 189.7L307.9 188.8L311.6 187.9L315.3 187.1L319 186.2L322.7 185.4L326.4 184.6L330.1 183.8L333.8 183L337.5 182.2L341.2 181.5L344.9 180.7L348.6 180L352.3 179.2L356 178.5L359.7 177.8L363.4 177.1L367.1 176.4L370.8 175.7L374.5 175L378.2 174.4L381.9 173.7L385.6 173.1L389.3 172.5L393 171.8L396.7 171.2L400.4 170.6L404.1 170L407.8 169.4L411.5 168.9L415.2 168.3L418.9 167.7L422.6 167.2L426.3 166.6L430 166.1" fill="none" stroke="#137365" stroke-width="3"/>
+  <circle cx="60" cy="289.6" r="5" fill="#145c86"/>
+  <circle cx="430" cy="166.1" r="5" fill="#145c86"/>
+  <circle cx="171" cy="232" r="5.5" fill="#ffffff" stroke="#915328" stroke-width="2.5"/>
+  <text x="161" y="222" class="note" text-anchor="end">交差</text>
+  <path d="M60 289.6L430 166.1" stroke="#798b96" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <path d="M227.5 227l10 10m0 -10l-10 10" stroke="#52616c" stroke-width="2"/>
+  <text x="242.5" y="252" class="note">見積もり</text>
+  <path d="M228.5 242H179" stroke="#915328" stroke-width="2" marker-end="url(#warm2)"/>
+  <rect x="490" y="16" width="450" height="326" rx="6" fill="#f7fafb" stroke="#d9e2e5"/>
+  <text x="508" y="42" class="label strong mono">kirimaspice（adc_bridge）</text>
+  <text x="508" y="62" class="note">60c52d5 の transient_session.cpp</text>
+  <text x="508" y="88" class="note">1. A/D の出力が両端で違う</text>
+  <text x="508" y="106" class="note">2. tₖ から中点まで解き直し、交差する半分を残す</text>
+  <text x="508" y="124" class="note">3. 幅が cross_tol 以下になったら、後ろの端で</text>
+  <text x="525" y="142" class="note">ステップを終える</text>
+  <path d="M515.2 232H914.8" stroke="#915328" stroke-dasharray="6 5"/>
+  <path d="M530 300H900M530 294v12M900 294v12" stroke="#798b96"/>
+  <text x="530" y="322" class="label" text-anchor="middle">tₖ</text>
+  <text x="900" y="322" class="label" text-anchor="middle">tₖ₊₁</text>
+  <path d="M530 289.6L533.7 287.2L537.4 284.9L541.1 282.6L544.8 280.3L548.5 278.1L552.2 275.9L555.9 273.7L559.6 271.6L563.3 269.5L567 267.4L570.7 265.4L574.4 263.4L578.1 261.4L581.8 259.5L585.5 257.6L589.2 255.7L592.9 253.8L596.6 252L600.3 250.2L604 248.4L607.7 246.6L611.4 244.9L615.1 243.2L618.8 241.5L622.5 239.9L626.2 238.3L629.9 236.6L633.6 235.1L637.3 233.5L641 232L644.7 230.5L648.4 229L652.1 227.5L655.8 226.1L659.5 224.7L663.2 223.3L666.9 221.9L670.6 220.5L674.3 219.2L678 217.9L681.7 216.6L685.4 215.3L689.1 214L692.8 212.8L696.5 211.6L700.2 210.4L703.9 209.2L707.6 208L711.3 206.8L715 205.7L718.7 204.6L722.4 203.5L726.1 202.4L729.8 201.3L733.5 200.3L737.2 199.2L740.9 198.2L744.6 197.2L748.3 196.2L752 195.3L755.7 194.3L759.4 193.3L763.1 192.4L766.8 191.5L770.5 190.6L774.2 189.7L777.9 188.8L781.6 187.9L785.3 187.1L789 186.2L792.7 185.4L796.4 184.6L800.1 183.8L803.8 183L807.5 182.2L811.2 181.5L814.9 180.7L818.6 180L822.3 179.2L826 178.5L829.7 177.8L833.4 177.1L837.1 176.4L840.8 175.7L844.5 175L848.2 174.4L851.9 173.7L855.6 173.1L859.3 172.5L863 171.8L866.7 171.2L870.4 170.6L874.1 170L877.8 169.4L881.5 168.9L885.2 168.3L888.9 167.7L892.6 167.2L896.3 166.6L900 166.1" fill="none" stroke="#137365" stroke-width="3"/>
+  <circle cx="530" cy="289.6" r="5" fill="#145c86"/>
+  <circle cx="900" cy="166.1" r="5" fill="#145c86"/>
+  <circle cx="641" cy="232" r="5.5" fill="#ffffff" stroke="#915328" stroke-width="2.5"/>
+  <text x="631" y="222" class="note" text-anchor="end">交差</text>
+  <circle cx="715" cy="205.7" r="4.5" fill="#145c86"/>
+  <text x="715" y="194.7" class="note strong" text-anchor="middle">1</text>
+  <circle cx="622.5" cy="239.9" r="4.5" fill="#798b96"/>
+  <text x="622.5" y="260.9" class="note strong" text-anchor="middle">2</text>
+  <circle cx="668.8" cy="221.2" r="4.5" fill="#145c86"/>
+  <text x="668.8" y="210.2" class="note strong" text-anchor="middle">3</text>
+  <path d="M622.5 261V266H668.8V261" fill="none" stroke="#915328" stroke-width="2"/>
+  <text x="680.8" y="270" class="note">3 回半分にした後の幅。</text>
+  <text x="680.8" y="288" class="note">cross_tol 以下まで続ける</text>
+  <text x="20" y="366" class="sub">左：Simulink の文書（2026-12-06 に読んだもの）。右：CI が使う kirimaspice 60c52d5。</text>
+</svg>
