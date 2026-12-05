@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="372" viewBox="0 0 960 372" role="img" aria-labelledby="title desc" xml:lang="ja">
+  <!-- Copyright (c) 2026 The kirimasim-ams Authors -->
+  <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+  <title id="title">VPI と DPI-C で C のコードが動くとき</title>
+  <desc id="desc">2 つの行で、C のコードが動くときを比べる。VPI ではホストがブリッジを呼ぶ。Tx で D/A の入力が変わると cbValueChange、そのタイムスロットの値が落ち着いた最後に cbReadOnlySynch、HDL のイベントのないアナログ側の次の点 T1 で cbAfterDelay が呼ばれ、そこでブリッジは A/D の結果を遅延付きで書く。設計にこのためのコードは要らない。DPI-C では、import と always @(d) drive(d) のような呼び出しを設計に書いたときにだけ C が動く。スロットが落ち着いた後は SystemVerilog のプロセスが動かず、T1 でも C は自分では起きない。SystemVerilog のコードがその時刻まで待って呼ぶ必要がある。Icarus Verilog 13.0 は import "DPI-C" を受け付けない。</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #243847; }
+    .mono { font-family: ui-monospace, Menlo, Consolas, "Hiragino Sans", monospace; }
+    .title { font-size: 19px; font-weight: 650; }
+    .sub { font-size: 14px; fill: #52616c; }
+    .body { font-size: 16px; }
+    .label { font-size: 14px; }
+    .strong { font-weight: 650; }
+    .ok { fill: #137365; }
+    .no { fill: #915328; }
+  </style>
+  <defs><marker id="hdl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5 0 10Z" fill="#145c86"/></marker></defs>
+  <rect width="960" height="372" rx="8" fill="#ffffff"/>
+  <text x="20" y="49" class="body">HDL の時間</text>
+  <path d="M190 44H928" fill="none" stroke="#145c86" stroke-width="3" marker-end="url(#hdl)"/>
+  <text x="320" y="30" class="title" text-anchor="middle">Tₓ</text>
+  <text x="826" y="30" class="title" text-anchor="middle">T₁</text>
+  <path d="M320 49L190 64M320 49L700 64M826 49V64" fill="none" stroke="#bdcbd0" stroke-dasharray="4 5"/>
+  <g fill="#145c86"><circle cx="320" cy="44" r="5"/><circle cx="826" cy="44" r="5"/></g>
+  <rect x="190" y="64" width="510" height="30" rx="4" fill="#eef4f7"/>
+  <rect x="712" y="64" width="228" height="30" rx="4" fill="#eef4f7"/>
+  <path d="M445 68V90" stroke="#bdcbd0" stroke-dasharray="3 3"/>
+  <text x="315" y="84" class="label" text-anchor="middle">D/A の入力が変わる</text>
+  <text x="575" y="84" class="label" text-anchor="middle">スロットの値が落ち着く</text>
+  <text x="826" y="84" class="label" text-anchor="middle">イベントのないアナログの点</text>
+
+  <text x="20" y="146" class="title">VPI</text>
+  <text x="20" y="168" class="sub">このブリッジ</text>
+  <g fill="#e9f4f1" stroke="#137365"><rect x="190" y="108" width="250" height="92" rx="6"/><rect x="450" y="108" width="250" height="92" rx="6"/><rect x="712" y="108" width="228" height="92" rx="6"/></g>
+  <text x="204" y="134" class="label strong mono ok">cbValueChange</text>
+  <text x="204" y="158" class="label">ホストがブリッジを呼ぶ。</text>
+  <text x="204" y="178" class="label">設計にコードは要らない。</text>
+  <text x="464" y="134" class="label strong mono ok">cbReadOnlySynch</text>
+  <text x="464" y="158" class="label">落ち着いた値を読み、</text>
+  <text x="464" y="178" class="label">アナログ側を駆動する。</text>
+  <text x="726" y="134" class="label strong mono ok">cbAfterDelay</text>
+  <text x="726" y="158" class="label">ブリッジが起き、A/D の</text>
+  <text x="726" y="178" class="label">結果を遅延付きで書く。</text>
+
+  <text x="20" y="254" class="title">DPI-C</text>
+  <text x="20" y="276" class="sub">使った場合</text>
+  <rect x="190" y="216" width="250" height="92" rx="6" fill="#f1f4f6" stroke="#798b96"/>
+  <g fill="#f9eee6" stroke="#915328"><rect x="450" y="216" width="250" height="92" rx="6"/><rect x="712" y="216" width="228" height="92" rx="6"/></g>
+  <text x="204" y="242" class="label strong">設計に書いたときだけ</text>
+  <text x="204" y="266" class="label mono">import "DPI-C" …</text>
+  <text x="204" y="286" class="label mono">always @(d) drive(d);</text>
+  <text x="464" y="242" class="label strong no">✗ 呼ばれない</text>
+  <text x="464" y="266" class="label">スロットが落ち着いた後は</text>
+  <text x="464" y="286" class="label">SV のプロセスが動かない。</text>
+  <text x="726" y="242" class="label strong no">✗ 自分では起きない</text>
+  <text x="726" y="266" class="label">SV のコードがこの時刻まで</text>
+  <text x="726" y="286" class="label">待って C を呼ぶ必要がある。</text>
+
+  <text x="20" y="344" class="sub">Icarus Verilog 13.0 も <tspan class="mono">import "DPI-C"</tspan> を受け付けない（<tspan class="mono">iverilog -g2012</tspan>、2026-12-06）。VPI なら同じプラグインが両方のホストで動く。</text>
+</svg>
