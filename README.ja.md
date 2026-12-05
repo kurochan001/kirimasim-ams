@@ -2,6 +2,8 @@
 
 [English](README.md)
 
+[![CI](https://github.com/kurochan001/kirimasim-ams/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kurochan001/kirimasim-ams/actions/workflows/ci.yml?query=branch%3Amain)
+[![Nightly](https://github.com/kurochan001/kirimasim-ams/actions/workflows/nightly.yml/badge.svg?branch=main)](https://github.com/kurochan001/kirimasim-ams/actions/workflows/nightly.yml?query=branch%3Amain)
 [![C++23](https://img.shields.io/badge/C%2B%2B-23-00599C?logo=cplusplus&logoColor=white)](#ビルド)
 [![Linux](https://img.shields.io/badge/OS-Linux-FCC624?logo=linux&logoColor=black)](#ビルド)
 [![macOS](https://img.shields.io/badge/OS-macOS-000000?logo=apple&logoColor=white)](#ビルド)
@@ -101,6 +103,8 @@ ctest --test-dir build --no-tests=error --output-on-failure
 ```
 
 両ホストと FST リーダーがそろうと、CTest には `mixed_signal_comparison` と `mixed_signal_fst` が並びます。特定の Icarus のインストールを使うには、その 2 つの実行ファイルのパスを `-DIVERILOG_EXECUTABLE` と `-DVVP_EXECUTABLE` で渡します。
+
+GitHub Actions は、Ubuntu 24.04 x86-64（GCC）と macOS 26 arm64（Apple clang）で両方のテストを実行します。Icarus Verilog 13.0 は `v13_0` タグからビルドします。[CI](.github/workflows/ci.yml) は `main` への push と pull request のたびに、下記の OS をまたいだ検証と同じリビジョンの kirimasim と kirimaspice で実行します。[Nightly](.github/workflows/nightly.yml) は両者の最新の `main` を使います。
 
 波形のテストは、FST に記録された double の値をそのまま読み、同じ RC 回路を C API で別に実行した結果と比べます。確定した 11 時刻すべて、予定より早い入力変化 2 回、HDL の途中終了、そして 0.25 V の境界の両側に隣接する浮動小数点値を含む 6 通りのフィルタ設定を確かめます。2026-12-03 に、Surfer 0.7.0 で生成された FST を開き、付属のビューで 3 つの信号すべてを読み込めることを確認しました。
 

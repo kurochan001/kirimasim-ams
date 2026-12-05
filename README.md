@@ -2,6 +2,8 @@
 
 [日本語](README.ja.md)
 
+[![CI](https://github.com/kurochan001/kirimasim-ams/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kurochan001/kirimasim-ams/actions/workflows/ci.yml?query=branch%3Amain)
+[![Nightly](https://github.com/kurochan001/kirimasim-ams/actions/workflows/nightly.yml/badge.svg?branch=main)](https://github.com/kurochan001/kirimasim-ams/actions/workflows/nightly.yml?query=branch%3Amain)
 [![C++23](https://img.shields.io/badge/C%2B%2B-23-00599C?logo=cplusplus&logoColor=white)](#build)
 [![Linux](https://img.shields.io/badge/OS-Linux-FCC624?logo=linux&logoColor=black)](#build)
 [![macOS](https://img.shields.io/badge/OS-macOS-000000?logo=apple&logoColor=white)](#build)
@@ -101,6 +103,8 @@ ctest --test-dir build --no-tests=error --output-on-failure
 ```
 
 With both hosts and the FST reader available, CTest lists `mixed_signal_comparison` and `mixed_signal_fst`. To select a specific Icarus installation, pass `-DIVERILOG_EXECUTABLE` and `-DVVP_EXECUTABLE` with the paths to its two executables.
+
+GitHub Actions runs both suites on Ubuntu 24.04 x86-64 with GCC and on macOS 26 arm64 with Apple clang, using Icarus Verilog 13.0 built from its `v13_0` tag. [CI](.github/workflows/ci.yml) runs on each push to `main` and each pull request, with kirimasim and kirimaspice at the revisions of the cross-platform verification below. [Nightly](.github/workflows/nightly.yml) uses their current `main` branches.
 
 The waveform test reads native FST doubles and compares them with an independent C API run of the same RC circuit. It checks all eleven committed times, two early input changes, early HDL termination, and six filter settings including the adjacent floating-point values on either side of the 0.25 V boundary. On 2026-12-03, Surfer 0.7.0 opened the resulting FST and loaded all three signals in the supplied view.
 
