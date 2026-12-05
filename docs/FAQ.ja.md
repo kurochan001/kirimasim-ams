@@ -98,11 +98,11 @@ HDL から動かせるのは、過渡解析の波形を持たない独立 DC 電
 
 ![アナログ電圧は 2 つの目盛りの間の tc で in_high を横切り、その時刻は cross_tol 以内に絞られる。アナログの点は次の目盛り T₁ で確定する。イベントの時刻は、tc に rise_delay を足して目盛りに切り上げた Tₑ。T₁ でブリッジは Tₑ − T₁ の伝送遅延を付けて書き、HDL は Tₑ で新しい値を見る。](diagrams/ad-event-timing.ja.svg)
 
-### A/D の交差の見つけ方は、Simulink のゼロクロス検出とどう違いますか？
+### A/D の交差の見つけ方は、MATLAB/Simulink のゼロクロス検出とどう違いますか？
 
-どちらも、ステップの両端を比べて交差を見つけ、ステップの中でその時刻を絞り込みます。違うのは、何を見るか、どう絞り込むか、チャタリングをどう抑えるかです。Simulink の列は、その文書のうち[ゼロクロス検出](https://www.mathworks.com/help/simulink/ug/zero-crossing-detection.html)と[そのアルゴリズム](https://www.mathworks.com/help/simulink/ug/zero-crossing-algorithms.html)のページ（2026-12-06 に読んだもの）をまとめたもので、Simulink は動かしていません。もう一方の列は、CI が使う kirimaspice `60c52d5` の `src/solvers/transient_session.cpp` によります。
+どちらも、ステップの両端を比べて交差を見つけ、ステップの中でその時刻を絞り込みます。違うのは、何を見るか、どう絞り込むか、チャタリングをどう抑えるかです。MATLAB/Simulink の列は、その文書のうち[ゼロクロス検出](https://www.mathworks.com/help/simulink/ug/zero-crossing-detection.html)と[そのアルゴリズム](https://www.mathworks.com/help/simulink/ug/zero-crossing-algorithms.html)のページ（2026-12-06 に読んだもの）をまとめたもので、MATLAB/Simulink は動かしていません。もう一方の列は、CI が使う kirimaspice `60c52d5` の `src/solvers/transient_session.cpp` によります。
 
-| | Simulink | kirimasim-ams と kirimaspice |
+| | MATLAB/Simulink | kirimasim-ams と kirimaspice |
 | --- | --- | --- |
 | 見るもの | 不連続を持つブロックが登録するゼロクロス信号。Saturation、Switch、Relay、Hit Crossing など | 各 `adc_bridge` の入力電圧と、そのしきい値。任意の節点の交差は M10 で予定 |
 | 交差の印 | ステップの両端で信号の符号が違う | アナログのステップの両端で A/D の出力が違う |
@@ -113,9 +113,9 @@ HDL から動かせるのは、過渡解析の波形を持たない独立 DC 電
 | 見逃し | 誤差の許容値が大きすぎると起こり得る。対策の 1 つは最大ステップを小さくすること | 1 つのステップの中で 2 回横切ると両端が同じになり、見逃す。`.tran` の刻みを信号に対して短くする |
 | 止める | ブロックごと、またはモデル全体で止められる | できない。見るのは `adc_bridge` だけ |
 
-![2 つのパネルで、同じ信号が tₖ から tₖ₊₁ までの 1 つのステップの中でしきい値を横切る。Simulink（文書から）：両端で符号が違い、両端の値を補間して時刻を見積もり、文書に書かれていない方法で、小さいステップではさむ。kirimaspice：両端で A/D の出力が違い、二分法で tₖ から中点まで解き直して交差する半分を残し、幅が cross_tol 以下になるまで続ける。ステップは幅の後ろの端で終わる。](diagrams/crossing-search.ja.svg)
+![2 つのパネルで、同じ信号が tₖ から tₖ₊₁ までの 1 つのステップの中でしきい値を横切る。MATLAB/Simulink（文書から）：両端で符号が違い、両端の値を補間して時刻を見積もり、文書に書かれていない方法で、小さいステップではさむ。kirimaspice：両端で A/D の出力が違い、二分法で tₖ から中点まで解き直して交差する半分を残し、幅が cross_tol 以下になるまで続ける。ステップは幅の後ろの端で終わる。](diagrams/crossing-search.ja.svg)
 
-Simulink は The MathWorks, Inc. の登録商標です。
+MATLAB と Simulink は The MathWorks, Inc. の登録商標です。
 
 ### プローブの波形が階段状に見えるのはなぜですか？
 

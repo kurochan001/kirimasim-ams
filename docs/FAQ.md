@@ -98,11 +98,11 @@ The bridge writes it to the HDL at the crossing time plus the propagation delay,
 
 ![The analog voltage crosses in_high at tc, between two ticks, located to within cross_tol. The analog point is committed at T₁, the next tick. The event is due at tc plus rise_delay, rounded up to a tick: Tₑ. At T₁ the bridge writes it with a transport delay of Tₑ − T₁, and the HDL sees the new value at Tₑ.](diagrams/ad-event-timing.svg)
 
-### How does finding a crossing differ from Simulink's zero-crossing detection?
+### How does finding a crossing differ from MATLAB/Simulink's zero-crossing detection?
 
-Both find a crossing by comparing the two ends of a step, and then narrow its time inside the step. They differ in what is watched, how the time is narrowed and what keeps chattering in check. The Simulink column sums up its documentation, the pages on [zero-crossing detection](https://www.mathworks.com/help/simulink/ug/zero-crossing-detection.html) and [its algorithms](https://www.mathworks.com/help/simulink/ug/zero-crossing-algorithms.html) read on 2026-12-06; Simulink was not run. The other column is from `src/solvers/transient_session.cpp` of kirimaspice `60c52d5`, which CI uses.
+Both find a crossing by comparing the two ends of a step, and then narrow its time inside the step. They differ in what is watched, how the time is narrowed and what keeps chattering in check. The MATLAB/Simulink column sums up its documentation, the pages on [zero-crossing detection](https://www.mathworks.com/help/simulink/ug/zero-crossing-detection.html) and [its algorithms](https://www.mathworks.com/help/simulink/ug/zero-crossing-algorithms.html) read on 2026-12-06; MATLAB/Simulink was not run. The other column is from `src/solvers/transient_session.cpp` of kirimaspice `60c52d5`, which CI uses.
 
-| | Simulink | kirimasim-ams with kirimaspice |
+| | MATLAB/Simulink | kirimasim-ams with kirimaspice |
 | --- | --- | --- |
 | What is watched | Zero-crossing signals that blocks with discontinuities register, such as Saturation, Switch, Relay and Hit Crossing | The input voltage of each `adc_bridge` against its thresholds. Crossings on any node are planned in M10 |
 | What shows a crossing | A signal's sign differs at the two ends of a step | An A/D output differs at the two ends of an analog step |
@@ -113,9 +113,9 @@ Both find a crossing by comparing the two ends of a step, and then narrow its ti
 | Missed crossings | Possible when the error tolerances are too large. A smaller maximum step is among the remedies | Two crossings inside one step leave the ends alike and are missed. Keep the `.tran` step short against the signal |
 | Turning it off | For each block, or for the whole model | Not possible: only `adc_bridge` elements are watched |
 
-![Two panels show one signal crossing its threshold inside one step from tₖ to tₖ₊₁. Simulink, from its documentation: the sign differs at the two ends, interpolating the end values estimates the time, and smaller steps bracket it by a method the documentation does not give. kirimaspice: the A/D output differs at the two ends, and bisection solves again from tₖ to each midpoint, keeping the half that crosses, until the bracket is no wider than cross_tol; the step ends at its later end.](diagrams/crossing-search.svg)
+![Two panels show one signal crossing its threshold inside one step from tₖ to tₖ₊₁. MATLAB/Simulink, from its documentation: the sign differs at the two ends, interpolating the end values estimates the time, and smaller steps bracket it by a method the documentation does not give. kirimaspice: the A/D output differs at the two ends, and bisection solves again from tₖ to each midpoint, keeping the half that crosses, until the bracket is no wider than cross_tol; the step ends at its later end.](diagrams/crossing-search.svg)
 
-Simulink is a registered trademark of The MathWorks, Inc.
+MATLAB and Simulink are registered trademarks of The MathWorks, Inc.
 
 ### Why does a probe look like a staircase?
 

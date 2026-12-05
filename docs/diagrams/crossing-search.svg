@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="380" viewBox="0 0 960 380" role="img" aria-labelledby="title desc" xml:lang="en">
   <!-- Copyright (c) 2026 The kirimasim-ams Authors -->
   <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
-  <title id="title">Locating a crossing inside one step: Simulink and kirimaspice</title>
-  <desc id="desc">Two panels show the same signal crossing its threshold inside one step from tk to tk+1. Left, Simulink's zero-crossing detection as its documentation describes it: the signal's sign differs at the two ends of the step, interpolating the two end values estimates the time, and smaller steps bracket the crossing, by a method the documentation does not give. Right, kirimaspice: the A/D output differs at the two ends, and bisection solves the circuit again from tk to each midpoint, keeping the half that crosses, until the bracket is no wider than cross_tol; the step ends at the later end of the bracket.</desc>
+  <title id="title">Locating a crossing inside one step: MATLAB/Simulink and kirimaspice</title>
+  <desc id="desc">Two panels show the same signal crossing its threshold inside one step from tk to tk+1. Left, MATLAB/Simulink's zero-crossing detection as its documentation describes it: the signal's sign differs at the two ends of the step, interpolating the two end values estimates the time, and smaller steps bracket the crossing, by a method the documentation does not give. Right, kirimaspice: the A/D output differs at the two ends, and bisection solves the circuit again from tk to each midpoint, keeping the half that crosses, until the bracket is no wider than cross_tol; the step ends at the later end of the bracket.</desc>
   <style>
     text { font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #243847; }
     .mono { font-family: ui-monospace, Menlo, Consolas, "Hiragino Sans", monospace; }
@@ -20,7 +20,7 @@
   <rect width="960" height="380" rx="8" fill="#ffffff"/>
   <defs><marker id="warm2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5 0 10Z" fill="#915328"/></marker></defs>
   <rect x="20" y="16" width="450" height="326" rx="6" fill="#f7fafb" stroke="#d9e2e5"/>
-  <text x="38" y="42" class="label strong">Simulink</text>
+  <text x="38" y="42" class="label strong">MATLAB/Simulink</text>
   <text x="38" y="62" class="note">from its documentation; not run</text>
   <text x="38" y="88" class="note">1. A zero-crossing signal's sign differs at the two ends</text>
   <text x="38" y="106" class="note">2. Interpolating the end values estimates the time</text>
@@ -63,5 +63,5 @@
   <path d="M622.5 261V266H668.8V261" fill="none" stroke="#915328" stroke-width="2"/>
   <text x="680.8" y="270" class="note">the bracket after three halvings;</text>
   <text x="680.8" y="288" class="note">halving goes on to ≤ cross_tol</text>
-  <text x="20" y="366" class="sub">Left: Simulink's documentation, read on 2026-12-06. Right: kirimaspice 60c52d5, which CI uses.</text>
+  <text x="20" y="366" class="sub">Left: the MATLAB/Simulink documentation, read on 2026-12-06. Right: kirimaspice 60c52d5, which CI uses.</text>
 </svg>

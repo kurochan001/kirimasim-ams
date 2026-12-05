@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="380" viewBox="0 0 960 380" role="img" aria-labelledby="title desc" xml:lang="ja">
   <!-- Copyright (c) 2026 The kirimasim-ams Authors -->
   <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
-  <title id="title">1 つのステップの中で交差を探す：Simulink と kirimaspice</title>
-  <desc id="desc">2 つのパネルで、同じ信号が tk から tk+1 までの 1 つのステップの中でしきい値を横切る。左は、文書が説明する Simulink のゼロクロス検出。ステップの両端で信号の符号が違い、両端の値を補間して時刻を見積もり、小さいステップで交差をはさむ。はさみ方の方法は文書に書かれていない。右は kirimaspice。両端で A/D の出力が違い、二分法で tk から中点まで回路を解き直して交差する半分を残し、幅が cross_tol 以下になるまで続ける。ステップは幅の後ろの端で終わる。</desc>
+  <title id="title">1 つのステップの中で交差を探す：MATLAB/Simulink と kirimaspice</title>
+  <desc id="desc">2 つのパネルで、同じ信号が tk から tk+1 までの 1 つのステップの中でしきい値を横切る。左は、文書が説明する MATLAB/Simulink のゼロクロス検出。ステップの両端で信号の符号が違い、両端の値を補間して時刻を見積もり、小さいステップで交差をはさむ。はさみ方の方法は文書に書かれていない。右は kirimaspice。両端で A/D の出力が違い、二分法で tk から中点まで回路を解き直して交差する半分を残し、幅が cross_tol 以下になるまで続ける。ステップは幅の後ろの端で終わる。</desc>
   <style>
     text { font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #243847; }
     .mono { font-family: ui-monospace, Menlo, Consolas, "Hiragino Sans", monospace; }
@@ -20,7 +20,7 @@
   <rect width="960" height="380" rx="8" fill="#ffffff"/>
   <defs><marker id="warm2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5 0 10Z" fill="#915328"/></marker></defs>
   <rect x="20" y="16" width="450" height="326" rx="6" fill="#f7fafb" stroke="#d9e2e5"/>
-  <text x="38" y="42" class="label strong">Simulink</text>
+  <text x="38" y="42" class="label strong">MATLAB/Simulink</text>
   <text x="38" y="62" class="note">その文書から。動かしてはいない</text>
   <text x="38" y="88" class="note">1. ゼロクロス信号の符号が両端で違う</text>
   <text x="38" y="106" class="note">2. 両端の値を補間して時刻を見積もる</text>
@@ -63,5 +63,5 @@
   <path d="M622.5 261V266H668.8V261" fill="none" stroke="#915328" stroke-width="2"/>
   <text x="680.8" y="270" class="note">3 回半分にした後の幅。</text>
   <text x="680.8" y="288" class="note">cross_tol 以下まで続ける</text>
-  <text x="20" y="366" class="sub">左：Simulink の文書（2026-12-06 に読んだもの）。右：CI が使う kirimaspice 60c52d5。</text>
+  <text x="20" y="366" class="sub">左：MATLAB/Simulink の文書（2026-12-06 に読んだもの）。右：CI が使う kirimaspice 60c52d5。</text>
 </svg>
