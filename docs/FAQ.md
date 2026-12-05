@@ -24,6 +24,10 @@ No. The analog side is a SPICE netlist read by kirimaspice. The Verilog-AMS lang
 
 kirimasim and Icarus Verilog 13.0 are checked. Other simulators with VPI have not been tried. Commercial simulators are neither run nor compared.
 
+### Why does it use VPI and not DPI-C?
+
+A DPI-C function runs only when SystemVerilog code calls it, and the bridge must also act when none does. Through VPI callbacks it notices each change of a D/A input, reads the values at the end of a time slot once its events have settled, and wakes at the tick where the analog side must synchronize, such as a threshold crossing. It finds the connected signals by name and writes A/D results with a delay, so the design needs no imports or calls. Icarus Verilog 13.0 does not accept DPI-C imports either: on 2026-12-06, `iverilog -g2012` reported a syntax error for one. With VPI the same plugin runs in both hosts, and every case compares the two.
+
 ### Which operating systems does it run on?
 
 Linux and macOS. CI runs on Ubuntu 24.04 x86-64 and macOS 26 arm64, and on 2026-12-03 both test suites also passed on macOS 27.2.1 arm64 and Ubuntu 24.04.5 aarch64. Windows has not been tried.
