@@ -2,7 +2,7 @@
 
 [日本語](extension-plan.ja.md) · This English version is canonical. The Japanese version is its translation; where they differ, follow this one.
 
-This plan was written on 2026-12-05 from kirimasim-ams `2376826`, kirimaspice `60c52d5` and kirimasim `81e6e9f2`. The FMI milestones M14–M16 were added the same day from kirimasim-ams `5dc9757`, kirimaspice `60c52d5` and kirimasim `ea4c35ed`. Milestones are numbered from M6, continuing M1–M5 of kirimaspice's [mixed-signal co-simulation plan](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.md).
+This plan was written on 2026-12-05 from kirimasim-ams `2376826`, kirimaspice `60c52d5` and kirimasim `81e6e9f2`. The FMI milestones M14–M16 were added the same day from kirimasim-ams `5dc9757`, kirimaspice `60c52d5` and kirimasim `ea4c35ed`. Limit 17, M11's work item 6, M12's work item 4 and E19 were added on 2026-12-06 from kirimasim-ams `a727dac` and kirimaspice `60c52d5`. Milestones are numbered from M6, continuing M1–M5 of kirimaspice's [mixed-signal co-simulation plan](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.md).
 
 ## Contents
 
@@ -36,10 +36,10 @@ kirimasim-ams is a VPI bridge to kirimaspice's transient sessions. Its body is t
 | One logic bit → analog node | `dac_bridge` in the netlist | A 3-bit SAR ADC gives all 8 codes |
 | Analog node → one logic bit | `adc_bridge` in the netlist | Sine crossings within 1.1 ps of the analytic times |
 | `real` → independent DC voltage source | `+ams_drive=<source>:<variable>` | Largest RC response error 3.51 µV |
-| Node voltage → `real` | `+ams_probe=<node>:<variable>` and `+ams_delta` | FST values equal the C API's at all 11 committed times |
+| Node voltage → `real` | `+ams_probe=<node>:<variable>` and `+ams_delta` | FST values equal the C API's at the operating point and all ten committed times |
 | Bidirectional GPIO | [`rtl/kirimasim_ams_gpio.sv`](../../rtl/kirimasim_ams_gpio.sv) | Rising edge at 2,687,008 ps (analytic 2,687,006.74 ps) |
 
-The tests are the 19 cases of [`tests/compare.py`](../../tests/compare.py) and the FST readback. CI runs on Ubuntu 24.04 x86-64 and macOS 26 arm64, and Nightly follows the current `main` of kirimasim and kirimaspice.
+The tests are the 19 cases of [`tests/compare.py`](../../tests/compare.py) and the FST readback. CI builds and runs them on Ubuntu 24.04 x86-64 and macOS 26 arm64 at pinned revisions (kirimasim 0.5.0 `0b725ee0` and kirimaspice `60c52d5`), and checks the documents' links and the formatting of the C and C++ sources (clang-format 23.1.5). Nightly follows the current `main` of kirimasim and kirimaspice.
 
 ### Current limits
 
@@ -51,7 +51,7 @@ These limits were confirmed by reading `src/bridge.cpp`, the README and kirimasp
 | 2 | Only one-bit objects directly in the scope can be connected | `pin()` rejects `vpiSize != 1`. `sar.sv` splits its vector into `wire b2 = trial[2]` and so on |
 | 3 | An A/D output must be a writable variable (`reg`) | `pin()` rejects anything other than `vpiReg` |
 | 4 | Only node voltages can be observed | The C API returns `branch_currents`, which the bridge does not use |
-| 5 | Only constant independent voltage sources can be driven from a real, and changes are steps | The only drive API used is `kirimaspice_transient_drive_voltage` |
+| 5 | Only constant independent voltage sources can be driven from a real, and changes are steps | The only API the bridge drives a source from a `real` with is `kirimaspice_transient_drive_voltage`; `kirimaspice_transient_drive` sets the D/A inputs |
 | 6 | `+ams_delta` is one absolute value shared by all probes | There is one `delta` member |
 | 7 | The analog side uses fixed steps and synchronizes with the HDL at every step | The README measured 262–8,007 syncs at 5.8–35.9 µs each |
 | 8 | Plusargs are the only configuration | The command line grows with every connection |
@@ -75,7 +75,7 @@ The goal is to connect real mixed-signal circuits without rewriting the testbenc
 - Circuits: run circuits with transistors and check them against an independent run (limit 9).
 - Quantities: currents, differential voltages and threshold crossings available to the HDL (limits 4–6).
 - Speed: fewer synchronizations, with targets set only after measuring (limit 7).
-- Operation: installable, versioned, reporting misuse and failures reliably, and connected to regression and debugging tools (limits 10, 13–15, 17).
+- Operation: installable, versioned, reporting misuse and failures reliably, and connected to regression and debugging tools (limits 10, 12–15, 17).
 - Other tools: run an analog block, a digital design or a mixed-signal block from any tool that imports FMI 3 Co-Simulation FMUs (limit 16).
 
 ### Principles kept
@@ -88,7 +88,7 @@ The extensions keep the existing design and verification practice.
 4. Each feature has a test against an analytic solution or an independent run. kirimasim and Icarus Verilog 13.0 agree to one tick.
 5. Host VPI behavior is checked with a small probe before it is relied on. Gaps become kirimasim issues.
 6. Performance targets come after measurements, and each measurement records its environment and versions.
-7. No GPL or LGPL code is taken in. Icarus Verilog and ngspice are only run as external tools, and so is OMSimulator (AGPL-3.0 or OSMC-PL 1.8), which CI uses as an importer (E18). FMUs carry the shared libraries that kirimaspice links, the LGPL ones included, unchanged and with their license texts. They never carry Icarus Verilog (E16).
+7. No GPL or LGPL code is taken in. Icarus Verilog and ngspice are only run as external tools, and so will be OMSimulator (AGPL-3.0 or OSMC-PL 1.8), which CI is to run as a third importer from M14 (E18). FMUs carry the shared libraries that kirimaspice links, the LGPL ones included, unchanged and with their license texts. They never carry Icarus Verilog (E16).
 8. Users write only global settings. Connections decided automatically are checked in both directions before the run and kept in a readable form.
 
 ### Out of scope
@@ -331,7 +331,7 @@ Work:
 3. If slow VPI calls are found in kirimasim, open kirimasim issues with reproduction steps.
 4. Add multi-step lookahead: advance the analog side tentatively to the first A/D crossing, probe threshold excursion or stop time, and place a pacing callback only there. Make the maximum number of lookahead steps configurable.
 5. Ask kirimaspice to make the library's variable step available through the session API. The bridge only receives the error-controlled points.
-6. If the breakdown shows that the search for A/D crossings takes a large share, ask kirimaspice to search by a bracketing method that interpolates, such as the Illinois variant of regula falsi, in place of bisection. Each bisection step solves the whole circuit again from the start of the analog step, so a 4 ns step and a `cross_tol` of 0.1 ps take about log₂(4 ns / 0.1 ps) ≈ 15 solves per crossing; this is counted, not measured. The bracket is kept, so the result stays within `cross_tol`, but the located time moves inside it and double values can change.
+6. If the breakdown shows that the search for A/D crossings takes a large share, ask kirimaspice to search by a bracketing method that interpolates, such as the Illinois variant of regula falsi, in place of bisection. Each bisection step solves the whole circuit again from the start of the analog step, so a 4 ns step and a `cross_tol` of 0.1 ps take ⌈log₂(4 ns / 0.1 ps)⌉ = 16 solves per crossing, and one more when the last midpoint falls before the crossing; this is counted from the code, not measured. The bracket is kept, so the result stays within `cross_tol`, but the located time moves inside it and double values can change.
 
 Lookahead has conditions. Probes without `delta` are written at every point, so lookahead does not help them, and a D/A change in the middle lengthens the interval to solve again.
 
@@ -530,7 +530,7 @@ The largest risk is that M10, M11 and M13 stall while waiting for other reposito
 | Hosts treat `real` ports differently | `input real` or `output real` ports fail on one host | Checked on both hosts on 2026-12-05 (Linux): reads, writes and change notification work for `input var real` and `output real`. Icarus Verilog rejects passing an `input real` without `var` on to a lower module, so shells declare `input var real` and the restriction is documented ([record](m7-shell-probe.md)) |
 | Shells and wrapper netlists disagree with the TOML or the original module | A stale generation runs with unintended connections | Embed a hash of the sources and check it at run time, stopping with an error |
 | pyslang cannot read the original module (port declarations that depend on macros or includes) | No shell can be generated | Allow include paths and macro definitions under `[sv]` |
-| kirimaspice API additions are late | M10 and M11's variable steps stall | Do M6–M9 and M12 first; open the issues during M6 |
+| kirimaspice API additions are late | M10, and M11's variable steps and crossing search, stall | Do M6–M9 and M12 first; open the issues during M6 |
 | Lookahead lengthens the intervals solved again | Circuits whose D/A changes often get slower | Make the step limit configurable and report the share of re-solving in the statistics |
 | An interpolating crossing search moves located crossings within `cross_tol` | Double values of existing cases change, and a transition near the boundary of a tick can move by one tick | Compare the transition times of every case before and after, and record each changed value with its reason |
 | Very short analog steps next to a tick | Storage elements lose their derivatives, and a point taken for the next tick leaves the step grid ([issue #1](https://github.com/kurochan001/kirimasim-ams/issues/1)). Today `read_only()` solves a point within rounding of a tick at the tick itself, and the `grid` and `instant` cases check it. `reach()` takes a point that several steps leave just short of a tick as the tick, and the `coarse` case checks it | Put boundary times into M6's unit tests |
@@ -567,7 +567,7 @@ The largest risk is that M10, M11 and M13 stall while waiting for other reposito
 | E16 | What an FMU carries | Every library it needs, or libraries installed on the importer's machine | Every library, so that the FMU runs on a machine where only the importer is installed. FMI 3.0.2 recommends linking dependencies statically, but static linking of LGPL code adds obligations. So KLU and BTF (LGPL-2.1-or-later) go in unchanged, as shared libraries, with their license texts. Never carry Icarus Verilog |
 | E17 | Windows binaries in FMUs | Add them, or not now | Not now (E5). Many importers are used on Windows, so after M14, consider the analog FMU first, because it does not need kirimasim. kirimasim itself supports Linux and macOS |
 | E18 | Importers besides FMPy and fmusim | OMSimulator deciding pass or fail with them; OMSimulator with its results only recorded; MATLAB/Simulink | Decided 2026-12-05: OMSimulator, with its results only recorded. OpenModelica's User's Guide lists FMI 3.0.2 as experimental, so a difference may come from the importer. Reconsider when it is no longer experimental. MATLAB/Simulink is not used for checks: a Home license is for personal use only, so its results would not be published, and it cannot run in CI. The FMUs follow FMI 3.0.2, so Simulink users can try them with their own licenses |
-| E19 | A chattering A/D (M12) | A warning, or an error; the count N | A warning, because a circuit may change an A/D at every point on purpose. N can be set, by a plusarg and later in M7's TOML. Choose its default after running the existing cases |
+| E19 | A chattering A/D (M12) | A warning, or an error; the count N | A warning, because a circuit may change an A/D at every point on purpose. N can be set by a plusarg and in M7's TOML. Choose its default after running the existing cases |
 
 ## Next steps
 
@@ -596,11 +596,12 @@ The first checkpoint is M6 done and v0.1.0 tagged. In parallel, finish the probe
 
 ## Sources
 
-The `main` branches of the three repositories were read on 2026-12-05. The commit read is in parentheses. For M14–M16 they were read again the same day, and the FMI sources below were read on GitHub.
+The `main` branches of the three repositories were read on 2026-12-05. The commit read is in parentheses. For M14–M16 they were read again the same day, and the FMI sources below were read on GitHub. For limit 17 and E19, kirimasim-ams and kirimaspice were read again on 2026-12-06.
 
 - kirimasim-ams (`2376826`): [README](../../README.md), [src/bridge.cpp](../../src/bridge.cpp), [tests/compare.py](../../tests/compare.py), [CI definition](../../.github/workflows/build-test.yml)
 - kirimaspice (`60c52d5`): [mixed-signal co-simulation plan](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.md), [MIXED_SIGNAL](https://github.com/kurochan001/kirimaspice/blob/main/docs/MIXED_SIGNAL.md), [transient.h](https://github.com/kurochan001/kirimaspice/blob/main/include/kirimaspice/transient.h), [TODO](https://github.com/kurochan001/kirimaspice/blob/main/TODO.md)
 - kirimasim (`81e6e9f2`): [README](https://github.com/kurochan001/kirimasim/blob/main/README.md), [VPI execution scope](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/vpi-execution.md), [P5 plan](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p5-plan.md), [P8 plan](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p8-design-introspection-plan.md), [P9 plan](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p9-simulation-control-plan.md), [P11 plan](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p11-checkpoint-triage-plan.md), [P13 plan](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p13-waveform-viewer-plan.md), [THIRD_PARTY_NOTICES](https://github.com/kurochan001/kirimasim/blob/main/THIRD_PARTY_NOTICES.md)
 - For M14–M16: kirimasim-ams (`5dc9757`) [src/bridge.cpp](../../src/bridge.cpp); kirimaspice (`60c52d5`) [transient.h](https://github.com/kurochan001/kirimaspice/blob/main/include/kirimaspice/transient.h) and the SuiteSparse section of [CMakeLists.txt](https://github.com/kurochan001/kirimaspice/blob/main/CMakeLists.txt); kirimasim (`ea4c35ed`) [README](https://github.com/kurochan001/kirimasim/blob/main/README.md), [P9 plan](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p9-simulation-control-plan.md), [LIB_EXPORT_SPEC](https://github.com/kurochan001/kirimasim/blob/main/docs/spec/LIB_EXPORT_SPEC.md), [THIRD_PARTY_NOTICES](https://github.com/kurochan001/kirimasim/blob/main/THIRD_PARTY_NOTICES.md)
+- For limit 17, M11's work item 6, M12's work item 4 and E19: kirimasim-ams (`a727dac`) [src/bridge.cpp](../../src/bridge.cpp); kirimaspice (`60c52d5`) `locate_crossing` in `src/solvers/transient_session.cpp`
 - FMI: the [FMI 3.0.2 specification](https://fmi-standard.org/docs/3.0.2/) (its schema and section 2.5 on distribution) and [releases](https://github.com/modelica/fmi-standard/releases), where 3.0.3 and 3.1 are open milestones; [FMPy](https://github.com/CATIA-Systems/FMPy) 0.3.32; [fmusim](https://github.com/modelica/fmusim) 0.17.0; [Reference FMUs](https://github.com/modelica/Reference-FMUs) 0.0.42; the layered standards [FMI-LS-BUS](https://github.com/modelica/fmi-ls-bus) 1.0.0, [FMI-LS-XCP](https://github.com/modelica/fmi-ls-xcp) 1.0.0 and [FMI-LS-STRUCT](https://github.com/modelica/fmi-ls-struct) 1.0.0
 - OpenModelica, read on 2026-12-05: the [FMI page of the OpenModelica User's Guide](https://openmodelica.org/doc/OpenModelicaUsersGuide/latest/fmitlm.html), which lists 3.0.2 as experimental; [OMSimulator](https://github.com/OpenModelica/OMSimulator); [OMSimulator on PyPI](https://pypi.org/project/OMSimulator/) 3.0.0.post241 (2026-12-04), whose source package was read for how it installs and for its license; the nightly builds for [Linux](https://build.openmodelica.org/omsimulator/nightly/linux-amd64/) and [macOS](https://build.openmodelica.org/omsimulator/nightly/osx/); the [OMSimulator talk at the OpenModelica Workshop 2026](https://openmodelica.org/images/M_images/OpenModelicaWorkshop_2026/Lennart_Arun_OMSimulator_talk_OM_2026.pdf)
