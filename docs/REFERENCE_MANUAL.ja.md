@@ -224,7 +224,7 @@ ams_stats syncs=<数> retakes=<数> late=<数> op=<数> callback_us=<µs>
 
 ## 診断メッセージ
 
-ブリッジのエラーは、`kirimasim-ams: error at tick <目盛り>: <メッセージ>` の形で出ます。プラグインを読み込むときにコールバックを断られた場合だけは、`kirimasim-ams: error at startup: <メッセージ>` と出ます。
+ブリッジのエラーは、`kirimasim-ams: error at tick <目盛り>: <メッセージ>` の形で出ます。プラグインを読み込むときにコールバックを断られた場合だけは、`kirimasim-ams: error at startup: <メッセージ>` と出ます（変えたプラグインで手で確かめた。ホストに断らせるテストは作れない）。「テストなし」の行は、コードを読んだだけです。
 
 ### plusarg
 
@@ -232,7 +232,7 @@ ams_stats syncs=<数> retakes=<数> late=<数> op=<数> callback_us=<µs>
 | --- | --- |
 | `supply +ams_netlist=<path> and +ams_scope=<module>` | どちらかの plusarg がない |
 | `supply +ams_probe=<analog-node>:<real-variable>` | `:` がない、または左右のどちらかが空 |
-| `supply +ams_drive=<voltage-source>:<real-variable>` | 同上 |
+| `supply +ams_drive=<voltage-source>:<real-variable>` | 同上（テストなし） |
 | `multiple real drives for <電圧源>` | 同じ電圧源に 2 つの `+ams_drive` がある（大文字小文字を区別しない） |
 | `+ams_delta requires a finite nonnegative voltage` | 数で始まらない、数の後に英字以外がある、負、有限でない |
 
@@ -246,8 +246,8 @@ ams_stats syncs=<数> retakes=<数> late=<数> op=<数> callback_us=<µs>
 | `bridge pin must be one bit: <名前>` | 境界素子の信号が `real` か、幅が 1 ビットでない |
 | `A/D output must be a writable variable: <名前>` | A/D の出力先が `vpiReg` でない |
 | `voltage drive requires a real variable: <変数>` | `+ams_drive` の変数が `real` でない |
-| `voltage probe requires a real variable: <変数>` | `+ams_probe` の変数が `real` でない |
-| `multiple voltage probes drive <変数>` | 2 本のプローブが同じ変数に書く |
+| `voltage probe requires a real variable: <変数>` | `+ams_probe` の変数が `real` でない（テストなし） |
+| `multiple voltage probes drive <変数>` | 2 本のプローブが同じ変数に書く（テストなし） |
 | `voltage probe writes a real drive variable: <変数>` | プローブが `+ams_drive` の変数に書き、駆動が読む値を上書きしてしまう |
 | `unknown analog probe node: <節点>` | ネットリストにその節点がない |
 | `HDL source voltage must be finite` | 実数の駆動の値が NaN か無限大 |
@@ -259,16 +259,16 @@ kirimaspice が返したメッセージは、そのまま出ます。ネット�
 | メッセージ | 原因 |
 | --- | --- |
 | `a session requires one .TRAN without a sweep` | `.tran` がない、`.STEP` がある、温度が複数ある |
-| `a session requires fixed-step integration` | 刻みが可変になる設定がある |
-| `transient step failed; rollback before retry` | kirimaspice がステップを進められなかった。ITL5 に達したときは、直前に kirimaspice の `[error] Transient analysis exceeded ITL5 limit (max_timesteps=<n>)` の行が出る |
+| `a session requires fixed-step integration` | 刻みが可変になる設定がある（テストなし） |
+| `transient step failed; rollback before retry` | kirimaspice がステップを進められなかった。ITL5 に達したときは、直前に kirimaspice の `[error] Transient analysis exceeded ITL5 limit (max_timesteps=<n>)` の行が出る（テストなし） |
 | `a constant independent voltage source is required: <電圧源>` | `+ams_drive` の電圧源がないか、過渡解析の波形を持つ |
-| `Error parsing device '<素子>': Undefined bridge model: <モデル>` | `A` 素子のモデルが定義されていない |
-| `Error parsing device '<素子>': Expected Aname [inputs] [outputs] model` | `A` 素子の角かっこがないか空、または入力と出力の数が合わない |
-| `Error parsing device '<素子>': <素子>: expected matching input and output vectors and a bridge model` | `A` 素子のモデルが `dac_bridge` でも `adc_bridge` でもない |
-| `Error parsing device '<素子>': <素子>: duplicate bridge` | 大文字小文字を区別せずに同じ名前の境界素子が 2 つある |
+| `Error parsing device '<素子>': Undefined bridge model: <モデル>` | `A` 素子のモデルが定義されていない（テストなし） |
+| `Error parsing device '<素子>': Expected Aname [inputs] [outputs] model` | `A` 素子の角かっこがないか空、または入力と出力の数が合わない（テストなし） |
+| `Error parsing device '<素子>': <素子>: expected matching input and output vectors and a bridge model` | `A` 素子のモデルが `dac_bridge` でも `adc_bridge` でもない（テストなし） |
+| `Error parsing device '<素子>': <素子>: duplicate bridge` | 大文字小文字を区別せずに同じ名前の境界素子が 2 つある（テストなし） |
 | `multiple A/D drivers for <信号>` | 1 つのデジタル信号に 2 つの A/D 出力がある |
 | `mixed-signal operating point did not settle in 64 iterations` | 時刻 0 で D/A と A/D の帰還が落ち着かない（ブリッジのメッセージ） |
-| `time exceeds the range of distinguishable analog ticks` | アナログの時刻が 2<sup>52</sup> 目盛りを超える（ブリッジのメッセージ） |
+| `time exceeds the range of distinguishable analog ticks` | アナログの時刻が 2<sup>52</sup> 目盛りを超える（ブリッジのメッセージ）（テストなし） |
 
 ### 内部の不整合
 
