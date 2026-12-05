@@ -97,6 +97,7 @@ The extensions keep the existing design and verification practice.
 - Two processes over a socket, and kirimaspice hosting kirimasim. The bridge stays in process through VPI. The FMUs of M15 and M16 run the HDL host as a child process of the importer. kirimasim and kirimaspice still meet only through the bridge, in that one process.
 - Connecting analog blocks to each other as circuits. Blocks exchange values through HDL signals.
 - FMI Model Exchange, Scheduled Execution, clocks, FMI 2, FMI's layered standards (FMI-LS-BUS, FMI-LS-XCP, FMI-LS-STRUCT and so on), and loading FMUs into an HDL run (E12, E13).
+  - Reconsider FMI-LS-STRUCT when an FMU is to expose parameters shaped as tables. Two examples: kirimaspice gains an element characterized by a table, or M10's parameter overrides become FMU parameters that an importer can tune. Its 1.0.0 (2026-11-24) defines only sampled maps (lookup tables).
 
 ## Roadmap
 

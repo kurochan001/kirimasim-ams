@@ -97,6 +97,7 @@ kirimasim-ams は、kirimaspice の過渡解析セッションを VPI でつな�
 - ソケットでつなぐ 2 プロセス構成と、kirimaspice が kirimasim を抱える構成。VPI のプロセス内ブリッジを続ける。M15 と M16 の FMU は、HDL のホストをインポーターの子プロセスとして動かす。それでも kirimasim と kirimaspice が出会うのは、そのプロセスの中のブリッジだけである。
 - アナログブロックどうしを回路として直接つなぐこと。ブロック間のやり取りは HDL の信号を通す。
 - FMI の Model Exchange、Scheduled Execution、クロック、FMI 2、FMI の階層化規格（FMI-LS-BUS、FMI-LS-XCP、FMI-LS-STRUCT など）、FMU を HDL の実行に読み込むこと（E12、E13）。
+  - FMI-LS-STRUCT は、表の形をしたパラメータを FMU から見せることになったら見直す。たとえば、kirimaspice に表で特性を与える素子が入ったときや、M10 のパラメータの上書きを、インポーターが調整できる FMU のパラメータにするときである。1.0.0（2026-11-24）が定めているのは、サンプリングしたマップ（ルックアップテーブル）だけである。
 
 ## ロードマップ
 
