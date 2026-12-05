@@ -147,7 +147,7 @@ kirimaspice stops a transient after ITL5 analog steps, 100,000 by default, and p
 
 ### How fast is it?
 
-The bridge synchronizes with the host at every analog step. In the 2026-12-03 measurements, callback time per synchronization was 5.8–35.9 µs. For the same RC oscillator it was 24.6 µs in kirimasim and 5.8 µs in Icarus Verilog; the cause of the difference has not been measured yet. The conditions are in the README under [results from 2026-12-03](../README.md#results-from-2026-12-03).
+The bridge synchronizes with the host at every analog step, or once per tick where the time precision is coarser than the step. In the 2026-12-03 measurements, callback time per synchronization was 5.8–35.9 µs. For the same RC oscillator it was 24.6 µs in kirimasim and 5.8 µs in Icarus Verilog; the cause of the difference has not been measured yet. The conditions are in the README under [results from 2026-12-03](../README.md#results-from-2026-12-03).
 
 ### How do I make it faster?
 

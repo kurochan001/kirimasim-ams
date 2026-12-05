@@ -50,7 +50,7 @@ Terms used in kirimasim-ams's [README](../README.md), [user manual](USER_MANUAL.
 | <a id="tick"></a>Tick | The bridge's unit of time: the finest time precision in the whole design. Every committed analog point lies on a tick or at the analog stop time |
 | <a id="time-slot"></a>Time slot | In HDL simulation, the processing of all events at one time; the IEEE 1800 time slot |
 | <a id="settled-value"></a>Settled value | A signal's value at the end of a time slot (`cbReadOnlySynch`). Only settled values are passed to the analog side |
-| <a id="sync"></a>Synchronization | Committing one analog point and bringing the host to the same time. Counted by `syncs` in `+ams_stats` |
+| <a id="sync"></a>Synchronization | Committing one analog point and bringing the host to the same time. The point is one analog step on, or several where the time precision is coarser than the step. Counted by `syncs` in `+ams_stats` |
 | <a id="tentative"></a>Tentative computation | Analog computation not yet committed. It is discarded if an input changes before the host reaches its time |
 | <a id="commit"></a>Commit | Making a tentative computation final. There is no going back before a committed point |
 | <a id="rollback"></a>Rollback | Discarding the tentative computation and returning to the last committed point, device history included |

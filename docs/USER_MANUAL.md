@@ -124,7 +124,7 @@ ams_stats syncs=504 retakes=0 late=0 op=1 callback_us=...
 
 ### Write boundary elements in the netlist
 
-The netlist has one fixed-step `.tran`. Sweeps such as `.STEP` or several temperatures are not allowed. The analog step is the `.tran` step, and the bridge synchronizes with the host at each step.
+The netlist has one fixed-step `.tran`. Sweeps such as `.STEP` or several temperatures are not allowed. The analog step is the `.tran` step, and the bridge synchronizes with the host at each step, or once per tick where the time precision is coarser than the step.
 
 Put an `A` element, in ngspice's form, where digital meets analog.
 
