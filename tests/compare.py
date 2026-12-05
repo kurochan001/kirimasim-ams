@@ -9,7 +9,7 @@ import subprocess
 from pathlib import Path
 
 TESTS = Path(__file__).resolve().parent
-CASES = ("sine", "oscillator", "sar")
+CASES = ("sine", "oscillator", "sar", "instant")
 # Benches that run another case's netlist.
 DECKS = {"ambiguous": "sine", "early_finish": "sine", "logic_vars": "oscillator"}
 DIAGNOSTICS = {
@@ -134,6 +134,11 @@ def reference(case, events):
         period = 2e6 * math.log(3)
         for i in range(3, len(samples)):
             assert abs(samples[i][0] - samples[i - 2][0] - period) <= 4.2
+    elif case == "instant":
+        # The D/A steps at 1,000, 2,234 and 5,234 ps and the divider follows
+        # at once. The crossing is located within a few ulps of that tick,
+        # whose slot has settled, so the change is reported at the next tick.
+        assert samples == [(0, 0), (1_001, 1), (2_235, 0), (5_235, 1)], samples
     else:
         codes = [(tick, int(value)) for tag, tick, value in events if tag == "code"]
         # Binary weights 1/2, 1/4, 1/8. Vin = (k + 1/2)/8.
@@ -291,6 +296,47 @@ def compare_io(args):
         print(f"{case}: both hosts matched the analytic reference and each other")
 
 
+def grid_trace(log):
+    rows = [line.split()[1:] for line in log.splitlines() if line.startswith("grid ")]
+    trace = [(int(t), float(cap)) for t, cap in rows]
+    # 0.1 ns steps on 1 ps ticks. A step can end a few ulps past its tick:
+    # 11 × 1e-10 s is above 1100 × 1e-12 s. Taken for the next tick, such a
+    # point leaves the grid by 1 ps and costs a second analog step (issue #1).
+    # The capacitor moves at every point from the first after the D/A change
+    # to the stop time, 53 ns, which is itself a few ulps past its tick.
+    assert [t for t, _ in trace] == list(range(1_100, 53_001, 100)), trace[:4]
+    # 10k * 1p = 10 ns. The D/A output ramps for 1 ns from each input change,
+    # at 1,000 ps, 43,800 ps and 52,000 ps. The response to an input
+    # u0 + slope * dt is u0 + slope * (dt - tau) + (v0 - u0 + slope * tau) * exp(-dt / tau).
+    tau = 10_000
+    corners = [(0, 0.0), (1_000, 0.0), (2_000, 1.0), (43_800, 1.0), (44_800, 0.0), (52_000, 0.0), (53_000, 1.0)]
+    for t, cap in trace:
+        expected = 0.0
+        for (t0, u0), (t1, u1) in zip(corners, corners[1:]):
+            slope, dt = (u1 - u0) / (t1 - t0), min(t, t1) - t0
+            expected = u0 + slope * (dt - tau) + (expected - u0 + slope * tau) * math.exp(-dt / tau)
+            if t <= t1:
+                break
+        # The leading error of the first BE step of a ramp is
+        # slope * h^2 / (2 tau), 0.5 mV here. Allow twice that.
+        assert abs(cap - expected) < 2 * (1 / 1_000) * 100**2 / (2 * tau), (t, cap, expected)
+    return trace
+
+
+def compare_grid(args):
+    flags = ["+ams_netlist=" + str(TESTS / "grid.cir"), "+ams_scope=top", "+ams_probe=cap:cap", "+ams_stats"]
+    traces = []
+    for host, command in host_commands(args, "grid").items():
+        log = args.output / f"grid-{host}.log"
+        result = execute(command + flags, log)
+        assert result.returncode == 0 and "kirimasim-ams: error" not in result.stdout, log
+        # One synchronization per 0.1 ns step of the 53 ns.
+        assert "syncs=530 retakes=0 late=0" in result.stdout, log
+        traces.append(grid_trace(result.stdout))
+    assert traces[0] == traces[1], "grid: host trace difference"
+    print("grid: all 530 points stayed on the step grid in both hosts")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--plugin", type=Path, required=True)
@@ -315,6 +361,7 @@ def main():
     probe_shell(args)
     compare_real_probes(args)
     compare_io(args)
+    compare_grid(args)
     for case in (*CASES, "logic_vars", "early_finish", *DIAGNOSTICS):
         run_case(args, case)
 

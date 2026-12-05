@@ -1,0 +1,12 @@
+Comparator without delay behind a D/A that steps
+* SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+* The divider follows the D/A at once, and cross_tol locates the crossing
+* within a few ulps of the tick of the D/A change.
+Adrive [d] [src] dv
+Rtop src mid 1k
+Rbottom mid 0 1k
+Asense [mid] [sense] av
+.model dv dac_bridge(t_rise=0 t_fall=0)
+.model av adc_bridge(in_low=.25 in_high=.25 rise_delay=0 fall_delay=0 cross_tol=1e-24)
+.tran 100p 8n
+.end

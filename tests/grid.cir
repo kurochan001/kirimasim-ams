@@ -1,0 +1,11 @@
+RC behind a ramping D/A, 0.1 ns steps on 1 ps ticks
+* SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+* 530 points. Each costs one analog step, and the end of a ramp can cost
+* one more, so ITL5 allows 540. Points that left the grid needed about 700.
+Adrive [d] [src] dv
+R1 src cap 10k
+C1 cap 0 1p
+.model dv dac_bridge(t_rise=1n t_fall=1n)
+.options itl5=540
+.tran 100p 53n
+.end

@@ -14,6 +14,7 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 #ifdef __APPLE__
 #include <dlfcn.h>
@@ -178,6 +179,17 @@ class Bridge {
         if (result != KIRIMASPICE_OK) throw std::runtime_error(error.message[0] ? error.message : "session API failure");
     }
 
+    static bool same_time(double seconds, double other) {
+        // Two times can name one instant a few ulps apart, in either
+        // direction: 11 × 1e-10 s is one ulp above 1100 × 1e-12 s.
+        return std::abs(seconds - other) <= 4 * std::numeric_limits<double>::epsilon() * seconds;
+    }
+
+    bool at_tick(double seconds, Tick tick) const {
+        // Where ticks are themselves a few ulps apart, only the nearest one.
+        return same_time(seconds, tick * quantum) && 2 * std::abs(seconds - tick * quantum) < quantum;
+    }
+
     Tick ceil_tick(double seconds) const {
         // Find the first tick whose time, converted the same way as an advance
         // limit, reaches the analog point. One division can round either way.
@@ -186,6 +198,8 @@ class Bridge {
             throw std::runtime_error("time exceeds the range of distinguishable analog ticks");
         Tick tick = static_cast<Tick>(ticks);
         if (tick * quantum < seconds) ++tick;
+        // A point within rounding above a tick belongs to it, not to the next.
+        if (tick && at_tick(seconds, tick - 1)) --tick;
         return tick;
     }
 
@@ -471,17 +485,27 @@ class Bridge {
                 input.volts = volts;
             }
         }
-        if (point_time() == stop) {
+        if (point_time() == stop || at_tick(stop, tick)) {
             vpi_control(vpiFinish, 0);
             return;
         }
-        const double first = step(stop);
+        double first = step(stop);
+        // The session's own end points, such as the end of a D/A ramp, can lie
+        // within rounding after this tick. Take the step that follows them.
+        while (first < stop && events.empty() && at_tick(first, tick)) first = step(stop);
         pending_tick = ceil_tick(first);
+        if (pending_tick <= tick && !events.empty()) {
+            // An A/D change located that close to this tick is due at the next.
+            pending_tick = tick + 1;
+            for (auto& event : events) event.due = std::max(event.due, pending_tick);
+        }
         if (pending_tick <= tick) throw std::runtime_error("next analog point did not advance a tick");
         const double target = std::min(stop, pending_tick * quantum);
-        if (target > first && target - first <= 4 * std::numeric_limits<double>::epsilon() * first) {
+        if (first < stop && first != target && same_time(first, target)) {
             // Solve directly at the tick. Adding a nearly zero step to the
-            // tentative endpoint loses the derivative of storage elements.
+            // tentative endpoint loses the derivative of storage elements,
+            // and a whole tick more leaves the .tran grid (issue #1). The
+            // stop time is kept as it is: the session ends exactly there.
             check(kirimaspice_transient_rollback(session.get(), &error));
             for (auto& output : outputs) output.tentative = output.committed;
             events.clear();
