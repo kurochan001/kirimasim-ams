@@ -143,7 +143,7 @@ Acompare [err] [above] adc
 
 | ネットリストでの役割 | HDL 側に置くもの |
 | --- | --- |
-| `dac_bridge` の入力 | 1 ビットのネットか変数 |
+| `dac_bridge` の入力 | 1 ビットのネットか `reg`（`logic`）変数 |
 | `adc_bridge` の出力 | 1 ビットの書き込み可能な変数（`reg`） |
 
 A/D の結果をネットや DUT の入力に渡すときは、受け取った `reg` を継続代入でつなぎます。テストで確かめているのは `reg` です。SystemVerilog の `logic` 変数は、VPI の型の値が `reg` と同じですが、ホストではまだ確かめていません。
@@ -216,7 +216,7 @@ kirimasim --vpi=./build/kirimasim_ams.vpi tests/real_drive.sv \
 
 - 変数の初期値が動作点に入ります。`tests/real_drive.cir` の `Vbias` は 9 V と書いてありますが、動作点の電圧は HDL の 0.75 V です。
 - その後の変化は、そのタイムスロットで落ち着いた値を使い、その時刻から積分をやり直します。電圧は階段状に変わります。
-- 動かせるのは、過渡解析の波形（`PULSE`、`SIN`、`PWL` など）を持たない DC の電圧源だけです。1 つの電圧源を動かせる変数は 1 つです。
+- 動かせるのは、過渡解析の波形（`PULSE`、`SIN`、`PWL` など）を持たない DC の電圧源だけです。1 つの電圧源を動かせる変数は 1 つです。1 つの変数で複数の電圧源を動かすことはできます。
 
 ## 双方向 GPIO をつなぐ
 
@@ -278,7 +278,7 @@ python3 tests/compare.py --plugin build/kirimasim_ams.vpi \
   --output build/comparison --repeat 5
 ```
 
-CMake に kirimasim と libfst の場所を渡すと、CTest に 2 つのスイートが登録されます。
+CMake に kirimasim と libfst の場所を渡し、Python 3、`iverilog`、`vvp`、zlib が見つかると、CTest に 2 つのスイートが登録されます。
 
 ```sh
 cmake -S . -B build \

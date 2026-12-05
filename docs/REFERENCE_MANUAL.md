@@ -134,7 +134,7 @@ module kirimasim_ams_gpio(inout wire pad, input wire output_enable);
 
 | Internal signal | Role |
 | --- | --- |
-| `drive` | The D/A input: `pad` while `output_enable` is 1, otherwise Z |
+| `drive` | The D/A input: `pad` while `output_enable` is 1, Z while it is 0 |
 | `sense` | The `reg` receiving the A/D output; it drives `pad` at `(weak1, weak0)` strength |
 
 - Give the module's instance as `+ams_scope`, and use the names `drive` and `sense` in the netlist.
@@ -241,16 +241,17 @@ Every bridge error has the form `kirimasim-ams: error at tick <tick>: <message>`
 
 ### Analog side
 
-Messages returned by kirimaspice are printed as they are. The common ones:
+Messages returned by kirimaspice are printed as they are. An error in one netlist element starts with `Error parsing device '<element>': `. The common ones:
 
 | Message | Cause |
 | --- | --- |
 | `a session requires one .TRAN without a sweep` | No `.tran`, a `.STEP`, or several temperatures |
 | `a session requires fixed-step integration` | A setting makes the step variable |
 | `a constant independent voltage source is required: <source>` | The `+ams_drive` source does not exist or has a transient waveform |
-| `Undefined bridge model: <model>` | An `A` element's model is not defined |
-| `<element>: expected matching input and output vectors and a bridge model` | The bracket lengths differ, or the model is not a boundary element |
-| `<element>: duplicate bridge` | Two boundary elements have the same name, ignoring case |
+| `Error parsing device '<element>': Undefined bridge model: <model>` | An `A` element's model is not defined |
+| `Error parsing device '<element>': Expected Aname [inputs] [outputs] model` | An `A` element's brackets are missing or empty, or its input and output lists differ in length |
+| `Error parsing device '<element>': <element>: expected matching input and output vectors and a bridge model` | An `A` element's model is not `dac_bridge` or `adc_bridge` |
+| `Error parsing device '<element>': <element>: duplicate bridge` | Two boundary elements have the same name, ignoring case |
 | `multiple A/D drivers for <signal>` | Two A/D outputs drive one digital signal |
 | `mixed-signal operating point did not settle in 64 iterations` | D/A–A/D feedback does not settle at time zero (a bridge message) |
 | `time exceeds the range of distinguishable analog ticks` | An analog time exceeds 2<sup>52</sup> ticks (a bridge message) |

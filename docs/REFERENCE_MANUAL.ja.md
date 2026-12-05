@@ -241,16 +241,17 @@ ams_stats syncs=<数> retakes=<数> late=<数> op=<数> callback_us=<µs>
 
 ### アナログ側
 
-kirimaspice が返したメッセージは、そのまま出ます。主なものです。
+kirimaspice が返したメッセージは、そのまま出ます。ネットリストの素子 1 つに関するエラーは `Error parsing device '<素子>': ` で始まります。主なものです。
 
 | メッセージ | 原因 |
 | --- | --- |
 | `a session requires one .TRAN without a sweep` | `.tran` がない、`.STEP` がある、温度が複数ある |
 | `a session requires fixed-step integration` | 刻みが可変になる設定がある |
 | `a constant independent voltage source is required: <電圧源>` | `+ams_drive` の電圧源がないか、過渡解析の波形を持つ |
-| `Undefined bridge model: <モデル>` | `A` 素子のモデルが定義されていない |
-| `<素子>: expected matching input and output vectors and a bridge model` | 角かっこの中の数が合わないか、モデルが境界素子でない |
-| `<素子>: duplicate bridge` | 大文字小文字を区別せずに同じ名前の境界素子が 2 つある |
+| `Error parsing device '<素子>': Undefined bridge model: <モデル>` | `A` 素子のモデルが定義されていない |
+| `Error parsing device '<素子>': Expected Aname [inputs] [outputs] model` | `A` 素子の角かっこがないか空、または入力と出力の数が合わない |
+| `Error parsing device '<素子>': <素子>: expected matching input and output vectors and a bridge model` | `A` 素子のモデルが `dac_bridge` でも `adc_bridge` でもない |
+| `Error parsing device '<素子>': <素子>: duplicate bridge` | 大文字小文字を区別せずに同じ名前の境界素子が 2 つある |
 | `multiple A/D drivers for <信号>` | 1 つのデジタル信号に 2 つの A/D 出力がある |
 | `mixed-signal operating point did not settle in 64 iterations` | 時刻 0 で D/A と A/D の帰還が落ち着かない（ブリッジのメッセージ） |
 | `time exceeds the range of distinguishable analog ticks` | アナログの時刻が 2<sup>52</sup> 目盛りを超える（ブリッジのメッセージ） |

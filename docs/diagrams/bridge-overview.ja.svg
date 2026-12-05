@@ -2,7 +2,7 @@
   <!-- Copyright (c) 2026 The kirimasim-ams Authors -->
   <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
   <title id="title">デジタルホストと kirimaspice の間の信号の流れ</title>
-  <desc id="desc">デジタルホスト（kirimasim または Icarus Verilog）が kirimasim_ams.vpi を読み込む。ブリッジは、dac_bridge と adc_bridge のデジタル節点名で選んだ 1 ビットの HDL 信号、独立 DC 電源を駆動する real 変数、ノード電圧を受け取る real 変数をつなぐ。論理値と電圧の駆動はアナログセッションへ、A/D のイベントと確定した電圧は HDL へ戻る。波形はホストが記録する。</desc>
+  <desc id="desc">デジタルホスト（kirimasim または Icarus Verilog）が kirimasim_ams.vpi を読み込む。ブリッジは、dac_bridge と adc_bridge のデジタル節点名で選んだ 1 ビットの net または reg、独立 DC 電源を駆動する real 変数、ノード電圧を受け取る real 変数をつなぐ。論理値と電圧の駆動はアナログセッションへ、A/D のイベントと確定した電圧は HDL へ戻る。波形はホストが記録する。</desc>
   <style>
     text { font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #243847; }
     .mono { font-family: ui-monospace, Menlo, Consolas, "Hiragino Sans", monospace; }
@@ -27,13 +27,13 @@
   <path d="M30 90H302 M350 90H610 M658 90H930" stroke="#c6d1d4"/>
   <text x="300" y="114" class="note" text-anchor="end">+ams_scope で指定したモジュール内</text>
   <text x="660" y="114" class="note">+ams_netlist のネットリスト</text>
-  <text x="300" y="152" class="body" text-anchor="end">1 ビットの net または変数</text>
+  <text x="300" y="152" class="body" text-anchor="end">1 ビットの net または reg</text>
   <text x="300" y="171" class="note" text-anchor="end">ネットリストで名前を指定</text>
   <text x="660" y="152" class="body mono">dac_bridge</text>
   <text x="660" y="171" class="note">D/A のデジタル入力</text>
   <text x="480" y="139" class="label" text-anchor="middle" style="fill: #145c86">D/A 駆動</text>
   <path d="M308 147H652" fill="none" stroke="#145c86" stroke-width="3" marker-end="url(#to-spice)"/>
-  <text x="300" y="208" class="body" text-anchor="end">1 ビットの変数</text>
+  <text x="300" y="208" class="body" text-anchor="end">1 ビットの reg</text>
   <text x="300" y="227" class="note" text-anchor="end">ネットリストで名前を指定</text>
   <text x="660" y="208" class="body mono">adc_bridge</text>
   <text x="660" y="227" class="note">A/D のデジタル出力</text>

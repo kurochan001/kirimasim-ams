@@ -47,7 +47,7 @@ kirimasim-ams の [README](../README.ja.md)、[ユーザーマニュアル](USER
 
 | 用語 | 意味 |
 | --- | --- |
-| <a id="tick"></a>目盛り | ブリッジの時間の単位。デザイン全体でいちばん細かい時間精度。アナログの確定点はすべて目盛りの時刻にある |
+| <a id="tick"></a>目盛り | ブリッジの時間の単位。デザイン全体でいちばん細かい時間精度。アナログの確定点はすべて目盛りの時刻か、アナログの終了時刻にある |
 | <a id="time-slot"></a>タイムスロット | HDL のシミュレーションで、同じ時刻のイベントをすべて処理するまでの区切り。IEEE 1800 の time slot |
 | <a id="settled-value"></a>落ち着いた値 | タイムスロットの終わり（`cbReadOnlySynch`）での信号の値。ブリッジがアナログ側に渡すのはこの値だけ |
 | <a id="sync"></a>同期 | アナログの点を 1 つ確定し、ホストと時刻をそろえること。`+ams_stats` の `syncs` が数える |
@@ -72,7 +72,7 @@ kirimasim-ams の [README](../README.ja.md)、[ユーザーマニュアル](USER
 | FST | GTKWave の圧縮した波形の形式。kirimasim は `--wave` の拡張子が `.fst` のときに書く |
 | Surfer | オープンソースの波形ビューア。デジタルとアナログの信号を同じ画面に並べられる |
 | <a id="analytic-solution"></a>解析解 | 式で求めた正しい答え。テストはシミュレーションの結果をこれと比べる |
-| <a id="host-comparison"></a>ホスト間の比較 | 同じプラグインを kirimasim と Icarus Verilog で動かし、観測が 1 目盛りまで一致するかを見るテスト（`tests/compare.py`） |
+| <a id="host-comparison"></a>ホスト間の比較 | 同じプラグインを kirimasim と Icarus Verilog で動かし、観測が完全に一致するかを見るテスト（`tests/compare.py`） |
 | <a id="vpi-probe"></a>VPI プローブ | ブリッジが使う VPI の操作を、ホストが期待どおりに行うかを確かめる小さなプラグイン（`tests/probe.c`） |
 | CI、Nightly | GitHub Actions のワークフロー。CI は固定したリビジョンの kirimasim と kirimaspice で、Nightly はそれぞれの最新の `main` で、両方のテストを走らせる |
 | <a id="milestone"></a>マイルストーン | 開発の区切り。M1〜M5 は kirimaspice の[混在シミュレーションの計画](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.ja.md)、M6〜M13 はこのリポジトリの[拡張計画](notes/extension-plan.ja.md) |

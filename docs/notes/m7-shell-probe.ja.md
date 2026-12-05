@@ -51,4 +51,4 @@ ICARUS_BIN=/path/to/icarus/bin \
 sh docs/notes/m7-shell-probe/run.sh build/m7-shell-probe
 ```
 
-[`run.sh`](m7-shell-probe/run.sh) はプローブをビルドし、両ホストで `shell.sv` と `real_port_net.sv` を動かして、ログを表示します。VCD は出力ディレクトリに残ります。
+[`run.sh`](m7-shell-probe/run.sh) はプローブをビルドし、両ホストで `shell.sv` を動かし、`real_port_net.sv` を kirimasim で動かして Icarus Verilog の `iverilog` でコンパイルし、ログを表示します。VCD は出力ディレクトリに残ります。

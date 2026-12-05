@@ -2,7 +2,7 @@
   <!-- Copyright (c) 2026 The kirimasim-ams Authors -->
   <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
   <title id="title">Signal paths between the digital host and kirimaspice</title>
-  <desc id="desc">The digital host, kirimasim or Icarus Verilog, loads kirimasim_ams.vpi. The bridge connects one-bit HDL signals named by dac_bridge and adc_bridge digital nodes, a real variable that drives an independent DC source, and a real variable that receives a node voltage. Logic and voltage drives go to the analog session; A/D events and committed voltages come back. The host writes the waveforms.</desc>
+  <desc id="desc">The digital host, kirimasim or Icarus Verilog, loads kirimasim_ams.vpi. The bridge connects one-bit HDL nets or reg variables named by dac_bridge and adc_bridge digital nodes, a real variable that drives an independent DC source, and a real variable that receives a node voltage. Logic and voltage drives go to the analog session; A/D events and committed voltages come back. The host writes the waveforms.</desc>
   <style>
     text { font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #243847; }
     .mono { font-family: ui-monospace, Menlo, Consolas, "Hiragino Sans", monospace; }
@@ -27,13 +27,13 @@
   <path d="M30 90H302 M350 90H610 M658 90H930" stroke="#c6d1d4"/>
   <text x="300" y="114" class="note" text-anchor="end">in the module named by +ams_scope</text>
   <text x="660" y="114" class="note">deck from +ams_netlist</text>
-  <text x="300" y="152" class="body" text-anchor="end">1-bit net or variable</text>
+  <text x="300" y="152" class="body" text-anchor="end">1-bit net or reg</text>
   <text x="300" y="171" class="note" text-anchor="end">named in the netlist</text>
   <text x="660" y="152" class="body mono">dac_bridge</text>
   <text x="660" y="171" class="note">D/A digital input</text>
   <text x="480" y="139" class="label" text-anchor="middle" style="fill: #145c86">D/A drive</text>
   <path d="M308 147H652" fill="none" stroke="#145c86" stroke-width="3" marker-end="url(#to-spice)"/>
-  <text x="300" y="208" class="body" text-anchor="end">1-bit variable</text>
+  <text x="300" y="208" class="body" text-anchor="end">1-bit reg</text>
   <text x="300" y="227" class="note" text-anchor="end">named in the netlist</text>
   <text x="660" y="208" class="body mono">adc_bridge</text>
   <text x="660" y="227" class="note">A/D digital output</text>

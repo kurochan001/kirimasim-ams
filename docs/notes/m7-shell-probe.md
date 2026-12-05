@@ -51,4 +51,4 @@ ICARUS_BIN=/path/to/icarus/bin \
 sh docs/notes/m7-shell-probe/run.sh build/m7-shell-probe
 ```
 
-[`run.sh`](m7-shell-probe/run.sh) builds the probe, runs `shell.sv` and `real_port_net.sv` in both hosts and prints the logs. The VCD files stay in the output directory.
+[`run.sh`](m7-shell-probe/run.sh) builds the probe, runs `shell.sv` in both hosts, runs `real_port_net.sv` in kirimasim, compiles it with Icarus Verilog's `iverilog` and prints the logs. The VCD files stay in the output directory.

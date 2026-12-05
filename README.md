@@ -11,7 +11,7 @@
 [![macOS](https://img.shields.io/badge/OS-macOS-000000?logo=apple&logoColor=white)](#build)
 [![License: Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
 
-A VPI bridge between a digital simulator and a kirimaspice transient session. A SystemVerilog signal drives each analog D/A input, and a variable receives each A/D result. The same plugin runs in kirimasim and Icarus Verilog 13.0. This repository implements the VPI milestone of the [mixed-signal development plan](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.md).
+A VPI bridge between a digital simulator and a kirimaspice transient session. A SystemVerilog signal drives each analog D/A input, and a variable receives each A/D result. The same plugin runs in kirimasim and Icarus Verilog 13.0. This repository implements milestones M3–M5 of the [mixed-signal development plan](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.md): the bridge, one waveform, and real-valued and two-way connections.
 
 ![The digital host, kirimasim or Icarus Verilog, loads kirimasim_ams.vpi. One-bit HDL signals named in the netlist drive dac_bridge inputs and receive adc_bridge outputs. A real variable can drive an independent DC source, and another can receive a node voltage. The host writes the waveforms.](docs/diagrams/bridge-overview.svg)
 
@@ -49,7 +49,7 @@ vvp -Mbuild -mkirimasim_ams build/sine.vvp \
   +ams_netlist=tests/sine.cir +ams_scope=top +ams_stats
 ```
 
-The netlist contains one fixed-step `.tran`. The digital node names on its `dac_bridge` and `adc_bridge` elements select one-bit objects directly inside the module named by `+ams_scope`. Matching ignores ASCII case and reports an error for an ambiguous name. A D/A input can read a net or variable. An A/D output needs a writable variable. Its four-state value can reach other logic through an ordinary HDL assignment.
+The netlist contains one fixed-step `.tran`. The digital node names on its `dac_bridge` and `adc_bridge` elements select one-bit objects directly inside the module named by `+ams_scope`. Matching ignores ASCII case and reports an error for an ambiguous name. A D/A input can read a net or a `reg` (`logic`) variable. An A/D output needs a writable `reg` (`logic`) variable. Its four-state value can reach other logic through an ordinary HDL assignment.
 
 At time zero the bridge reads the actual HDL drives before solving the analog operating point. A/D deposits and subsequent D/A changes repeat the solve in the same time slot. Feedback that still changes after 64 solves ends the run with a diagnostic.
 
@@ -131,7 +131,7 @@ Use Icarus Verilog 13.0 for the milestone comparison. Each case runs in both hos
 | Case | Files in `tests/` | Check |
 | --- | --- | --- |
 | VPI probe | `probe.sv`, `probe.c` | The six VPI callback and scheduling operations that the bridge uses |
-| Voltage probes | `wave.sv`, `wave.cir` | Probe values at all eleven committed times. Three misuses of `+ams_drive` report errors |
+| Voltage probes | `wave.sv`, `wave.cir` | Probe values at the operating point and all ten committed times. Three misuses of `+ams_drive` report errors |
 | One real-valued drive | `real_drive.sv`, `real_drive.cir` | The RC response to three HDL voltages against the exponential solution |
 | Two real-valued drives | `paired_drives.sv`, `paired_drives.cir` | Both sources take their settled values in the same slot |
 | Bidirectional GPIO | `gpio.sv`, `gpio.cir` | The falling and rising sense times against the analytic solution, within 10 ps |
@@ -163,7 +163,7 @@ CMake registers each CTest suite only when it finds everything the suite needs.
 
 CMake looks for `kirimasim`, `iverilog` and `vvp` on the `PATH`. To select a specific Icarus installation, pass `-DIVERILOG_EXECUTABLE` and `-DVVP_EXECUTABLE` with the paths to its two executables.
 
-The waveform test reads native FST doubles and compares them with an independent C API run of the same RC circuit. It checks all eleven committed times, two early input changes, early HDL termination, and six filter settings including the adjacent floating-point values on either side of the 0.25 V boundary. On 2026-12-03, Surfer 0.7.0 opened the resulting FST and loaded all three signals in the supplied view.
+The waveform test reads native FST doubles and compares them with an independent C API run of the same RC circuit. It checks the operating point and all ten committed times, two early input changes, early HDL termination, and six filter settings including the adjacent floating-point values on either side of the 0.25 V boundary. On 2026-12-03, Surfer 0.7.0 opened the resulting FST and loaded all three signals in the supplied view.
 
 `+ams_stats` reports committed synchronizations, early replays, late deposits, time-zero solves and time spent in VPI callbacks. The comparison reports the median of each run's total callback time divided by its synchronization count. This includes analog solves, scheduling, and initialization. Host execution between callbacks is excluded.
 

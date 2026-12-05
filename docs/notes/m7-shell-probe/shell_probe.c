@@ -1,9 +1,9 @@
-/* Copyright (c) 2026 The kirimasim-ams Authors
-   SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-
-   M7 preparation probe. Finds modules that hold a variable named
-   ams__cell, lists their objects, and reads and writes real ports and
-   a recorded real. */
+// Copyright (c) 2026 The kirimasim-ams Authors
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+//
+// M7 preparation probe. Finds modules that hold a variable named
+// ams__cell, lists their objects, and reads and writes real ports and
+// a recorded real.
 #define _POSIX_C_SOURCE 200809L
 #include "vpi_user.h"
 #include <stdio.h>

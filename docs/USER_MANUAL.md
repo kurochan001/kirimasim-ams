@@ -143,7 +143,7 @@ Parameter defaults and the behavior between thresholds are in the [reference man
 
 | Role in the netlist | What the HDL provides |
 | --- | --- |
-| `dac_bridge` input | A one-bit net or variable |
+| `dac_bridge` input | A one-bit net or `reg` (`logic`) variable |
 | `adc_bridge` output | A one-bit writable variable (`reg`) |
 
 To pass an A/D result to a net or a DUT input, connect the receiving `reg` with a continuous assignment. The tests use `reg`. A SystemVerilog `logic` variable has the same VPI type value as `reg`, but this has not yet been checked on the hosts.
@@ -216,7 +216,7 @@ kirimasim --vpi=./build/kirimasim_ams.vpi tests/real_drive.sv \
 
 - The variable's initial value goes into the operating point. `Vbias` in `tests/real_drive.cir` says 9 V, but the operating point uses the HDL's 0.75 V.
 - Later changes use the value settled in that time slot, and integration restarts from that time. The voltage changes in steps.
-- Only DC voltage sources without a transient waveform (`PULSE`, `SIN`, `PWL` and so on) can be driven. One variable drives one source.
+- Only DC voltage sources without a transient waveform (`PULSE`, `SIN`, `PWL` and so on) can be driven. A source takes only one variable, but one variable can drive several sources.
 
 ## Connect a bidirectional GPIO
 
@@ -278,7 +278,7 @@ python3 tests/compare.py --plugin build/kirimasim_ams.vpi \
   --output build/comparison --repeat 5
 ```
 
-Given the locations of kirimasim and libfst, CMake registers two CTest suites:
+Given the locations of kirimasim and libfst, and with Python 3, `iverilog`, `vvp` and zlib findable, CMake registers two CTest suites:
 
 ```sh
 cmake -S . -B build \

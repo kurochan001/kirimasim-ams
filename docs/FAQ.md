@@ -62,7 +62,7 @@ No. The netlist's `sense` connects to the HDL's `Sense`. If two names in the sco
 
 ### How are the results checked?
 
-Each test case is compared with an analytic solution, and kirimasim and Icarus Verilog 13.0 must agree to one tick. For example, the sine comparator test checks that each crossing is reported no more than 1.1 ps after the analytic time. Results are in the README under [results from 2026-12-03](../README.md#results-from-2026-12-03). No test has transistors yet.
+Circuits with a closed-form answer are compared with it, and the FST test compares probe values with a direct run of kirimaspice's C API. The remaining cases check the diagnostics, statistics and VPI behaviour they expect. In every case kirimasim and Icarus Verilog 13.0 must give identical observations. For example, the sine comparator test checks that each crossing is reported no more than 1.1 ps after the analytic time. Results are in the README under [results from 2026-12-03](../README.md#results-from-2026-12-03). No test has transistors yet.
 
 ### Why does an A/D change appear slightly after the crossing?
 

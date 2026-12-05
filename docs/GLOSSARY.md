@@ -47,7 +47,7 @@ Terms used in kirimasim-ams's [README](../README.md), [user manual](USER_MANUAL.
 
 | Term | Meaning |
 | --- | --- |
-| <a id="tick"></a>Tick | The bridge's unit of time: the finest time precision in the whole design. Every committed analog point lies on a tick |
+| <a id="tick"></a>Tick | The bridge's unit of time: the finest time precision in the whole design. Every committed analog point lies on a tick or at the analog stop time |
 | <a id="time-slot"></a>Time slot | In HDL simulation, the processing of all events at one time; the IEEE 1800 time slot |
 | <a id="settled-value"></a>Settled value | A signal's value at the end of a time slot (`cbReadOnlySynch`). Only settled values are passed to the analog side |
 | <a id="sync"></a>Synchronization | Committing one analog point and bringing the host to the same time. Counted by `syncs` in `+ams_stats` |
@@ -72,7 +72,7 @@ Terms used in kirimasim-ams's [README](../README.md), [user manual](USER_MANUAL.
 | FST | GTKWave's compressed waveform format. kirimasim writes it when the `--wave` file ends in `.fst` |
 | Surfer | An open-source waveform viewer that can show digital and analog signals in one view |
 | <a id="analytic-solution"></a>Analytic solution | The correct answer from a formula. Tests compare simulation results with it |
-| <a id="host-comparison"></a>Host comparison | The test that runs one plugin in kirimasim and Icarus Verilog and checks that their observations agree to one tick (`tests/compare.py`) |
+| <a id="host-comparison"></a>Host comparison | The test that runs one plugin in kirimasim and Icarus Verilog and checks that their observations are identical (`tests/compare.py`) |
 | <a id="vpi-probe"></a>VPI probe | A small plugin that checks the host performs the VPI operations the bridge uses as expected (`tests/probe.c`) |
 | CI, Nightly | GitHub Actions workflows. CI runs both test suites against pinned revisions of kirimasim and kirimaspice, Nightly against their current `main` |
 | <a id="milestone"></a>Milestone | A stage of development. M1–M5 are in kirimaspice's [mixed-signal plan](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.md), M6–M13 in this repository's [extension plan](notes/extension-plan.md) |
