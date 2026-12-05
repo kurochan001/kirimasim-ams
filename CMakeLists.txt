@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-cmake_minimum_required(VERSION 3.20)
+# 3.25, as kirimaspice needs: it is the first CMake that knows C++26.
+cmake_minimum_required(VERSION 3.25)
 project(kirimasim_ams LANGUAGES CXX)
 
 # The bridge is built as C++23, as kirimasim and kirimaspice are. 26 is

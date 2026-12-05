@@ -37,7 +37,7 @@ The host writes the waveform files. Analog voltages written into `real` variable
 
 ## Requirements
 
-- A C++23 compiler and CMake 3.20 or later. CI uses GCC on Ubuntu 24.04 and Apple clang on macOS 26.
+- A C++23 compiler and CMake 3.25 or later, as kirimaspice needs. CI uses GCC on Ubuntu 24.04 and Apple clang on macOS 26.
 - kirimaspice's C API (the `transient-api` component). The bridge uses the voltage source API, so kirimaspice commit `4160b11` or later is needed. kirimaspice uses SuiteSparse, which the loader must find at run time.
 - The VPI header `vpi_user.h`, from kirimasim's `src/kernel/include`.
 - kirimasim or Icarus Verilog 13.0 as the host. Ubuntu 24.04 packages Icarus Verilog 12.0, so CI builds the commit of tag `v13_0` ([CI definition](../.github/workflows/build-test.yml)).

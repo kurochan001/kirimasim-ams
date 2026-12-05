@@ -37,7 +37,7 @@ kirimasim-ams は、HDL シミュレータに読み込む VPI プラグイン `k
 
 ## 必要なもの
 
-- C++23 のコンパイラと CMake 3.20 以上。CI は Ubuntu 24.04 の GCC と macOS 26 の Apple clang を使っています。
+- C++23 のコンパイラと、kirimaspice と同じ CMake 3.25 以上。CI は Ubuntu 24.04 の GCC と macOS 26 の Apple clang を使っています。
 - kirimaspice の C API（`transient-api` コンポーネント）。電圧源の API を使うので、kirimaspice のコミット `4160b11` 以降が必要です。kirimaspice は SuiteSparse を使うので、実行時にローダーがそれを見つけられる必要があります。
 - VPI のヘッダー `vpi_user.h`。kirimasim の `src/kernel/include` にあるものを使います。
 - ホストとして kirimasim か Icarus Verilog 13.0。Ubuntu 24.04 のパッケージは Icarus Verilog 12.0 なので、CI はタグ `v13_0` のコミットからビルドしています（[CI の定義](../.github/workflows/build-test.yml)）。
