@@ -320,7 +320,7 @@ ctest --test-dir build --no-tests=error --output-on-failure
 
 ## 問題を報告する
 
-次のものを添えてください。
+GitHub の Issue を不具合の報告のフォームから作り、次のものを添えてください。
 
 - kirimasim-ams、kirimasim、kirimaspice のコミット
 - ホストとその版（`kirimasim --version`、`iverilog -V`）と OS

@@ -320,7 +320,7 @@ Other common situations:
 
 ## Reporting a problem
 
-Include:
+Open a GitHub issue from the bug report form, and include:
 
 - The commits of kirimasim-ams, kirimasim and kirimaspice
 - The host and its version (`kirimasim --version`, `iverilog -V`) and the OS

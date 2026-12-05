@@ -1,0 +1,73 @@
+# Copyright (c) 2026 The kirimasim-ams Authors
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+name: "Bug report / 不具合の報告"
+description: "kirimasim-ams behaves differently from what you expect / kirimasim-ams が期待と異なる動作をする場合"
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do not post commercial simulator outputs or diagnostics. / 商用シミュレータの出力・診断は投稿しないでください。**
+
+        Keep them out of the body, comments, attachments, screenshots, waveforms and linked resources,
+        including anonymized excerpts, summaries and results run by others. This holds for HDL, SPICE and mixed-signal simulators alike.
+        Do not run a commercial simulator or ask others to run one for this report.
+        Explain expected behavior in your own words, with a section of the reference manual, an IEEE 1800-2023 clause or an analytic solution,
+        and SystemVerilog and a netlist you wrote yourself.
+        Do not reproduce text of standards, papers or manuals, others' code, or confidential information such as foundry model parameters.
+
+        本文・コメント・添付・画像・波形・リンク先に、匿名化した抜粋・要約や他の人が実行した結果も含めないでください。
+        HDL、SPICE、ミックスドシグナルのどのシミュレータでも同じです。
+        この報告のために商用シミュレータを実行したり、他の投稿者へ実行を求めたりしないでください。
+        期待する動作は、リファレンスマニュアルの節、IEEE 1800-2023 の条項か解析解と、自分で書いた SystemVerilog とネットリストで、自分の言葉で説明してください。
+        規格書・論文・マニュアルの本文、他人のコード、ファウンドリのモデルのパラメータのような機密情報も転載しないでください。
+
+        [Posting policy](https://github.com/kurochan001/kirimasim-ams/blob/main/docs/FAQ.md#may-i-include-commercial-simulator-output-in-an-issue) · [投稿方針](https://github.com/kurochan001/kirimasim-ams/blob/main/docs/FAQ.ja.md#%E5%95%86%E7%94%A8%E3%82%B7%E3%83%9F%E3%83%A5%E3%83%AC%E3%83%BC%E3%82%BF%E3%81%AE%E5%87%BA%E5%8A%9B%E3%82%92-issue-%E3%81%AB%E8%BC%89%E3%81%9B%E3%81%A6%E3%82%88%E3%81%84%E3%81%A7%E3%81%99%E3%81%8B)
+  - type: checkboxes
+    id: posting-policy
+    attributes:
+      label: "Before posting / 投稿前の確認"
+      options:
+        - label: "I have excluded commercial simulator outputs and diagnostics and will keep them out of comments and attachments. / 商用シミュレータの出力・診断を含めず、コメント・添付にも持ち込まないことを確認しました。"
+          required: true
+  - type: dropdown
+    id: host
+    attributes:
+      label: "Host / ホスト"
+      description: "The HDL simulator that loaded the bridge. / ブリッジを読み込んだ HDL シミュレータ。"
+      options:
+        - "kirimasim"
+        - "Icarus Verilog"
+        - "Both / 両方"
+        - "None: the build failed / なし（ビルドに失敗）"
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: "What happened / 起きたこと"
+      description: "Record the command lines, your own minimal netlist and SystemVerilog sources, the actual output, and the log of a run with `+ams_stats`. Exclude commercial simulator outputs and diagnostics. / コマンドライン、自作の最小のネットリストと SystemVerilog のソース、実際の出力、`+ams_stats` を付けて実行したログを記録し、商用シミュレータの出力・診断は除いてください。"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: "What you expected / 期待した動作"
+      description: "Give the expected behavior and its grounds in your own words: a section of the reference manual, an IEEE 1800-2023 clause, an analytic solution, kirimaspice run alone, or the other host, with versions. / 期待する動作と根拠（リファレンスマニュアルの節、IEEE 1800-2023 の条項、解析解、kirimaspice の単独の実行、もう一方のホスト。版も添える）を自分の言葉で示してください。"
+    validations:
+      required: false
+  - type: textarea
+    id: environment
+    attributes:
+      label: "Environment / 環境"
+      description: "Record the commits and versions of the three projects and the host, OS/CPU and the compiler; omit private paths and machine identifiers. / 3 つのプロジェクトとホストのコミットと版、OS/CPU、コンパイラを記録し、非公開のパス・機械識別子は除いてください。"
+      value: |
+        - kirimasim-ams commit / kirimasim-ams のコミット:
+        - kirimasim version / kirimasim の版 (`kirimasim --version`):
+        - kirimaspice commit / kirimaspice のコミット:
+        - Icarus Verilog version, if used / 使った場合は Icarus Verilog の版 (`iverilog -V`):
+        - OS and CPU / OS と CPU:
+        - Compiler used to build the bridge / ブリッジのビルドに使ったコンパイラ:
+    validations:
+      required: false

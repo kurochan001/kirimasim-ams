@@ -130,4 +130,12 @@ Apache License 2.0 with LLVM Exceptions (`Apache-2.0 WITH LLVM-exception`). See 
 
 ### How do I report a problem?
 
-Open a GitHub issue with what the [user manual lists](USER_MANUAL.md#reporting-a-problem).
+Open a GitHub issue from one of the [issue forms](../.github/ISSUE_TEMPLATE/), and include what the [user manual lists](USER_MANUAL.md#reporting-a-problem). A problem that also occurs in kirimasim without the bridge, or in kirimaspice run alone, belongs to that project. Report a security vulnerability privately as the [security policy](../SECURITY.md) describes, not in an issue.
+
+### May I include commercial simulator output in an issue?
+
+No. Keep it out of issue bodies, comments and attachments: output, logs, screenshots, waveforms and diagnostics of commercial HDL, SPICE and mixed-signal simulators, including anonymized excerpts, summaries and results run by someone else. The same holds for sources, netlists, models and documents distributed with a commercial tool or under a non-disclosure agreement, such as foundry model parameters. Do not run a commercial simulator for a report, and do not ask another contributor to.
+
+Describe the expected behavior in your own words, with a section of the [reference manual](REFERENCE_MANUAL.md), an IEEE 1800-2023 clause or an analytic solution, SystemVerilog and a netlist you wrote yourself and, where it helps, the result of an open-source simulator with its version, such as kirimasim, Icarus Verilog, kirimaspice or ngspice. If such material is posted, do not quote, summarize or use it; ask its author or the maintainers to remove it.
+
+All four issue forms show this policy and require a confirmation before posting, and blank issues are disabled. These controls do not inspect the content, and they do not cover issues opened through the API or the command line, or later comments and attachments.

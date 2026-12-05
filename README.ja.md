@@ -227,6 +227,7 @@ macOS 27.2.1 arm64 と Ubuntu 24.04.5 aarch64 で、両方の CTest スイート
 - [FAQ](docs/FAQ.ja.md)：使う前に、つなぎ方、結果と時間、速さについてよくある質問
 - [拡張計画](docs/notes/extension-plan.ja.md)：M6〜M16 のマイルストーンと完了の条件
 - [2026-12-05 のレビュー](docs/notes/review-2026-12-05.ja.md)：指摘、修正したことと確かめ方、提案
+- [セキュリティポリシー](SECURITY.ja.md)：脆弱性の報告
 
 ## ライセンス
 
