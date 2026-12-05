@@ -32,7 +32,16 @@ DPI-C の関数は SystemVerilog のコードが呼んだときにしか動き�
 
 ### どの OS で動きますか？
 
-Linux と macOS です。CI は Ubuntu 24.04 x86-64 と macOS 26 arm64 で動き、2026-12-03 には macOS 27.2.1 arm64 と Ubuntu 24.04.5 aarch64 でも両方のテストが通りました。Windows では試していません。
+Linux と macOS です。両方のテストが通った環境と、その確かめ方を表に示します。
+
+| OS と CPU | 確かめ方 |
+| --- | --- |
+| Ubuntu 24.04 x86-64 | プッシュごとの CI と Nightly。GCC で |
+| macOS 26 arm64 | プッシュごとの CI と Nightly。Apple clang で |
+| macOS 27.2.1 arm64 | 2026-12-03 に手元で。2026-12-05 にも手元で、Apple clang 21.0.0 で |
+| Ubuntu 24.04.5 aarch64 | 2026-12-03 に手元で |
+| Ubuntu 24.04.5 x86-64 | 2026-12-05 に手元で、GCC 13.3.0 で（[レビューの記録](notes/review-2026-12-05.ja.md#環境)） |
+| Windows | 試していない |
 
 ### ngspice のネットリストを使えますか？
 

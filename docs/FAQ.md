@@ -32,7 +32,16 @@ A DPI-C function runs only when SystemVerilog code calls it, and the bridge must
 
 ### Which operating systems does it run on?
 
-Linux and macOS. CI runs on Ubuntu 24.04 x86-64 and macOS 26 arm64, and on 2026-12-03 both test suites also passed on macOS 27.2.1 arm64 and Ubuntu 24.04.5 aarch64. Windows has not been tried.
+Linux and macOS. The table gives where both test suites passed, and how.
+
+| OS and CPU | How |
+| --- | --- |
+| Ubuntu 24.04 x86-64 | CI on each push, and Nightly, with GCC |
+| macOS 26 arm64 | CI on each push, and Nightly, with Apple clang |
+| macOS 27.2.1 arm64 | By hand on 2026-12-03, and on 2026-12-05 with Apple clang 21.0.0 |
+| Ubuntu 24.04.5 aarch64 | By hand on 2026-12-03 |
+| Ubuntu 24.04.5 x86-64 | By hand on 2026-12-05 with GCC 13.3.0 ([review note](notes/review-2026-12-05.md#environment)) |
+| Windows | Not tried |
 
 ### Can I use an ngspice netlist?
 
