@@ -294,6 +294,8 @@ ctest --test-dir build --no-tests=error --output-on-failure
 
 Use the paths of your own checkout. The cases are listed in the README under [Verify the bridge](../README.md#verify-the-bridge).
 
+`python3 tools/check_docs.py` checks the documents: that relative links and anchors exist, ignoring code, and that each Japanese translation has as many lines as its English document. It needs only Python 3, and CI runs it after `--self-test`, which plants known faults.
+
 ## Troubleshooting
 
 Bridge errors have the form `kirimasim-ams: error at tick <time>: <message>`. The common ones and what to do are below; the full list is in the [reference manual](REFERENCE_MANUAL.md#diagnostics).

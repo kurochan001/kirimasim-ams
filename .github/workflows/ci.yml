@@ -26,3 +26,20 @@ jobs:
     with:
       kirimasim-ref: e8812898f6c5c79d6980780c5b34fc8a03e0989f
       kirimaspice-ref: 9b1e2595dd03f95deba0005839f45b2773d34fa6
+
+  # The documents' links and anchors, and the line counts of their
+  # translations. Only Python's standard library is needed; Nightly does not
+  # run it, since the documents do not depend on kirimasim or kirimaspice.
+  docs:
+    name: docs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out kirimasim-ams
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check the checker on planted faults
+        run: python3 -I tools/check_docs.py --self-test
+
+      - name: Check the documents
+        run: python3 -I tools/check_docs.py

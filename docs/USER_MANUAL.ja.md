@@ -294,6 +294,8 @@ ctest --test-dir build --no-tests=error --output-on-failure
 
 パスは手元のチェックアウトのものに置き換えてください。ケースの一覧は README の[ブリッジを検証する](../README.ja.md#ブリッジを検証する)にあります。
 
+`python3 tools/check_docs.py` は文書を確かめます。相対リンクとアンカーが実在すること（コードの中は除く）と、日本語訳の行数が英語の文書と同じことです。Python 3 だけで動き、CI は既知の誤りを仕込んで確かめる `--self-test` のあとで実行します。
+
 ## 困ったとき
 
 ブリッジのエラーは `kirimasim-ams: error at tick <時刻>: <メッセージ>` の形で出ます。主なものと対処です。全部の一覧は[リファレンスマニュアル](REFERENCE_MANUAL.ja.md#診断メッセージ)にあります。
