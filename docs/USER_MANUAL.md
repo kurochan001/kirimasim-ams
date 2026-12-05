@@ -2,7 +2,7 @@
 
 [日本語](USER_MANUAL.ja.md) · [Documentation guide](README.md) · This English version is canonical. The Japanese version is its translation; where they differ, follow this one.
 
-This manual covers building kirimasim-ams, connecting SystemVerilog to a SPICE netlist, running, and reading the results. It was written on 2026-12-05 from the source at commit `df22dc8` (`src/bridge.cpp` is unchanged since `2376826`). Nothing new was run for it. The outputs shown are those checked by the README's verification of 2026-12-03 and by the CI tests.
+This manual covers building kirimasim-ams, connecting SystemVerilog to a SPICE netlist, running, and reading the results. It was written on 2026-12-05 from the source at commit `df22dc8`, and revised the same day for the step-grid fix ([issue #1](https://github.com/kurochan001/kirimasim-ams/issues/1)), ITL5 and long runs on kirimasim. The outputs shown are those checked by the README's verification of 2026-12-03 and by the CI tests. What was run for the revision is in the [review note](notes/review-2026-12-05.md).
 
 For plusargs, boundary element parameters and diagnostics, see the [reference manual](REFERENCE_MANUAL.md). Terms are in the [glossary](GLOSSARY.md) and common questions in the [FAQ](FAQ.md).
 
@@ -146,7 +146,7 @@ Parameter defaults and the behavior between thresholds are in the [reference man
 | `dac_bridge` input | A one-bit net or `reg` (`logic`) variable |
 | `adc_bridge` output | A one-bit writable variable (`reg`) |
 
-To pass an A/D result to a net or a DUT input, connect the receiving `reg` with a continuous assignment. The tests use `reg`. A SystemVerilog `logic` variable has the same VPI type value as `reg`, but this has not yet been checked on the hosts.
+To pass an A/D result to a net or a DUT input, connect the receiving `reg` with a continuous assignment. The tests use `reg` and, in the `logic_vars` case, SystemVerilog `logic` variables in both roles. Both hosts give a `logic` variable the same VPI type as a `reg`.
 
 Only one-bit objects can be connected. Split a vector into one `wire` per bit inside the scope:
 
@@ -252,6 +252,7 @@ In this example, the released `pad` charges through the pull-up and becomes 1 at
 ## How time is handled
 
 - The bridge counts time in the finest time precision of the whole design. An A/D change is written to the HDL at the analog crossing time plus its delay, rounded up to this unit. For finer crossing times, use a finer `timeprecision`.
+- An analog time within a few ulps of a [tick](GLOSSARY.md#tick) counts as that tick. Choose a `.tran` step that is a whole number of ticks. The analog points then stay on the step grid, apart from the points that D/A changes, A/D crossings and source breakpoints add. A step that is not a whole number of ticks still works, but each point is moved up to the next tick by one more short analog step.
 - At time zero, the bridge solves the operating point with the HDL's drive values and writes the A/D values. If those change a D/A input, it solves again at the same time. If 64 solves do not settle, the run ends with an error.
 - However often a D/A input changes within one time slot, the analog side receives the value at the end of the slot. Zero-width pulses do not reach it.
 - When the analog stop time (the `.tran` stop time) is reached, the bridge ends the host's run. To run the HDL longer, make the `.tran` stop time long enough.
@@ -263,10 +264,12 @@ The synchronization procedure is in the README's [timing diagram](../README.md#r
 
 With `+ams_stats`, the number of synchronizations and the callback time are printed at the end.
 
-- The bridge synchronizes with the host at every analog step. The count is roughly the `.tran` stop time divided by the step, plus extra points for A/D crossings and D/A changes. For the sine comparator, 2 µs ÷ 4 ns = 500 against 504 synchronizations.
+- The bridge synchronizes with the host at every analog step, or once per tick where the time precision is coarser than the step. The count is roughly the `.tran` stop time divided by the step, plus extra points for A/D crossings and D/A changes. For the sine comparator, 2 µs ÷ 4 ns = 500 against 504 synchronizations.
 - Where accuracy allows, a larger `.tran` step means fewer synchronizations. A/D crossings are located by `cross_tol`, independently of the step.
 - A signal that changes every clock, connected to a D/A, causes a re-solve at each change. Do not connect signals the analog side does not need.
 - `+ams_delta` reduces writes, not synchronizations.
+- kirimaspice stops a transient after ITL5 analog steps, 100,000 by default. A run with more points than that needs `.options itl5=<n>` in the netlist, with `n` at least the `.tran` stop time divided by the step, plus the points that D/A changes and A/D crossings add. Reaching the limit ends the run with `transient step failed; rollback before retry` ([troubleshooting](#troubleshooting)).
+- On kirimasim, a probe write takes longer the longer the run has gone on ([kirimasim#198](https://github.com/kurochan001/kirimasim/issues/198)), so a long run with probes is much slower than on Icarus Verilog. In a run of 80,000 synchronizations with one probe, kirimasim 0.5.0 took 39 s and Icarus Verilog 13.0 took 0.2 s. `+ams_delta=0.01` brought kirimasim to 0.9 s, and without the probe it took 0.6 s ([measurement](notes/review-2026-12-05.md#long-runs-on-kirimasim)). Until that issue is fixed, use `+ams_delta` or fewer probes for long runs on kirimasim.
 
 ## Run the tests
 
@@ -306,6 +309,7 @@ Bridge errors have the form `kirimasim-ams: error at tick <time>: <message>`. Th
 | `a constant independent voltage source is required: <source>` | Give `+ams_drive` a DC voltage source without a transient waveform |
 | `mixed-signal operating point did not settle in 64 iterations` | There is feedback between D/A and A/D with no stable point at time zero. Check the initial values or the circuit |
 | `a session requires one .TRAN without a sweep` | Keep one `.tran` and remove `.STEP` or extra temperatures |
+| `transient step failed; rollback before retry` | kirimaspice could not take an analog step. Its own `[error]` line just above gives the reason. `Transient analysis exceeded ITL5 limit` means the run needs more than ITL5 steps: add `.options itl5=<n>` to the netlist ([Look at speed](#look-at-speed)) |
 
 Other common situations:
 

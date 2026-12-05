@@ -58,6 +58,8 @@ Terms used in kirimasim-ams's [README](../README.md), [user manual](USER_MANUAL.
 | <a id="pacing"></a>Pacing | Registering a `cbAfterDelay` at the next analog point so that the host runs up to it |
 | <a id="operating-point"></a>Operating point | The DC solution of the circuit at time zero. It needs the D/A inputs and determines the A/D values, so at time zero it is solved up to 64 times until both settle |
 | <a id="fixed-step"></a>Fixed step | Integration that advances the analog side by the `.tran` step. Bridge sessions are fixed-step only |
+| <a id="step-grid"></a>Step grid | The times a whole number of `.tran` steps after time zero. With a step of a whole number of ticks, analog points stay on it, except where a D/A change, an A/D crossing or a source breakpoint adds a point |
+| <a id="itl5"></a>ITL5 | kirimaspice's limit on the analog steps of one transient, 100,000 by default. `.options itl5=<n>` changes it |
 | <a id="late-write"></a>Late write | An A/D event whose tick had already passed when it was committed. Counted by `late` in `+ams_stats`; it should be 0 |
 | `cbReadWriteSynch` | A VPI callback in a phase where values can be written. Used for the time-zero operating point and for re-solves |
 | `cbReadOnlySynch` | A callback in the read-only phase at the end of a time slot. Used to read settled values |

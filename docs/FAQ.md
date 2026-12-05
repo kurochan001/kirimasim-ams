@@ -88,6 +88,10 @@ Yes. The bridge runs in one thread and does not use wall-clock time. Only `callb
 
 On an error the bridge asks the host to end through VPI, but the host may still exit normally. In scripts, look for `kirimasim-ams: error` in the log, as the tests do.
 
+### Why does a long run stop with `transient step failed; rollback before retry`?
+
+kirimaspice stops a transient after ITL5 analog steps, 100,000 by default, and prints `Transient analysis exceeded ITL5 limit` just before the bridge's error. Add `.options itl5=<n>` to the netlist, with `n` above the number of analog points: the `.tran` stop time divided by the step, plus the points that D/A changes and A/D crossings add ([user manual](USER_MANUAL.md#look-at-speed)).
+
 ## Speed
 
 ### How fast is it?
@@ -97,6 +101,10 @@ The bridge synchronizes with the host at every analog step. In the 2026-12-03 me
 ### How do I make it faster?
 
 Use as large a `.tran` step as accuracy allows, and do not connect signals the analog side does not need to a D/A ([user manual](USER_MANUAL.md#look-at-speed)). Lookahead to reduce synchronizations is planned in M11 of the extension plan.
+
+### Why is a long run with probes slow on kirimasim?
+
+On kirimasim, a probe write takes longer the longer the run has gone on ([kirimasim#198](https://github.com/kurochan001/kirimasim/issues/198)). On Icarus Verilog the time stays in proportion to the number of synchronizations. Until that issue is fixed, add `+ams_delta` or use fewer probes for long runs on kirimasim. A measurement is in the [user manual](USER_MANUAL.md#look-at-speed).
 
 ### Can the analog step be variable?
 
@@ -114,7 +122,7 @@ The [extension plan](notes/extension-plan.md) lists milestones M6–M16 with the
 
 ### Does it use GPL code?
 
-No. Icarus Verilog is only run as an external program in the tests.
+No. Icarus Verilog is only run as an external program in the tests. At run time the plugin loads kirimaspice's shared library, which links SuiteSparse's shared libraries from the system. Of those, KLU and BTF are LGPL-2.1-or-later (kirimaspice's [THIRD_PARTY_NOTICES](https://github.com/kurochan001/kirimaspice/blob/main/THIRD_PARTY_NOTICES.md)).
 
 ### What is the license?
 

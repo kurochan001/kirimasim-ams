@@ -27,7 +27,7 @@ kirimasim-ams を、理想素子の 1 ブロックを 1 ビットずつつなぐ
 
 ## 現状の整理
 
-kirimasim-ams は、kirimaspice の過渡解析セッションを VPI でつなぐブリッジで、本体は [`src/bridge.cpp`](../../src/bridge.cpp) の 518 行です。kirimaspice 側の開発計画でいう M3〜M5 を実装済みで、2026-12-03 に kirimasim 0.4.0 と Icarus Verilog 13.0 の両方で検証されています。
+kirimasim-ams は、kirimaspice の過渡解析セッションを VPI でつなぐブリッジで、本体は [`src/bridge.cpp`](../../src/bridge.cpp) の 542 行です。kirimaspice 側の開発計画でいう M3〜M5 を実装済みで、2026-12-03 に kirimasim 0.4.0 と Icarus Verilog 13.0 の両方で検証されています。
 
 ### いまできること
 
@@ -39,7 +39,7 @@ kirimasim-ams は、kirimaspice の過渡解析セッションを VPI でつな�
 | 節点電圧 → `real` | `+ams_probe=<節点>:<変数>` と `+ams_delta` | FST の値が C API と 11 時刻すべてで一致 |
 | 双方向 GPIO | [`rtl/kirimasim_ams_gpio.sv`](../../rtl/kirimasim_ams_gpio.sv) | 立ち上がり 2,687,008 ps（解析解 2,687,006.74 ps） |
 
-テストは [`tests/compare.py`](../../tests/compare.py) の 12 ケースと FST の読み戻しです。CI は Ubuntu 24.04 x86-64 と macOS 26 arm64 で動き、Nightly が kirimasim と kirimaspice の最新 `main` を追います。
+テストは [`tests/compare.py`](../../tests/compare.py) の 15 ケースと FST の読み戻しです。CI は Ubuntu 24.04 x86-64 と macOS 26 arm64 で動き、Nightly が kirimasim と kirimaspice の最新 `main` を追います。
 
 ### いまの制約
 
@@ -167,7 +167,7 @@ flowchart TB
 
 完了の条件：
 
-- 既存の 12 ケースと FST のテストが、分割の前後で同じ遷移時刻と同じ double の値を出す。
+- 既存の 15 ケースと FST のテストが、分割の前後で同じ遷移時刻と同じ double の値を出す。
 - 単体テストが、ホストなしで巻き戻しと時刻 0 の反復を通る。
 - `cmake --install` した先のプラグインだけで README の例が動く。
 - `+ams_prob=cap:cap` のような打ち間違いが、両ホストで、正しい名前の候補を示すエラーになる。
@@ -527,7 +527,7 @@ CI は今の 2 環境（Ubuntu 24.04 x86-64 と macOS 26 arm64）を保ち、FMU
 | pyslang が元のモジュールを読めない（マクロや include に依存するポート宣言） | 殻を作れない | `[sv]` に include パスとマクロ定義を書けるようにする |
 | kirimaspice の API 追加が遅れる | M10 と、M11 の可変刻みが止まる | M6〜M9 と M12 を先に進める。Issue は M6 の間に立てておく |
 | 先読みで解き直しの区間が長くなる | D/A がよく変わる回路で、かえって遅くなる | 上限ステップ数を設定にし、解き直しの割合を統計に出す |
-| 目盛りすれすれの短いアナログステップ | 蓄積素子の微分が失われる。今は `read_only()` の特別扱いで避けている | M6 の単体テストに境界の時刻を入れる |
+| 目盛りすれすれの短いアナログステップ | 蓄積素子の微分が失われる。次の目盛りの点として扱うと、点が刻みの格子から外れる（[issue #1](https://github.com/kurochan001/kirimasim-ams/issues/1)）。今は `read_only()` が、目盛りから丸めの範囲にある点を目盛りの時刻で解き直し、`grid` と `instant` のケースが確かめている | M6 の単体テストに境界の時刻を入れる |
 | VPI が関わる部分は kirimasim が融合評価でなく通常の経路で評価する | デジタル側の実行が遅くなる可能性がある（未計測） | コールバック時間だけでなく、実行全体の時間を測る |
 | kirimasim の P9 と P11 が未承認 | M13 の時期が読めない | M13 は項目ごとに独立させ、入ったものから着手する |
 | `+ams_` で始まる plusarg を予約する | 利用者が `+ams_` で始まる独自の plusarg を使っていると、M6 からエラーになる | 予約をリファレンスマニュアルと CHANGELOG に書き、エラーメッセージで理由を示す |
@@ -575,8 +575,11 @@ CI は今の 2 環境（Ubuntu 24.04 x86-64 と macOS 26 arm64）を保ち、FMU
 - [ ] 未知の `+ams_` plusarg と `+ams_delta` の倍率を直し、エラーのあとの終了コードを両ホストで調べる（M6）
 - [ ] `install()`、バージョン、CHANGELOG を足し、v0.1.0 のタグを打つ（M6）
 - [x] VPI プローブで、目印の変数によるインスタンスの探索と `real` 型のポートを、両ホストで確かめる（M7 の準備。2026-12-05 に Linux で確認、[記録](m7-shell-probe.ja.md)。以後は CI で毎回確かめる）
+- [x] ステップが目盛りから丸めの範囲で終わったとき、アナログの点を刻みの格子に保つ（[issue #1](https://github.com/kurochan001/kirimasim-ams/issues/1)、2026-12-05、[レビュー](review-2026-12-05.ja.md)）
+- [ ] [2026-12-05 のレビュー](review-2026-12-05.ja.md#提案)の提案を M6 で取り上げる
 - [ ] kirimaspice と ngspice がノード名に使える文字を確かめる（E9、M7 の準備）
 - [ ] kirimaspice に、M10 の API 4 件とセッションの可変刻み対応の Issue を立てる
+- [ ] kirimaspice に、ステップが失敗した理由（ITL5 など）がわかるステータスかメッセージ（[issue #2](https://github.com/kurochan001/kirimasim-ams/issues/2)）と、D/A のランプの終わりが現在時刻から丸めの範囲にあるときに到達済みとして扱うこと（[レビュー](review-2026-12-05.ja.md#提案)）を依頼する
 - [ ] `+ams_stats` に内訳を足し、今の 3 回路で測る（M11 の準備）
 - [ ] Reference FMUs を、両方の CI のプラットフォームで FMPy と fmusim で動かす（M14 の準備）
 - [ ] Reference FMUs を、版を固定した Linux 用のアーカイブの OMSimulator で動かし、FMI 3 の Co-Simulation で早期リターンとイベントモードを使うかを確かめる（M14 の準備）

@@ -13,7 +13,7 @@
 
 デジタルシミュレータと kirimaspice の過渡解析セッションをつなぐ VPI ブリッジです。アナログ側の各 D/A 入力を SystemVerilog の信号で駆動し、各 A/D の結果を変数で受け取ります。同じプラグインが kirimasim と Icarus Verilog 13.0 の両方で動きます。このリポジトリは、[デジタル・アナログ混在シミュレーションの開発計画](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.ja.md)のうち、M3〜M5（ブリッジ、一つの波形、実数値と双方向の接続）を実装したものです。
 
-[![M1〜M5 は完了。M1 と M2 は kirimaspice、ブリッジの M3〜M5 はこのリポジトリで、2026-12-03 に kirimasim 0.4.0 と Icarus Verilog 13.0 で検証。CI の Ubuntu 24.04 x86-64 と macOS 26 arm64 で、比較の12ケースすべてが両ホストで合格し、FST の読み戻しテストも合格。次は M6。M14〜M16 の FMI 3 の FMU を含む M7〜M16 は計画段階。](docs/diagrams/development-progress.ja.svg)](docs/notes/extension-plan.ja.md)
+[![M1〜M5 は完了。M1 と M2 は kirimaspice、ブリッジの M3〜M5 はこのリポジトリで、2026-12-03 に kirimasim 0.4.0 と Icarus Verilog 13.0 で検証。CI の Ubuntu 24.04 x86-64 と macOS 26 arm64 で、比較の15ケースすべてが両ホストで合格し、FST の読み戻しテストも合格。次は M6。M14〜M16 の FMI 3 の FMU を含む M7〜M16 は計画段階。](docs/diagrams/development-progress.ja.svg)](docs/notes/extension-plan.ja.md)
 
 ![デジタルホスト（kirimasim または Icarus Verilog）が kirimasim_ams.vpi を読み込む。ネットリストで名前を指定した 1 ビットの HDL 信号が dac_bridge の入力を駆動し、adc_bridge の出力を受け取る。real 変数で独立 DC 電源を駆動し、別の real 変数でノード電圧を受け取れる。波形はホストが記録する。](docs/diagrams/bridge-overview.ja.svg)
 
@@ -55,7 +55,7 @@ vvp -Mbuild -mkirimasim_ams build/sine.vvp \
 
 時刻 0 では、ブリッジはアナログの動作点を解く前に、HDL の実際の駆動値を読みます。A/D の書き込みと、それに続く D/A の変化があれば、同じタイムスロットで解き直します。64 回解いてもまだ変化し続けるフィードバックは、診断メッセージを出して実行を終了します。
 
-過渡解析の間、アナログセッションは仮に先へ進みます。歩調合わせのコールバックにより、デジタルシミュレータは次のアナログ点まで実行を続けます。それより前に D/A が変化すると、そのコールバックを取り消し、アナログの区間をそのデジタル時刻まで解き直します。解き直しは書き込み可能なフェーズで行うので、新たに見つかった A/D の変化もそのスロットで通知できます。D/A はスロットの終わりの落ち着いた値を使います。A/D のイベントは確定後にだけ通知し、伝送遅延で書き込み、通知時刻はデジタルの時間目盛りに切り上げます。アナログの終了時刻に達するか、それより前に HDL が終了すると、実行は終わります。
+過渡解析の間、アナログセッションは仮に先へ進みます。歩調合わせのコールバックにより、デジタルシミュレータは次のアナログ点まで実行を続けます。それより前に D/A が変化すると、そのコールバックを取り消し、アナログの区間をそのデジタル時刻まで解き直します。解き直しは書き込み可能なフェーズで行うので、新たに見つかった A/D の変化もそのスロットで通知できます。D/A はスロットの終わりの落ち着いた値を使います。A/D のイベントは確定後にだけ通知し、伝送遅延で書き込み、通知時刻はデジタルの時間目盛りに切り上げます。アナログの時刻が目盛りから数 ulp 以内なら、その目盛りとして扱います。そのため、`.tran` の刻みが目盛りの整数倍なら、アナログの点は刻みの格子の上に残ります。アナログの終了時刻に達するか、それより前に HDL が終了すると、実行は終わります。
 
 ![HDL の時刻は T₀ から右に進む。cbReadOnlySynch でブリッジは落ち着いた値を与え、アナログセッションを T₁ まで仮に計算する。それより前の Tₓ で D/A 入力が変わると、cbReadWriteSynch が T₁ のコールバックを取り消し、T₀ から Tₓ までを古い駆動値で解き直して確定する。続く Tₓ の cbReadOnlySynch が新しい値を与える。](docs/diagrams/bridge-sync.ja.svg)
 
@@ -138,9 +138,12 @@ python3 tests/compare.py --plugin build/kirimasim_ams.vpi \
 | 実数値の駆動 1 個 | `real_drive.sv`、`real_drive.cir` | HDL から与えた 3 つの電圧に対する RC の応答を指数関数の解析解と照合 |
 | 実数値の駆動 2 個 | `paired_drives.sv`、`paired_drives.cir` | 両方の電圧源が同じスロットで落ち着いた値をとること |
 | 双方向 GPIO | `gpio.sv`、`gpio.cir` | sense の立ち下がりと立ち上がりの時刻を解析解と 10 ps 以内で照合 |
+| 刻みの格子 | `grid.sv`、`grid.cir` | 1 ps の目盛りに 0.1 ns の刻み、D/A のランプが 1 ns のとき、530 点すべてが刻みの格子の上にあり、アナログのステップが ITL5 の 540 回に収まり、終了時刻で実行が終わること。ランプに対する RC の応答を厳密解と照合 |
 | 正弦波比較器 | `sine.sv`、`sine.cir` | 1 MHz の正弦波が 0.25 V を横切る 4 回の時刻が、いずれも解析解から 1.1 ps 以内の遅れであること |
 | RC 発振器 | `oscillator.sv`、`oscillator.cir` | シュミット発振器の周期を 2 RC ln(3) と照合 |
 | SAR ADC | `sar.sv`、`sar.cir` | 8 つのコード中点の入力がコード 0〜7 に変換され、解き直しが 1 回以上起きること |
+| 遅延のない比較器 | `instant.sv`、`instant.cir` | 段差で変わる D/A にすぐ追従する比較器が、交差の位置を数 ulp まで絞り込んでも、D/A の変化の 1 目盛り後に変化を通知すること |
+| `logic` 変数 | `logic_vars.sv`、`oscillator.cir` | D/A の入力と A/D の出力を `logic` 変数にした RC 発振器 |
 | 途中終了 | `early_finish.sv`、`sine.cir` | アナログの終了時刻より前の 1,777 ps で HDL が終了すること |
 | 曖昧な名前 | `ambiguous.sv`、`sine.cir` | 大文字小文字だけが違う 2 つの変数がエラーになること |
 | 時間の進まないループ | `unsettled.sv`、`unsettled.cir` | 安定な動作点のないフィードバックが 64 回の求解で止まること |
@@ -203,6 +206,17 @@ macOS 27.2.1 arm64 と Ubuntu 24.04.5 aarch64 で、両方の CTest スイート
 
 報告された時刻と電圧は、両ホストとも OS の間で一致しました。正弦波比較器、発振器、SAR ADC も同じデジタル波形を出しました。kirimasim の各実行で得た 7 個の FST ファイルを読むと、遷移時刻、デジタル値、double の値が OS の間で同一でした。
 
+### 2026-12-05 の刻みの格子の修正の後
+
+上の記録は、アナログの点を `.tran` の刻みの格子に保つ [issue #1](https://github.com/kurochan001/kirimasim-ams/issues/1) の修正より前のものです。上のケースを、Ubuntu 24.04.5 x86-64、GCC 13.3.0、kirimasim 0.4.1（`81e6e9f21cc4`）、安定版の Icarus Verilog 13.0、kirimaspice `9b1e259` と `60c52d5` で、修正の前後に実行し直しました。
+
+- デジタルの遷移時刻は、両ホストともすべて変わりません。同期の回数と、RC の最大誤差 3.51 µV・6.14 µV も変わりません。
+- RC の 2 ケースには、5 ns の刻みの格子から 1 ps 後の観測値が 21 個ずつありました。いまはすべて格子の上にあります。
+- SAR ADC の解き直しは、33 回から 31 回になりました。
+- コールバック時間は、上の表のマシンでは測り直していません。
+
+測定は[レビューの記録](docs/notes/review-2026-12-05.ja.md)にあります。
+
 ## 文書
 
 [文書の案内](docs/README.ja.md)で、したいことから文書を選べます。
@@ -212,6 +226,7 @@ macOS 27.2.1 arm64 と Ubuntu 24.04.5 aarch64 で、両方の CTest スイート
 - [用語集](docs/GLOSSARY.ja.md)：文書で使う用語
 - [FAQ](docs/FAQ.ja.md)：使う前に、つなぎ方、結果と時間、速さについてよくある質問
 - [拡張計画](docs/notes/extension-plan.ja.md)：M6〜M16 のマイルストーンと完了の条件
+- [2026-12-05 のレビュー](docs/notes/review-2026-12-05.ja.md)：指摘、修正したことと確かめ方、提案
 
 ## ライセンス
 

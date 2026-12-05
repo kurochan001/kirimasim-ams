@@ -88,6 +88,10 @@ HDL から動かせるのは、過渡解析の波形を持たない独立 DC 電
 
 ブリッジはエラーのときに VPI でホストに終了を求めますが、ホストが正常に終わることがあります。スクリプトで判定するときは、ログに `kirimasim-ams: error` があるかを調べてください。テストもそうしています。
 
+### 長い実行が `transient step failed; rollback before retry` で止まるのはなぜですか？
+
+kirimaspice は、過渡解析のアナログのステップが ITL5 回（既定は 100,000 回）に達すると止まり、ブリッジのエラーの直前に `Transient analysis exceeded ITL5 limit` を出します。ネットリストに `.options itl5=<n>` を書いてください。`n` は、アナログの点の数より大きくします。点の数は、`.tran` の終了時刻を刻みで割った数に、D/A の変化と A/D の交差で加わる点を足した数です（[ユーザーマニュアル](USER_MANUAL.ja.md#速さを見る)）。
+
 ## 速さ
 
 ### どのくらい速いですか？
@@ -97,6 +101,10 @@ HDL から動かせるのは、過渡解析の波形を持たない独立 DC 電
 ### 速くするには？
 
 `.tran` の刻みを精度が許す範囲で大きくし、アナログ側が必要としない信号を D/A につながないでください（[ユーザーマニュアル](USER_MANUAL.ja.md#速さを見る)）。同期の回数を減らす先読みは、拡張計画の M11 で予定しています。
+
+### kirimasim で、プローブのある長い実行が遅いのはなぜですか？
+
+kirimasim では、実行が進むほどプローブの書き込み 1 回が遅くなります（[kirimasim#198](https://github.com/kurochan001/kirimasim/issues/198)）。Icarus Verilog では、時間は同期の回数に比例したままです。この issue が直るまで、kirimasim で長く実行するときは `+ams_delta` を付けるか、プローブを減らしてください。測定は[ユーザーマニュアル](USER_MANUAL.ja.md#速さを見る)にあります。
 
 ### アナログの刻みを可変にできますか？
 
@@ -114,7 +122,7 @@ kirimasim は SystemVerilog のシミュレータ、kirimaspice は SPICE のシ
 
 ### GPL のコードを使っていますか？
 
-使っていません。Icarus Verilog は、テストで外部のプログラムとして実行するだけです。
+使っていません。Icarus Verilog は、テストで外部のプログラムとして実行するだけです。実行時には、プラグインが kirimaspice の共有ライブラリを読み込み、それがシステムにある SuiteSparse の共有ライブラリにリンクします。このうち KLU と BTF は LGPL-2.1-or-later です（kirimaspice の [THIRD_PARTY_NOTICES](https://github.com/kurochan001/kirimaspice/blob/main/THIRD_PARTY_NOTICES.ja.md)）。
 
 ### ライセンスは？
 

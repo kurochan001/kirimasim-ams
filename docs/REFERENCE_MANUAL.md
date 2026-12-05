@@ -2,7 +2,7 @@
 
 [日本語](REFERENCE_MANUAL.ja.md) · [Documentation guide](README.md) · This English version is canonical. The Japanese version is its translation; where they differ, follow this one.
 
-A reference for the VPI plugin `kirimasim_ams.vpi`: its plusargs, its requirements on the netlist and the HDL, its synchronization rules, its output, its diagnostics and its build options. It was written on 2026-12-05 from the source at commit `df22dc8` (`src/bridge.cpp` is unchanged since `2376826`). Boundary element defaults follow kirimaspice `60c52d5`'s [NETLIST_CONVENTIONS](https://github.com/kurochan001/kirimaspice/blob/main/docs/spec/NETLIST_CONVENTIONS.md#6-mixed-signal-boundary-elements). Items read from the code but not checked by a test say so.
+A reference for the VPI plugin `kirimasim_ams.vpi`: its plusargs, its requirements on the netlist and the HDL, its synchronization rules, its output, its diagnostics and its build options. It was written on 2026-12-05 from the source at commit `df22dc8`, and revised the same day for the step-grid fix ([issue #1](https://github.com/kurochan001/kirimasim-ams/issues/1)) and ITL5. Boundary element defaults follow kirimaspice `60c52d5`'s [NETLIST_CONVENTIONS](https://github.com/kurochan001/kirimaspice/blob/main/docs/spec/NETLIST_CONVENTIONS.md#6-mixed-signal-boundary-elements). Items read from the code but not checked by a test say so.
 
 The [user manual](USER_MANUAL.md) is the guide to using the bridge, and the [glossary](GLOSSARY.md) defines its terms.
 
@@ -56,6 +56,7 @@ kirimaspice reads the netlist and opens it as a transient session.
 - One fixed-step `.tran` is required. A missing `.tran`, a `.STEP` sweep or several temperatures end the run with `a session requires one .TRAN without a sweep`.
 - A setting that makes the step variable ends the run with `a session requires fixed-step integration`.
 - The analog step is the `.tran` step. Shorter steps can occur at D/A changes, A/D crossings, source breakpoints and to land on the host's ticks.
+- kirimaspice allows ITL5 analog steps in one run, 100,000 by default, and `.options itl5=<n>` changes that. Every step counts, the shorter ones above included. A step that is rolled back does not. A run that reaches the limit ends with `transient step failed; rollback before retry`.
 - `uic` can be used (`tests/oscillator.cir`). No test uses a `.tran` with a start time.
 - Running a netlist with `A` elements in `kirimaspice` alone gives the input error `<element> requires a mixed-signal session`.
 
@@ -107,7 +108,7 @@ The bridge collects the following kinds of object directly in the scope and inde
 
 | VPI kind | Typical declarations |
 | --- | --- |
-| `vpiReg` | `reg`. `vpiLogicVar` has the same value as `vpiReg` (kirimasim's `sv_vpi_user.h`) |
+| `vpiReg` | `reg` and `logic`. `vpiLogicVar` has the same value as `vpiReg` (kirimasim's `sv_vpi_user.h`) |
 | `vpiNet` | `wire`, `tri` and so on |
 | `vpiRealVar` | `real` |
 
@@ -122,7 +123,7 @@ Other kinds (`bit`, `integer` and so on) are not collected and give `no signal`.
 | Probe | `vpiRealVar`; one variable per probe | `vpiRealVal` written with no delay |
 | Real drive | `vpiRealVar` | Read with `vpiRealVal`; the value must be finite |
 
-The tests connect boundary elements and probes to `reg`, `wire` and `real`. A `logic` variable has the same type value as `vpiReg`, but has not been checked on the hosts.
+The tests connect boundary elements and probes to `reg`, `wire`, `logic` and `real`. Both hosts report a `logic` variable as a `vpiReg`, which the `logic_vars` case checks for a D/A input and an A/D output.
 
 ## GPIO helper module
 
@@ -148,6 +149,7 @@ module kirimasim_ams_gpio(inout wire pad, input wire output_enable);
 The bridge's unit of time, the tick, is the finest of `vpi_get(vpiTimePrecision, NULL)` and every module's time precision. An analog time is a tick count times that precision.
 
 - Every committed analog point lies on a tick or at the analog stop time.
+- An analog time within 4 ulps of a tick, and less than half a tick from it, counts as that tick. A step that ends there is solved again to end at the tick itself. An A/D event there is due at that tick, and a stop time there ends the run at that tick. With a `.tran` step of a whole number of ticks, the points therefore stay on the step grid.
 - The analog stop time must be below 2<sup>52</sup> ticks, about 4,503 seconds at 1 ps precision. Beyond that, the run ends with `time exceeds the range of distinguishable analog ticks`.
 
 ### Time zero
@@ -165,7 +167,7 @@ A change that returns to its old value within the same slot causes no re-solve.
 
 ### A/D events
 
-A/D changes are found during the tentative computation and written at commit. The analog side narrows the crossing time to `cross_tol` and ends its step there. The event's tick is the crossing time plus `rise_delay` or `fall_delay`, rounded up to a tick.
+A/D changes are found during the tentative computation and written at commit. The analog side narrows the crossing time to `cross_tol` and ends its step there. The event's tick is the crossing time plus `rise_delay` or `fall_delay`, rounded up to a tick. A change located within rounding after the tick whose slot has just settled is due at the next tick.
 
 - If that tick is after the commit time, the event is written with the difference as a transport delay.
 - If it equals the commit time, it is written with no delay.
@@ -247,6 +249,7 @@ Messages returned by kirimaspice are printed as they are. An error in one netlis
 | --- | --- |
 | `a session requires one .TRAN without a sweep` | No `.tran`, a `.STEP`, or several temperatures |
 | `a session requires fixed-step integration` | A setting makes the step variable |
+| `transient step failed; rollback before retry` | kirimaspice could not take a step. When ITL5 was reached, kirimaspice's own line `[error] Transient analysis exceeded ITL5 limit (max_timesteps=<n>)` comes just before it |
 | `a constant independent voltage source is required: <source>` | The `+ams_drive` source does not exist or has a transient waveform |
 | `Error parsing device '<element>': Undefined bridge model: <model>` | An `A` element's model is not defined |
 | `Error parsing device '<element>': Expected Aname [inputs] [outputs] model` | An `A` element's brackets are missing or empty, or its input and output lists differ in length |

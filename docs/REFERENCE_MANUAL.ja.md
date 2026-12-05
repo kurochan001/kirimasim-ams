@@ -2,7 +2,7 @@
 
 [English](REFERENCE_MANUAL.md) · [文書の案内](README.ja.md) · この文書は英語版を正とします。日本語版はその訳で、両者が食い違う場合は英語版に従います。
 
-VPI プラグイン `kirimasim_ams.vpi` の plusarg、ネットリストと HDL への要件、同期の規則、出力、診断メッセージ、ビルドのオプションのリファレンスです。2026-12-05 に、コミット `df22dc8` のソースを読んで書きました（`src/bridge.cpp` は `2376826` から変わっていません）。境界素子の既定値は kirimaspice `60c52d5` の [NETLIST_CONVENTIONS](https://github.com/kurochan001/kirimaspice/blob/main/docs/spec/NETLIST_CONVENTIONS.ja.md#6-混合信号の境界素子) によります。コードを読んだだけで、テストで確かめていない項目には、そう書いてあります。
+VPI プラグイン `kirimasim_ams.vpi` の plusarg、ネットリストと HDL への要件、同期の規則、出力、診断メッセージ、ビルドのオプションのリファレンスです。2026-12-05 に、コミット `df22dc8` のソースを読んで書き、同じ日に、刻みの格子の修正（[issue #1](https://github.com/kurochan001/kirimasim-ams/issues/1)）と ITL5 について改訂しました。境界素子の既定値は kirimaspice `60c52d5` の [NETLIST_CONVENTIONS](https://github.com/kurochan001/kirimaspice/blob/main/docs/spec/NETLIST_CONVENTIONS.ja.md#6-混合信号の境界素子) によります。コードを読んだだけで、テストで確かめていない項目には、そう書いてあります。
 
 使い方の手引きは[ユーザーマニュアル](USER_MANUAL.ja.md)に、用語は[用語集](GLOSSARY.ja.md)にあります。
 
@@ -56,6 +56,7 @@ plusarg は `vpi_get_vlog_info` で読みます。macOS では、`vvp` がプラ
 - 固定ステップの `.tran` が 1 つ必要です。`.tran` がない、`.STEP` のスイープがある、温度が複数あるときは、`a session requires one .TRAN without a sweep` で終わります。
 - 刻みが可変になる設定では、`a session requires fixed-step integration` で終わります。
 - アナログのステップは `.tran` の刻みです。D/A の変化、A/D の交差、電源のブレークポイント、ホストの目盛りに合わせるために、それより短いステップが入ることがあります。
+- kirimaspice が 1 回の実行で進めるアナログのステップは ITL5 回までです。既定は 100,000 回で、`.options itl5=<n>` で変えられます。上の短いステップも 1 回に数えます。巻き戻したステップは数えません。上限に達すると、`transient step failed; rollback before retry` で終わります。
 - `uic` は使えます（`tests/oscillator.cir`）。開始時刻を指定した `.tran` はテストにありません。
 - `A` 素子を含むネットリストを `kirimaspice` だけで実行すると、`<素子名> requires a mixed-signal session` の入力エラーになります。
 
@@ -107,7 +108,7 @@ plusarg は `vpi_get_vlog_info` で読みます。macOS では、`vvp` がプラ
 
 | VPI の種類 | 主な宣言 |
 | --- | --- |
-| `vpiReg` | `reg`。`vpiLogicVar` は `vpiReg` と同じ値（kirimasim の `sv_vpi_user.h`） |
+| `vpiReg` | `reg` と `logic`。`vpiLogicVar` は `vpiReg` と同じ値（kirimasim の `sv_vpi_user.h`） |
 | `vpiNet` | `wire`、`tri` など |
 | `vpiRealVar` | `real` |
 
@@ -122,7 +123,7 @@ plusarg は `vpi_get_vlog_info` で読みます。macOS では、`vvp` がプラ
 | プローブ | `vpiRealVar`。1 本のプローブに 1 つの変数 | `vpiRealVal` を遅延なしで書く |
 | 実数の駆動 | `vpiRealVar` | `vpiRealVal` で読む。値は有限でなければならない |
 
-テストで境界素子とプローブにつないでいるのは、`reg`、`wire`、`real` です。`logic` 変数は型の値が `vpiReg` と同じですが、ホストでは確かめていません。
+テストで境界素子とプローブにつないでいるのは、`reg`、`wire`、`logic`、`real` です。両ホストとも `logic` 変数を `vpiReg` として返します。`logic_vars` のケースが、D/A の入力と A/D の出力で確かめています。
 
 ## GPIO のヘルパーモジュール
 
@@ -148,6 +149,7 @@ module kirimasim_ams_gpio(inout wire pad, input wire output_enable);
 ブリッジの時間の単位（目盛り）は、`vpi_get(vpiTimePrecision, NULL)` と、すべてのモジュールの時間精度のうち、いちばん細かいものです。アナログの時刻は目盛りの数に精度を掛けたものです。
 
 - アナログの確定点は、どれも目盛りの時刻か、アナログの終了時刻にあります。
+- アナログの時刻が目盛りから 4 ulp 以内で、目盛りの半分より近いときは、その目盛りとして扱います。そこで終わったステップは、目盛りの時刻で終わるように解き直します。そこにある A/D のイベントはその目盛りで書き、終了時刻がそこにあれば、その目盛りで実行を終えます。このため、`.tran` の刻みが目盛りの整数倍なら、点は刻みの格子の上に残ります。
 - アナログの終了時刻は 2<sup>52</sup> 目盛り未満でなければなりません。1 ps の精度ではおよそ 4,503 秒です。超えると `time exceeds the range of distinguishable analog ticks` で終わります。
 
 ### 時刻 0
@@ -165,7 +167,7 @@ module kirimasim_ams_gpio(inout wire pad, input wire output_enable);
 
 ### A/D のイベント
 
-A/D の変化は、仮の計算の中で見つけ、確定したときに書きます。アナログ側は交差の時刻を `cross_tol` の幅まで絞り込み、そこでステップを終えます。書く目盛りは、交差時刻に `rise_delay` か `fall_delay` を足して目盛りに切り上げたものです。
+A/D の変化は、仮の計算の中で見つけ、確定したときに書きます。アナログ側は交差の時刻を `cross_tol` の幅まで絞り込み、そこでステップを終えます。書く目盛りは、交差時刻に `rise_delay` か `fall_delay` を足して目盛りに切り上げたものです。スロットが落ち着いたばかりの目盛りの後ろ、丸めの範囲に見つかった変化は、次の目盛りで書きます。
 
 - その目盛りが確定した時刻より先なら、その差を伝送遅延にして書きます。
 - 確定した時刻と同じなら、遅延なしで書きます。
@@ -247,6 +249,7 @@ kirimaspice が返したメッセージは、そのまま出ます。ネット�
 | --- | --- |
 | `a session requires one .TRAN without a sweep` | `.tran` がない、`.STEP` がある、温度が複数ある |
 | `a session requires fixed-step integration` | 刻みが可変になる設定がある |
+| `transient step failed; rollback before retry` | kirimaspice がステップを進められなかった。ITL5 に達したときは、直前に kirimaspice の `[error] Transient analysis exceeded ITL5 limit (max_timesteps=<n>)` の行が出る |
 | `a constant independent voltage source is required: <電圧源>` | `+ams_drive` の電圧源がないか、過渡解析の波形を持つ |
 | `Error parsing device '<素子>': Undefined bridge model: <モデル>` | `A` 素子のモデルが定義されていない |
 | `Error parsing device '<素子>': Expected Aname [inputs] [outputs] model` | `A` 素子の角かっこがないか空、または入力と出力の数が合わない |

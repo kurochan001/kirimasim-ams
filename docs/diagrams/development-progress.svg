@@ -2,7 +2,7 @@
   <!-- Copyright (c) 2026 The kirimasim-ams Authors -->
   <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
   <title id="title">kirimasim-ams · Development progress</title>
-  <desc id="desc">M1–M5 complete: M1 and M2 in kirimaspice, and M3–M5, the bridge, in this repository, verified on 2026-12-03 with kirimasim 0.4.0 and Icarus Verilog 13.0. All 12 comparison cases passed in both hosts, on Ubuntu 24.04 x86-64 and macOS 26 arm64 in CI, and so did the FST readback test. M6 is next. M7–M16 are planned, including the FMI 3 FMUs of M14–M16.</desc>
+  <desc id="desc">M1–M5 complete: M1 and M2 in kirimaspice, and M3–M5, the bridge, in this repository, verified on 2026-12-03 with kirimasim 0.4.0 and Icarus Verilog 13.0. All 15 comparison cases passed in both hosts, on Ubuntu 24.04 x86-64 and macOS 26 arm64 in CI, and so did the FST readback test. M6 is next. M7–M16 are planned, including the FMI 3 FMUs of M14–M16.</desc>
   <style>
     text { font-family: Inter, -apple-system, "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #172c37; }
     .title { font-size: 28px; font-weight: 700; }
@@ -64,6 +64,6 @@
   <text x="654" y="473" class="status" text-anchor="end">Planned</text>
   <path d="M24 483h632" stroke="#dce4e4"/>
   <rect x="24" y="499" width="632" height="60" rx="6" fill="#e5f4ef"/>
-  <text x="37" y="524" class="name active">12 / 12 comparison cases passed in both hosts</text>
+  <text x="37" y="524" class="name active">15 / 15 comparison cases passed in both hosts</text>
   <text x="37" y="546" class="status">Ubuntu 24.04 x86-64 and macOS 26 arm64 in CI, with the FST readback test.</text>
 </svg>

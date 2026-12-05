@@ -13,7 +13,7 @@
 
 A VPI bridge between a digital simulator and a kirimaspice transient session. A SystemVerilog signal drives each analog D/A input, and a variable receives each A/D result. The same plugin runs in kirimasim and Icarus Verilog 13.0. This repository implements milestones M3–M5 of the [mixed-signal development plan](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.md): the bridge, one waveform, and real-valued and two-way connections.
 
-[![M1–M5 complete: M1 and M2 in kirimaspice, and M3–M5, the bridge, in this repository, verified on 2026-12-03 with kirimasim 0.4.0 and Icarus Verilog 13.0. All 12 comparison cases passed in both hosts, on Ubuntu 24.04 x86-64 and macOS 26 arm64 in CI, and so did the FST readback test. M6 is next. M7–M16 are planned, including the FMI 3 FMUs of M14–M16.](docs/diagrams/development-progress.svg)](docs/notes/extension-plan.md)
+[![M1–M5 complete: M1 and M2 in kirimaspice, and M3–M5, the bridge, in this repository, verified on 2026-12-03 with kirimasim 0.4.0 and Icarus Verilog 13.0. All 15 comparison cases passed in both hosts, on Ubuntu 24.04 x86-64 and macOS 26 arm64 in CI, and so did the FST readback test. M6 is next. M7–M16 are planned, including the FMI 3 FMUs of M14–M16.](docs/diagrams/development-progress.svg)](docs/notes/extension-plan.md)
 
 ![The digital host, kirimasim or Icarus Verilog, loads kirimasim_ams.vpi. One-bit HDL signals named in the netlist drive dac_bridge inputs and receive adc_bridge outputs. A real variable can drive an independent DC source, and another can receive a node voltage. The host writes the waveforms.](docs/diagrams/bridge-overview.svg)
 
@@ -55,7 +55,7 @@ The netlist contains one fixed-step `.tran`. The digital node names on its `dac_
 
 At time zero the bridge reads the actual HDL drives before solving the analog operating point. A/D deposits and subsequent D/A changes repeat the solve in the same time slot. Feedback that still changes after 64 solves ends the run with a diagnostic.
 
-During the transient, the analog session advances tentatively. A pacing callback keeps the digital simulator running through the next analog point. An earlier D/A change cancels that callback and replays the analog interval to the digital tick. Replay runs during a writable phase so a newly found A/D change can still be delivered in that slot. The D/A takes its settled value at the end of the slot. A/D events are published only after commit, with transport delay and delivery rounded up to a digital tick. The analog stop time or an earlier HDL finish ends the experiment.
+During the transient, the analog session advances tentatively. A pacing callback keeps the digital simulator running through the next analog point. An earlier D/A change cancels that callback and replays the analog interval to the digital tick. Replay runs during a writable phase so a newly found A/D change can still be delivered in that slot. The D/A takes its settled value at the end of the slot. A/D events are published only after commit, with transport delay and delivery rounded up to a digital tick. An analog time within a few ulps of a tick counts as that tick, so a `.tran` step of a whole number of ticks keeps its points on the step grid. The analog stop time or an earlier HDL finish ends the experiment.
 
 ![HDL time moves forward from T₀. In cbReadOnlySynch the bridge drives the settled values and tries the analog session up to T₁. When a D/A input changes at Tₓ first, cbReadWriteSynch removes the callback at T₁, replays T₀ to Tₓ with the old drive and commits. cbReadOnlySynch at Tₓ then drives the new value.](docs/diagrams/bridge-sync.svg)
 
@@ -138,9 +138,12 @@ Use Icarus Verilog 13.0 for the milestone comparison. Each case runs in both hos
 | One real-valued drive | `real_drive.sv`, `real_drive.cir` | The RC response to three HDL voltages against the exponential solution |
 | Two real-valued drives | `paired_drives.sv`, `paired_drives.cir` | Both sources take their settled values in the same slot |
 | Bidirectional GPIO | `gpio.sv`, `gpio.cir` | The falling and rising sense times against the analytic solution, within 10 ps |
+| Step grid | `grid.sv`, `grid.cir` | With 0.1 ns steps on 1 ps ticks and 1 ns D/A ramps, all 530 points lie on the step grid, within an ITL5 of 540 analog steps, and the run ends at the stop time. The RC response to the ramps against the exact solution |
 | Sine comparator | `sine.sv`, `sine.cir` | Four 0.25 V crossings of a 1 MHz sine, each no more than 1.1 ps after the analytic time |
 | RC oscillator | `oscillator.sv`, `oscillator.cir` | The Schmitt oscillator's period against 2 RC ln(3) |
 | SAR ADC | `sar.sv`, `sar.cir` | Eight mid-code inputs convert to codes 0 through 7, with at least one replay |
+| Comparator without delay | `instant.sv`, `instant.cir` | A comparator that follows a stepping D/A at once reports each change one tick after the D/A change, with the crossing located to a few ulps |
+| `logic` variables | `logic_vars.sv`, `oscillator.cir` | The RC oscillator with `logic` variables as the D/A input and the A/D output |
 | Early finish | `early_finish.sv`, `sine.cir` | The HDL finishes at 1,777 ps, before the analog stop time |
 | Ambiguous name | `ambiguous.sv`, `sine.cir` | Two variables whose names differ only in case report an error |
 | Zero-time loop | `unsettled.sv`, `unsettled.cir` | Feedback without a stable operating point stops after 64 solves |
@@ -203,6 +206,17 @@ Both CTest suites passed on macOS 27.2.1 arm64 and Ubuntu 24.04.5 aarch64. Each 
 
 The reported times and voltages matched across operating systems for both hosts. The sine comparator, oscillator and SAR ADC also produced the same digital traces. Reading the seven FST files from each kirimasim run gave identical transition times, digital values and native double values across operating systems.
 
+### After the step-grid fix of 2026-12-05
+
+The records above predate the fix for [issue #1](https://github.com/kurochan001/kirimasim-ams/issues/1), which keeps analog points on the `.tran` step grid. The cases above were run again on Ubuntu 24.04.5 x86-64 with GCC 13.3.0, kirimasim 0.4.1 (`81e6e9f21cc4`), stable Icarus Verilog 13.0 and kirimaspice `9b1e259` and `60c52d5`, before and after the fix.
+
+- Every digital transition time is unchanged in both hosts, and so are the synchronization counts and the maximum RC errors, 3.51 µV and 6.14 µV.
+- The two RC cases each had 21 observations 1 ps after the 5 ns step grid. All are on the grid now.
+- The SAR ADC reports 31 replays in place of 33.
+- Callback times were not measured again on the machine of the tables above.
+
+The [review note](docs/notes/review-2026-12-05.md) has the measurements.
+
 ## Documentation
 
 The [documentation guide](docs/README.md) helps you choose a document by what you want to do.
@@ -212,6 +226,7 @@ The [documentation guide](docs/README.md) helps you choose a document by what yo
 - [Glossary](docs/GLOSSARY.md): the terms the documents use
 - [FAQ](docs/FAQ.md): common questions on getting started, connections, results and time, and speed
 - [Extension plan](docs/notes/extension-plan.md): milestones M6–M16 and their completion criteria
+- [Review of 2026-12-05](docs/notes/review-2026-12-05.md): findings, what was fixed and how it was checked, and proposals
 
 ## License
 

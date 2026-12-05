@@ -2,7 +2,7 @@
 
 [English](USER_MANUAL.md) · [文書の案内](README.ja.md) · この文書は英語版を正とします。日本語版はその訳で、両者が食い違う場合は英語版に従います。
 
-このマニュアルでは、kirimasim-ams のビルド、SystemVerilog と SPICE ネットリストのつなぎ方、実行、結果の読み方を説明します。2026-12-05 に、コミット `df22dc8` のソースを読んで書きました（`src/bridge.cpp` は `2376826` から変わっていません）。このときに新しく実行したものはありません。示している出力は、README の 2026-12-03 の検証と、CI のテストが確かめているものです。
+このマニュアルでは、kirimasim-ams のビルド、SystemVerilog と SPICE ネットリストのつなぎ方、実行、結果の読み方を説明します。2026-12-05 に、コミット `df22dc8` のソースを読んで書き、同じ日に、刻みの格子の修正（[issue #1](https://github.com/kurochan001/kirimasim-ams/issues/1)）、ITL5、kirimasim での長い実行について改訂しました。示している出力は、README の 2026-12-03 の検証と、CI のテストが確かめているものです。改訂のために実行したことは[レビューの記録](notes/review-2026-12-05.ja.md)にあります。
 
 plusarg、境界素子のパラメータ、診断メッセージを引くときは[リファレンスマニュアル](REFERENCE_MANUAL.ja.md)を使ってください。用語は[用語集](GLOSSARY.ja.md)に、よくある質問は [FAQ](FAQ.ja.md) にあります。
 
@@ -146,7 +146,7 @@ Acompare [err] [above] adc
 | `dac_bridge` の入力 | 1 ビットのネットか `reg`（`logic`）変数 |
 | `adc_bridge` の出力 | 1 ビットの書き込み可能な変数（`reg`） |
 
-A/D の結果をネットや DUT の入力に渡すときは、受け取った `reg` を継続代入でつなぎます。テストで確かめているのは `reg` です。SystemVerilog の `logic` 変数は、VPI の型の値が `reg` と同じですが、ホストではまだ確かめていません。
+A/D の結果をネットや DUT の入力に渡すときは、受け取った `reg` を継続代入でつなぎます。テストで確かめているのは `reg` と、`logic_vars` のケースで両方の役割に使っている SystemVerilog の `logic` 変数です。両ホストとも、`logic` 変数の VPI の型は `reg` と同じです。
 
 つなげるのは 1 ビットのオブジェクトだけです。ベクタは、スコープの中でビットごとの `wire` に分けます。
 
@@ -252,6 +252,7 @@ kirimasim --top=top --vpi=./build/kirimasim_ams.vpi \
 ## 時間の扱い
 
 - ブリッジの時刻の単位は、デザイン全体でいちばん細かい時間精度です。A/D の変化の時刻は、アナログの交差時刻に遅延を足し、この単位に切り上げてから HDL に書きます。交差の時刻を細かく見たいときは、`timeprecision` を細かくします。
+- アナログの時刻が[目盛り](GLOSSARY.ja.md#tick)から数 ulp 以内なら、その目盛りとして扱います。`.tran` の刻みは目盛りの整数倍にしてください。そうすると、D/A の変化、A/D の交差、電源のブレークポイントで加わる点を除いて、アナログの点は刻みの格子の上に残ります。刻みが目盛りの整数倍でなくても動きますが、点ごとに短いアナログのステップがもう 1 つ入り、次の目盛りまで進みます。
 - 時刻 0 では、HDL の駆動値で動作点を解き、A/D の値を書き込みます。その値で D/A の入力が変われば、同じ時刻でもう一度解きます。64 回解いても落ち着かなければ、エラーで終わります。
 - 1 つのタイムスロットの中で D/A の入力が何度変わっても、アナログ側に届くのはスロットの終わりの値です。幅 0 のパルスは届きません。
 - アナログの終了時刻（`.tran` の終了時刻）に達すると、ブリッジがホストの実行を終えます。HDL を長く動かしたいときは、`.tran` の終了時刻を十分に長くしてください。
@@ -263,10 +264,12 @@ kirimasim --top=top --vpi=./build/kirimasim_ams.vpi \
 
 `+ams_stats` を付けると、終了時に同期の回数とコールバックの時間が出ます。
 
-- ブリッジは、アナログのステップごとにホストと同期します。同期の回数はおよそ `.tran` の終了時刻を刻みで割った数で、A/D の交差や D/A の変化があるとその分増えます。正弦波の比較器では 2 µs ÷ 4 ns = 500 に対して 504 回でした。
+- ブリッジは、アナログのステップごとにホストと同期します。時間精度が刻みより粗いときは、目盛りごとに 1 回です。同期の回数はおよそ `.tran` の終了時刻を刻みで割った数で、A/D の交差や D/A の変化があるとその分増えます。正弦波の比較器では 2 µs ÷ 4 ns = 500 に対して 504 回でした。
 - 精度が許すなら `.tran` の刻みを大きくすると、同期が減ります。A/D の交差の位置は刻みとは別に `cross_tol` で求めます。
 - クロックごとに変わる信号を D/A につなぐと、変化のたびに解き直しが起きます。アナログ側が必要としない信号は D/A につながないでください。
 - `+ams_delta` は書き込みを減らしますが、同期の回数は減らしません。
+- kirimaspice は、過渡解析のアナログのステップが ITL5 回（既定は 100,000 回）に達すると止まります。点がそれより多い実行では、ネットリストに `.options itl5=<n>` を書きます。`n` は、`.tran` の終了時刻を刻みで割った数に、D/A の変化と A/D の交差で加わる点を足した数以上にします。上限に達すると、`transient step failed; rollback before retry` で終わります（[困ったとき](#困ったとき)）。
+- kirimasim では、実行が進むほどプローブの書き込み 1 回が遅くなります（[kirimasim#198](https://github.com/kurochan001/kirimasim/issues/198)）。そのため、プローブのある長い実行は Icarus Verilog よりずっと遅くなります。プローブ 1 個、同期 80,000 回の実行で、kirimasim 0.5.0 は 39 秒、Icarus Verilog 13.0 は 0.2 秒でした。`+ams_delta=0.01` を付けると kirimasim は 0.9 秒、プローブなしでは 0.6 秒でした（[測定](notes/review-2026-12-05.ja.md#kirimasim-での長い実行)）。この issue が直るまで、kirimasim で長く実行するときは `+ams_delta` を使うか、プローブを減らしてください。
 
 ## テストを走らせる
 
@@ -306,6 +309,7 @@ ctest --test-dir build --no-tests=error --output-on-failure
 | `a constant independent voltage source is required: <電源>` | `+ams_drive` には、過渡解析の波形を持たない DC の電圧源を指定する |
 | `mixed-signal operating point did not settle in 64 iterations` | 時刻 0 で D/A と A/D の間に安定な点のない帰還がある。初期値か回路を見直す |
 | `a session requires one .TRAN without a sweep` | `.tran` を 1 つにし、`.STEP` や複数の温度を外す |
+| `transient step failed; rollback before retry` | kirimaspice がアナログのステップを進められなかった。理由は、すぐ上に出る kirimaspice の `[error]` の行にある。`Transient analysis exceeded ITL5 limit` なら、ITL5 を超えるステップ数が要る実行なので、ネットリストに `.options itl5=<n>` を足す（[速さを見る](#速さを見る)） |
 
 ほかによくあることです。
 

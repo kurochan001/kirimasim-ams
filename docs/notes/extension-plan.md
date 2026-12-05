@@ -27,7 +27,7 @@ kirimasim-ams grows from a bridge that connects one block of ideal elements one 
 
 ## Where the bridge stands
 
-kirimasim-ams is a VPI bridge to kirimaspice's transient sessions. Its body is the 518 lines of [`src/bridge.cpp`](../../src/bridge.cpp). It implements M3–M5 of the kirimaspice plan and was verified with kirimasim 0.4.0 and Icarus Verilog 13.0 on 2026-12-03.
+kirimasim-ams is a VPI bridge to kirimaspice's transient sessions. Its body is the 542 lines of [`src/bridge.cpp`](../../src/bridge.cpp). It implements M3–M5 of the kirimaspice plan and was verified with kirimasim 0.4.0 and Icarus Verilog 13.0 on 2026-12-03.
 
 ### What works today
 
@@ -39,7 +39,7 @@ kirimasim-ams is a VPI bridge to kirimaspice's transient sessions. Its body is t
 | Node voltage → `real` | `+ams_probe=<node>:<variable>` and `+ams_delta` | FST values equal the C API's at all 11 committed times |
 | Bidirectional GPIO | [`rtl/kirimasim_ams_gpio.sv`](../../rtl/kirimasim_ams_gpio.sv) | Rising edge at 2,687,008 ps (analytic 2,687,006.74 ps) |
 
-The tests are the 12 cases of [`tests/compare.py`](../../tests/compare.py) and the FST readback. CI runs on Ubuntu 24.04 x86-64 and macOS 26 arm64, and Nightly follows the current `main` of kirimasim and kirimaspice.
+The tests are the 15 cases of [`tests/compare.py`](../../tests/compare.py) and the FST readback. CI runs on Ubuntu 24.04 x86-64 and macOS 26 arm64, and Nightly follows the current `main` of kirimasim and kirimaspice.
 
 ### Current limits
 
@@ -167,7 +167,7 @@ Work:
 
 Done when:
 
-- The existing 12 cases and the FST test give the same transition times and the same double values before and after the split.
+- The existing 15 cases and the FST test give the same transition times and the same double values before and after the split.
 - Unit tests cover rollback and the time-zero iteration without a host.
 - The README examples run with only the plugin installed by `cmake --install`.
 - A typo such as `+ams_prob=cap:cap` is an error on both hosts, suggesting the valid name.
@@ -527,7 +527,7 @@ The largest risk is that M10, M11 and M13 stall while waiting for other reposito
 | pyslang cannot read the original module (port declarations that depend on macros or includes) | No shell can be generated | Allow include paths and macro definitions under `[sv]` |
 | kirimaspice API additions are late | M10 and M11's variable steps stall | Do M6–M9 and M12 first; open the issues during M6 |
 | Lookahead lengthens the intervals solved again | Circuits whose D/A changes often get slower | Make the step limit configurable and report the share of re-solving in the statistics |
-| Very short analog steps just before a tick | Storage elements lose their derivatives; today `read_only()` avoids this with a special case | Put boundary times into M6's unit tests |
+| Very short analog steps next to a tick | Storage elements lose their derivatives, and a point taken for the next tick leaves the step grid ([issue #1](https://github.com/kurochan001/kirimasim-ams/issues/1)). Today `read_only()` solves a point within rounding of a tick at the tick itself, and the `grid` and `instant` cases check it | Put boundary times into M6's unit tests |
 | kirimasim evaluates parts that VPI touches on its normal path rather than fused | The digital side may run slower (not measured) | Measure whole-run time, not only callback time |
 | kirimasim's P9 and P11 are not approved | M13's timing is unknown | Keep M13's items independent and start each when it can |
 | Reserving plusargs starting with `+ams_` | A user's own plusargs starting with `+ams_` become errors from M6 | State the reservation in the reference manual and the CHANGELOG, and explain it in the error message |
@@ -575,8 +575,11 @@ The first checkpoint is M6 done and v0.1.0 tagged. In parallel, finish the probe
 - [ ] Catch unknown `+ams_` plusargs, accept scale factors in `+ams_delta`, and investigate the exit status after errors on both hosts (M6)
 - [ ] Add `install()`, a version and a CHANGELOG, and tag v0.1.0 (M6)
 - [x] Check, with a VPI probe on both hosts, finding an instance by a marker variable and `real` ports (preparing M7; checked on Linux on 2026-12-05, [record](m7-shell-probe.md); CI checks it every time since)
+- [x] Keep analog points on the step grid when a step ends within rounding of a tick ([issue #1](https://github.com/kurochan001/kirimasim-ams/issues/1), 2026-12-05, [review](review-2026-12-05.md))
+- [ ] Take up the proposals of the [review of 2026-12-05](review-2026-12-05.md#proposals) in M6
 - [ ] Check which characters kirimaspice and ngspice accept in node names (E9, preparing M7)
 - [ ] Open kirimaspice issues for M10's four APIs and for variable steps in sessions
+- [ ] Ask kirimaspice for a status or message that names why a step failed, such as ITL5 ([issue #2](https://github.com/kurochan001/kirimasim-ams/issues/2)), and to count the end of a D/A ramp within rounding of the current time as reached ([review](review-2026-12-05.md#proposals))
 - [ ] Break down `+ams_stats` and measure the current three circuits (preparing M11)
 - [ ] Run the Reference FMUs in FMPy and fmusim on both CI platforms (preparing M14)
 - [ ] Run the Reference FMUs in OMSimulator from its pinned Linux archive, and check whether it uses early return and Event Mode in FMI 3 Co-Simulation (preparing M14)
