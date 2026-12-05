@@ -10,6 +10,8 @@ from pathlib import Path
 
 TESTS = Path(__file__).resolve().parent
 CASES = ("sine", "oscillator", "sar")
+# Benches that run another case's netlist.
+DECKS = {"ambiguous": "sine", "early_finish": "sine", "logic_vars": "oscillator"}
 DIAGNOSTICS = {
     "ambiguous": "ambiguous case-insensitive name: sense",
     "unsettled": "operating point did not settle in 64 iterations",
@@ -162,7 +164,7 @@ def compare_real_probes(args):
 
 
 def run_case(args, case):
-    deck_name = "sine" if case in {"ambiguous", "early_finish"} else case
+    deck_name = DECKS.get(case, case)
     deck = TESTS / (deck_name + ".cir")
     commands = host_commands(args, case)
     traces = []
@@ -178,10 +180,10 @@ def run_case(args, case):
             assert result.returncode == 0 and "kirimasim-ams: error" not in result.stdout, log
             events = [(tag, int(tick), value) for tag, tick, value in
                       re.findall(r"^(sample|code) (\d+) (\w+)$", result.stdout, re.M)]
-            if case in CASES:
-                reference(case, events)
-            else:
+            if case == "early_finish":
                 assert "finish 1777 0" in result.stdout, log
+            else:
+                reference(deck_name, events)
             traces.append(events)
             stats = re.search(r"^ams_stats syncs=(\d+) retakes=(\d+) late=(\d+) op=(\d+) callback_us=([.\d]+)$",
                               result.stdout, re.M)
@@ -190,7 +192,7 @@ def run_case(args, case):
             assert late == 0 and syncs > 0, log
             if case == "sar":
                 assert retakes > 0, log
-            if case == "oscillator":
+            if deck_name == "oscillator":
                 assert op > 1, log
             if case == "early_finish":
                 assert retakes == syncs == 1, log
@@ -313,7 +315,7 @@ def main():
     probe_shell(args)
     compare_real_probes(args)
     compare_io(args)
-    for case in (*CASES, "early_finish", *DIAGNOSTICS):
+    for case in (*CASES, "logic_vars", "early_finish", *DIAGNOSTICS):
         run_case(args, case)
 
 
