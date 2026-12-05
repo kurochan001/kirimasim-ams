@@ -27,7 +27,7 @@ kirimasim-ams を、理想素子の 1 ブロックを 1 ビットずつつなぐ
 
 ## 現状の整理
 
-kirimasim-ams は、kirimaspice の過渡解析セッションを VPI でつなぐブリッジで、本体は [`src/bridge.cpp`](../../src/bridge.cpp) の 563 行です。kirimaspice 側の開発計画でいう M3〜M5 を実装済みで、2026-12-03 に kirimasim 0.4.0 と Icarus Verilog 13.0 の両方で検証されています。
+kirimasim-ams は、kirimaspice の過渡解析セッションを VPI でつなぐブリッジで、本体は [`src/bridge.cpp`](../../src/bridge.cpp) の 603 行です。kirimaspice 側の開発計画でいう M3〜M5 を実装済みで、2026-12-03 に kirimasim 0.4.0 と Icarus Verilog 13.0 の両方で検証されています。
 
 ### いまできること
 
@@ -39,7 +39,7 @@ kirimasim-ams は、kirimaspice の過渡解析セッションを VPI でつな�
 | 節点電圧 → `real` | `+ams_probe=<節点>:<変数>` と `+ams_delta` | FST の値が C API と 11 時刻すべてで一致 |
 | 双方向 GPIO | [`rtl/kirimasim_ams_gpio.sv`](../../rtl/kirimasim_ams_gpio.sv) | 立ち上がり 2,687,008 ps（解析解 2,687,006.74 ps） |
 
-テストは [`tests/compare.py`](../../tests/compare.py) の 15 ケースと FST の読み戻しです。CI は Ubuntu 24.04 x86-64 と macOS 26 arm64 で動き、Nightly が kirimasim と kirimaspice の最新 `main` を追います。
+テストは [`tests/compare.py`](../../tests/compare.py) の 16 ケースと FST の読み戻しです。CI は Ubuntu 24.04 x86-64 と macOS 26 arm64 で動き、Nightly が kirimasim と kirimaspice の最新 `main` を追います。
 
 ### いまの制約
 
@@ -60,7 +60,7 @@ kirimasim-ams は、kirimaspice の過渡解析セッションを VPI でつな�
 | 11 | 対応 OS は Linux と macOS | README のバッジと CI の構成 |
 | 12 | アナログの終了時刻に達すると、HDL の実行も終わる | `read_only()` が `.tran` の終了時刻で `vpi_control(vpiFinish, 0)` を呼ぶ |
 | 13 | `+ams_` で始まる plusarg を打ち間違えても、エラーにならず無視される | `start()` は決まった 6 つの名前だけを調べ、ほかは読み飛ばす |
-| 14 | `+ams_delta` は SPICE の倍率の接尾辞（`250m` など）を受け付けない | `std::stod` で読み、数の後ろに文字が残るとエラーにする |
+| 14 | 2026-12-05 に解消：`+ams_delta` は SPICE の倍率の接尾辞（`250m` など）を受け付けなかった | `std::stod` で読み、数の後ろに文字が残るとエラーにしていた。いまは M6 の作業 7 で、kirimaspice の倍率の決まりで読む |
 | 15 | ブリッジのエラーでも、ホストの終了コードが 0 になることがある | kirimasim は `vpiFinish` を `$finish` と同じ規則で扱い（VPI の取り決め）、`$finish` はコード 0 で終わる（CLI 仕様の 5 節）。テストは終了コードでなく、ログの診断メッセージで判定している |
 | 16 | ブロックを動かせるのは、VPI を通した HDL のホストだけ。FMU を読み込むツールからは使えない | プラグインの入口は `vlog_startup_routines` だけで、FMI のインターフェースがない |
 
@@ -160,14 +160,14 @@ flowchart TB
 4. 版を表示する plusarg `+ams_version` を足す。
 5. CHANGELOG と同期の設計ノートを置く。利用者向けの例を `tests/` から `examples/` に分ける。
 6. `+ams_` で始まる未知の plusarg をエラーにする（制約 13）。メッセージには、いちばん近い正しい名前を候補として出す。`+ams_` で始まる plusarg はブリッジが予約していると、リファレンスマニュアルと CHANGELOG に書く。
-7. `+ams_delta` の値を、kirimaspice の倍率の決まり（[NETLIST_CONVENTIONS の 1](https://github.com/kurochan001/kirimaspice/blob/main/docs/spec/NETLIST_CONVENTIONS.ja.md#1-倍率の接尾辞)）と同じ規則で読む（制約 14）。`250m` は 0.25、`1meg` は 10<sup>6</sup> で、倍率の後ろの文字は無視するので `250mV` も 0.25 になる。kirimaspice の C API には数を読む関数がないので、ブリッジに同じ規則を実装し、NETLIST_CONVENTIONS の例をそのままテストにする。M7 の設定ファイルの数も、同じ関数で読む。
+7. `+ams_delta` の値を、kirimaspice の倍率の決まり（[NETLIST_CONVENTIONS の 1](https://github.com/kurochan001/kirimaspice/blob/main/docs/spec/NETLIST_CONVENTIONS.ja.md#1-倍率の接尾辞)）と同じ規則で読む（制約 14）。`250m` は 0.25、`1meg` は 10<sup>6</sup> で、倍率の後ろの文字は無視するので `250mV` も 0.25 になる。kirimaspice の C API には数を読む関数がないので、ブリッジに同じ規則を実装し、NETLIST_CONVENTIONS の例をそのままテストにする。M7 の設定ファイルの数も、同じ関数で読む。2026-12-05 に実装済み：`tests/compare.py` の `+ams_delta` の検査が、その例を両ホストで動かす。
 8. ブリッジのエラーのあとの終了コードを、VPI プローブで両ホストについて調べる（制約 15）。`vpi_control(vpiFinish, 1)` のあとのコードを記録し、0 以外にできる方法がホストにあれば、ブリッジのエラーで使う。kirimasim では `vpi_control(vpiStop)` が `--stop` に従うので、`--stop=error` と組み合わせる方法も調べる。Icarus Verilog の `vvp` は `$stop` で対話モードに入るので、`vpiStop` は使わない。kirimasim 側の対応が要るものは M12 で取り決める。
 9. 6〜8 に合わせて、リファレンスマニュアル、ユーザーマニュアル、FAQ を直す。
 10. v0.1.0 のタグを打ち、検証に使った kirimasim と kirimaspice のリビジョンをリリースノートに書く。
 
 完了の条件：
 
-- 既存の 15 ケースと FST のテストが、分割の前後で同じ遷移時刻と同じ double の値を出す。
+- 既存の 16 ケースと FST のテストが、分割の前後で同じ遷移時刻と同じ double の値を出す。
 - 単体テストが、ホストなしで巻き戻しと時刻 0 の反復を通る。
 - `cmake --install` した先のプラグインだけで README の例が動く。
 - `+ams_prob=cap:cap` のような打ち間違いが、両ホストで、正しい名前の候補を示すエラーになる。
@@ -572,7 +572,8 @@ CI は今の 2 環境（Ubuntu 24.04 x86-64 と macOS 26 arm64）を保ち、FMU
 - [x] OMSimulator を、結果を記録するだけの 3 つ目のインポーターにし、MATLAB/Simulink は確認に使わないと決める（E18、2026-12-05）
 - [ ] E3〜E11 と E13〜E17 を決める
 - [ ] `src/bridge.cpp` を分割し、偽の VPI での単体テストを足す（M6）
-- [ ] 未知の `+ams_` plusarg と `+ams_delta` の倍率を直し、エラーのあとの終了コードを両ホストで調べる（M6）
+- [x] `+ams_delta` に倍率を付けられるようにする（M6 の作業 7、2026-12-05）
+- [ ] 未知の `+ams_` plusarg を直し、エラーのあとの終了コードを両ホストで調べる（M6）
 - [ ] `install()`、バージョン、CHANGELOG を足し、v0.1.0 のタグを打つ（M6）
 - [x] VPI プローブで、目印の変数によるインスタンスの探索と `real` 型のポートを、両ホストで確かめる（M7 の準備。2026-12-05 に Linux で確認、[記録](m7-shell-probe.ja.md)。以後は CI で毎回確かめる）
 - [x] ステップが目盛りから丸めの範囲で終わったとき、アナログの点を刻みの格子に保つ（[issue #1](https://github.com/kurochan001/kirimasim-ams/issues/1)、2026-12-05、[レビュー](review-2026-12-05.ja.md)）

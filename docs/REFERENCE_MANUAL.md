@@ -40,12 +40,12 @@ Plusargs are read with `vpi_get_vlog_info`. On macOS, thread-local destructors r
 | `+ams_netlist=<path>` | Yes | A kirimaspice netlist file. `.include` resolves relative to the netlist | The last one is used |
 | `+ams_scope=<hierarchical name>` | Yes | A module instance containing every connected signal, such as `top` or `top.io` | The last one is used |
 | `+ams_probe=<node>:<variable>` | No | Writes a node voltage into a `real` variable | One probe each; a second probe into the same variable, or a probe into a `+ams_drive` variable, is an error |
-| `+ams_delta=<voltage>` | No | The rewrite threshold for probes in volts; a finite number of zero or more | The last one is used |
+| `+ams_delta=<voltage>` | No | The rewrite threshold for probes in volts; a finite number of zero or more, with an optional scale factor such as `250m` | The last one is used |
 | `+ams_drive=<voltage source>:<variable>` | No | Drives an independent DC voltage source from a `real` variable | One source each; a second drive of the same source is an error |
 | `+ams_stats` | No | None; prints statistics at the end | — |
 
 - `+ams_probe` and `+ams_drive` split their value at the last `:`. The left part is a case-insensitive name.
-- `+ams_delta` is read with C++ `std::stod`, and anything that is not entirely a number is an error. SPICE scale suffixes such as `250m` are not accepted; write `0.25` or `2.5e-1`.
+- `+ams_delta` is read by kirimaspice's [scale factor rule](https://github.com/kurochan001/kirimaspice/blob/main/docs/spec/NETLIST_CONVENTIONS.md#1-scale-factors): a number, then letters only. A scale factor at the start of the letters (`T`, `G`, `MEG`, `K`, `MIL`, `M`, `U`, `N`, `P`, `F` or `A`, in any case) multiplies the number, and the other letters are a unit and ignored. `M` is milli and `MEG` mega, so `250m`, `250mV` and `0.25` are the same value. The number is read with C++ `std::from_chars`, which does not depend on the locale. A value that does not start with a number, or has anything but letters after it, is an error; so are hexadecimal numbers, `inf` and `nan`.
 - Plusargs starting with `+ams_` other than these six are not read. A typo is ignored, not reported.
 - `+ams_stats` takes effect only as exactly that string.
 
@@ -225,7 +225,7 @@ Every bridge error has the form `kirimasim-ams: error at tick <tick>: <message>`
 | `supply +ams_probe=<analog-node>:<real-variable>` | No `:`, or an empty side |
 | `supply +ams_drive=<voltage-source>:<real-variable>` | Likewise |
 | `multiple real drives for <source>` | Two `+ams_drive` for one source (ignoring case) |
-| `+ams_delta requires a finite nonnegative voltage` | Not a number, negative, infinite, or followed by other characters |
+| `+ams_delta requires a finite nonnegative voltage` | Not starting with a number, followed by anything but letters, negative, or not finite |
 
 ### HDL
 

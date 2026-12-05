@@ -189,7 +189,7 @@ surfer build/rc.fst --command-file tests/wave.sucl
 
 A `.vcd` extension on `--wave` writes VCD. In Surfer, the two voltages and the digital marker share one time axis.
 
-With `+ams_delta=<voltage>`, a probe is written again only when it differs from the last written value by more than that voltage. A difference of exactly that voltage keeps the old value. This reduces writes only; the number of synchronizations with the host does not change.
+With `+ams_delta=<voltage>`, a probe is written again only when it differs from the last written value by more than that voltage. A difference of exactly that voltage keeps the old value. This reduces writes only; the number of synchronizations with the host does not change. The voltage may carry a scale factor, as in a netlist: `+ams_delta=10m` and `+ams_delta=10mV` are 0.01 V.
 
 In a host that removes unused variables during elaboration, reference each probe variable somewhere in the HDL, or the bridge cannot find it. `tests/wave.sv` references its probe with `always @(wave_cap)`.
 

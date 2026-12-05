@@ -51,10 +51,14 @@ def main():
     base = [args.kirimasim, "--vpi=" + str(args.plugin.resolve()), TESTS / "wave.sv",
             "+ams_scope=top", "+ams_netlist=" + str(deck), "+ams_stats"]
     mappings = ["+ams_probe=SOURCE:wave_source", "+ams_probe=cap:wave_cap", "+ams_probe=0:wave_ref"]
-    for i, delta in enumerate([None, 0, math.nextafter(.25, 0), .25, math.nextafter(.25, 1), 10]):
+    # 250m and 250mV must read as 0.25 to the last bit: the doubles one ulp
+    # either side of it give other traces.
+    for i, (delta, text) in enumerate([(None, None), (0, None), (math.nextafter(.25, 0), None), (.25, None),
+                                       (math.nextafter(.25, 1), None), (10, None), (.25, "250m"),
+                                       (.25, "250mV")]):
         path = args.output / f"rc-{i}.fst"
         path.unlink(missing_ok=True)
-        options = [] if delta is None else [f"+ams_delta={delta}"]
+        options = [] if delta is None else [f"+ams_delta={text or delta}"]
         log = run([*base, "--wave=" + str(path), *mappings, *options])
         assert "kirimasim-ams: error" not in log and "syncs=10 retakes=2 late=0" in log, log
         for node, samples in points.items():
@@ -79,7 +83,7 @@ def main():
         (["+ams_delta=nan"], "finite nonnegative voltage"),
     ]:
         assert diagnostic in run([*base, *options]), (options, diagnostic)
-    print("FST matched C-session doubles, digital transitions and six voltage-filter settings.")
+    print("FST matched C-session doubles, digital transitions and eight voltage-filter settings.")
 
 
 if __name__ == "__main__":

@@ -13,7 +13,7 @@
 
 A VPI bridge between a digital simulator and a kirimaspice transient session. A SystemVerilog signal drives each analog D/A input, and a variable receives each A/D result. The same plugin runs in kirimasim and Icarus Verilog 13.0. This repository implements milestones M3–M5 of the [mixed-signal development plan](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.md): the bridge, one waveform, and real-valued and two-way connections.
 
-[![M1–M5 complete: M1 and M2 in kirimaspice, and M3–M5, the bridge, in this repository, verified on 2026-12-03 with kirimasim 0.4.0 and Icarus Verilog 13.0. All 15 comparison cases passed in both hosts, on Ubuntu 24.04 x86-64 and macOS 26 arm64 in CI, and so did the FST readback test. M6 is next. M7–M16 are planned, including the FMI 3 FMUs of M14–M16.](docs/diagrams/development-progress.svg)](docs/notes/extension-plan.md)
+[![M1–M5 complete: M1 and M2 in kirimaspice, and M3–M5, the bridge, in this repository, verified on 2026-12-03 with kirimasim 0.4.0 and Icarus Verilog 13.0. All 16 comparison cases passed in both hosts, on Ubuntu 24.04 x86-64 and macOS 26 arm64 in CI, and so did the FST readback test. M6 is next. M7–M16 are planned, including the FMI 3 FMUs of M14–M16.](docs/diagrams/development-progress.svg)](docs/notes/extension-plan.md)
 
 ![The digital host, kirimasim or Icarus Verilog, loads kirimasim_ams.vpi. One-bit HDL signals named in the netlist drive dac_bridge inputs and receive adc_bridge outputs. A real variable can drive an independent DC source, and another can receive a node voltage. The host writes the waveforms.](docs/diagrams/bridge-overview.svg)
 
@@ -135,6 +135,7 @@ Use Icarus Verilog 13.0 for the milestone comparison. Each case runs in both hos
 | VPI probe | `probe.sv`, `probe.c` | The six VPI callback and scheduling operations that the bridge uses |
 | Shell probe | `shell_probe.sv`, `shell_probe.c`, `real_port_net.sv` | What M7's shells rely on: finding a shell by a marker variable, reading and writing `input var real` and `output real` ports, and recording an initialized `real` in the VCD; also that Icarus Verilog rejects passing on an `input real` without `var` ([record](docs/notes/m7-shell-probe.md)) |
 | Voltage probes | `wave.sv`, `wave.cir` | Probe values at the operating point and all ten committed times. Three misuses of `+ams_drive` report errors |
+| `+ams_delta` scale factors | `wave.sv`, `wave.cir` | Nine values with scale factors, such as `250m`, `250mV`, `10MHz` and `1MEG`, give the probe trace of their decimals, which a wrong reading of the letters would not give. Ten malformed values report an error |
 | One real-valued drive | `real_drive.sv`, `real_drive.cir` | The RC response to three HDL voltages against the exponential solution. A probe into the drive variable reports an error |
 | Two real-valued drives | `paired_drives.sv`, `paired_drives.cir` | Both sources take their settled values in the same slot |
 | Bidirectional GPIO | `gpio.sv`, `gpio.cir` | The falling and rising sense times against the analytic solution, within 10 ps |
@@ -169,7 +170,7 @@ CMake registers each CTest suite only when it finds everything the suite needs.
 
 CMake looks for `kirimasim`, `iverilog` and `vvp` on the `PATH`. To select a specific Icarus installation, pass `-DIVERILOG_EXECUTABLE` and `-DVVP_EXECUTABLE` with the paths to its two executables.
 
-The waveform test reads native FST doubles and compares them with an independent C API run of the same RC circuit. It checks the operating point and all ten committed times, two early input changes, early HDL termination, and six filter settings including the adjacent floating-point values on either side of the 0.25 V boundary. On 2026-12-03, Surfer 0.7.0 opened the resulting FST and loaded all three signals in the supplied view.
+The waveform test reads native FST doubles and compares them with an independent C API run of the same RC circuit. It checks the operating point and all ten committed times, two early input changes, early HDL termination, and eight filter settings, including the adjacent floating-point values on either side of the 0.25 V boundary and that boundary written `250m` and `250mV`. On 2026-12-03, Surfer 0.7.0 opened the resulting FST and loaded all three signals in the supplied view.
 
 `+ams_stats` reports committed synchronizations, early replays, late deposits, time-zero solves and time spent in VPI callbacks. The comparison reports the median of each run's total callback time divided by its synchronization count. This includes analog solves, scheduling, and initialization. Host execution between callbacks is excluded.
 

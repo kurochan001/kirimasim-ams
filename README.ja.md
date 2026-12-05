@@ -13,7 +13,7 @@
 
 デジタルシミュレータと kirimaspice の過渡解析セッションをつなぐ VPI ブリッジです。アナログ側の各 D/A 入力を SystemVerilog の信号で駆動し、各 A/D の結果を変数で受け取ります。同じプラグインが kirimasim と Icarus Verilog 13.0 の両方で動きます。このリポジトリは、[デジタル・アナログ混在シミュレーションの開発計画](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.ja.md)のうち、M3〜M5（ブリッジ、一つの波形、実数値と双方向の接続）を実装したものです。
 
-[![M1〜M5 は完了。M1 と M2 は kirimaspice、ブリッジの M3〜M5 はこのリポジトリで、2026-12-03 に kirimasim 0.4.0 と Icarus Verilog 13.0 で検証。CI の Ubuntu 24.04 x86-64 と macOS 26 arm64 で、比較の15ケースすべてが両ホストで合格し、FST の読み戻しテストも合格。次は M6。M14〜M16 の FMI 3 の FMU を含む M7〜M16 は計画段階。](docs/diagrams/development-progress.ja.svg)](docs/notes/extension-plan.ja.md)
+[![M1〜M5 は完了。M1 と M2 は kirimaspice、ブリッジの M3〜M5 はこのリポジトリで、2026-12-03 に kirimasim 0.4.0 と Icarus Verilog 13.0 で検証。CI の Ubuntu 24.04 x86-64 と macOS 26 arm64 で、比較の16ケースすべてが両ホストで合格し、FST の読み戻しテストも合格。次は M6。M14〜M16 の FMI 3 の FMU を含む M7〜M16 は計画段階。](docs/diagrams/development-progress.ja.svg)](docs/notes/extension-plan.ja.md)
 
 ![デジタルホスト（kirimasim または Icarus Verilog）が kirimasim_ams.vpi を読み込む。ネットリストで名前を指定した 1 ビットの HDL 信号が dac_bridge の入力を駆動し、adc_bridge の出力を受け取る。real 変数で独立 DC 電源を駆動し、別の real 変数でノード電圧を受け取れる。波形はホストが記録する。](docs/diagrams/bridge-overview.ja.svg)
 
@@ -135,6 +135,7 @@ python3 tests/compare.py --plugin build/kirimasim_ams.vpi \
 | VPI プローブ | `probe.sv`、`probe.c` | ブリッジが使う VPI のコールバックとスケジューリングの操作 6 種 |
 | 殻のプローブ | `shell_probe.sv`、`shell_probe.c`、`real_port_net.sv` | M7 の殻が頼る操作：目印の変数による殻の探索、`input var real` と `output real` のポートの読み書き、初期値付きの記録用 `real` の VCD への記録。`var` のない `input real` の受け渡しを Icarus Verilog が拒むこと（[記録](docs/notes/m7-shell-probe.ja.md)） |
 | 電圧プローブ | `wave.sv`、`wave.cir` | 動作点と確定した 10 時刻すべてのプローブ値。`+ams_drive` の誤った使い方 3 通りがエラーになること |
+| `+ams_delta` の倍率 | `wave.sv`、`wave.cir` | `250m`、`250mV`、`10MHz`、`1MEG` など倍率の付いた 9 つの値が、それぞれの 10 進の値と同じプローブの記録になる。英字を読み違えればその記録にはならない。形の誤った 10 個の値はエラーになる |
 | 実数値の駆動 1 個 | `real_drive.sv`、`real_drive.cir` | HDL から与えた 3 つの電圧に対する RC の応答を指数関数の解析解と照合。駆動の変数へのプローブはエラーになる |
 | 実数値の駆動 2 個 | `paired_drives.sv`、`paired_drives.cir` | 両方の電圧源が同じスロットで落ち着いた値をとること |
 | 双方向 GPIO | `gpio.sv`、`gpio.cir` | sense の立ち下がりと立ち上がりの時刻を解析解と 10 ps 以内で照合 |
@@ -169,7 +170,7 @@ CMake は、必要なものがすべて見つかった CTest スイートだけ�
 
 CMake は `kirimasim`、`iverilog`、`vvp` を `PATH` から探します。特定の Icarus のインストールを使うには、その 2 つの実行ファイルのパスを `-DIVERILOG_EXECUTABLE` と `-DVVP_EXECUTABLE` で渡します。
 
-波形のテストは、FST に記録された double の値をそのまま読み、同じ RC 回路を C API で別に実行した結果と比べます。動作点と確定した 10 時刻すべて、予定より早い入力変化 2 回、HDL の途中終了、そして 0.25 V の境界の両側に隣接する浮動小数点値を含む 6 通りのフィルタ設定を確かめます。2026-12-03 に、Surfer 0.7.0 で生成された FST を開き、付属のビューで 3 つの信号すべてを読み込めることを確認しました。
+波形のテストは、FST に記録された double の値をそのまま読み、同じ RC 回路を C API で別に実行した結果と比べます。動作点と確定した 10 時刻すべて、予定より早い入力変化 2 回、HDL の途中終了、そして 0.25 V の境界の両側に隣接する浮動小数点値と、その境界を `250m` と `250mV` で書いたものを含む 8 通りのフィルタ設定を確かめます。2026-12-03 に、Surfer 0.7.0 で生成された FST を開き、付属のビューで 3 つの信号すべてを読み込めることを確認しました。
 
 `+ams_stats` は、確定した同期の回数、早い変化による解き直しの回数、遅れた書き込みの回数、時刻 0 で解いた回数、VPI コールバックで費やした時間を報告します。比較テストは、各実行のコールバック時間の合計を同期回数で割った値の中央値を報告します。この時間にはアナログの求解、スケジューリング、初期化が含まれ、コールバックとコールバックの間のホストの実行は含まれません。
 

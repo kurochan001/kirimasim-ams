@@ -168,6 +168,44 @@ def compare_real_probes(args):
     assert traces[0] == traces[1], "real probe values differ between hosts"
 
 
+# +ams_delta reads kirimaspice's scale factors (NETLIST_CONVENTIONS, rule 1).
+# Each value must give the trace of its plain decimal.
+SCALED_DELTAS = {"250m": "0.25", "250mV": "0.25", "250M": "0.25", "25e1m": "0.25", "+250m": "0.25",
+                 "10MHz": "0.01", "1A": "1e-18", "1MEG": "1e6", "400mil": "0.01016"}
+# And that decimal must give another trace than a wrong reading would: M as
+# mega, MEG as milli, MIL as milli, the letters dropped. 0.25 V is the exact
+# gap between two source writes, so one ulp less already gives another trace.
+MISREAD_DELTAS = {"250m": repr(math.nextafter(.25, 0)), "250M": "2.5e8", "10MHz": "1e7", "1A": "1",
+                  "1MEG": "1e-3", "400mil": "0.4"}
+
+
+def compare_delta_scales(args):
+    flags = ["+ams_netlist=" + str(TESTS / "wave.cir"), "+ams_scope=top", "+probe_trace",
+             "+ams_probe=cap:wave_cap", "+ams_probe=source:wave_source", "+ams_probe=0:wave_ref"]
+    values = {*SCALED_DELTAS, *SCALED_DELTAS.values(), *MISREAD_DELTAS.values()}
+    host_traces = []
+    for host, command in host_commands(args, "wave").items():
+        traces = {}
+        for index, value in enumerate(sorted(values)):
+            log = args.output / f"delta-{host}-{index}.log"
+            result = execute(command + flags + ["+ams_delta=" + value], log)
+            assert result.returncode == 0 and "kirimasim-ams: error" not in result.stdout, log
+            traces[value] = [line for line in result.stdout.splitlines() if line.startswith("volts ")]
+        for value, plain in SCALED_DELTAS.items():
+            assert traces[value] == traces[plain], (host, value, plain)
+        for value, wrong in MISREAD_DELTAS.items():
+            assert traces[SCALED_DELTAS[value]] != traces[wrong], (host, value, wrong)
+        # A value that does not start with a number, or is followed by
+        # anything but letters, is still an error.
+        for index, value in enumerate(["m250", "mV", "", "inf", "nan", "0x1p-2", "1k5", "2*1k", "1.5.3k", "1e400"]):
+            log = args.output / f"delta-error-{host}-{index}.log"
+            result = execute(command + flags + ["+ams_delta=" + value], log)
+            assert "+ams_delta requires a finite nonnegative voltage" in result.stdout, (log, value)
+        host_traces.append(traces)
+    assert host_traces[0] == host_traces[1], "+ams_delta traces differ between hosts"
+    print(f"+ams_delta: {len(SCALED_DELTAS)} scaled values read as their decimals in both hosts")
+
+
 def run_case(args, case):
     deck_name = DECKS.get(case, case)
     deck = TESTS / (deck_name + ".cir")
@@ -366,6 +404,7 @@ def main():
     probe_vpi(args)
     probe_shell(args)
     compare_real_probes(args)
+    compare_delta_scales(args)
     compare_io(args)
     compare_grid(args)
     for case in (*CASES, "logic_vars", "early_finish", *DIAGNOSTICS):

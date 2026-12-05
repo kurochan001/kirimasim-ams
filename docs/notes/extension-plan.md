@@ -27,7 +27,7 @@ kirimasim-ams grows from a bridge that connects one block of ideal elements one 
 
 ## Where the bridge stands
 
-kirimasim-ams is a VPI bridge to kirimaspice's transient sessions. Its body is the 563 lines of [`src/bridge.cpp`](../../src/bridge.cpp). It implements M3–M5 of the kirimaspice plan and was verified with kirimasim 0.4.0 and Icarus Verilog 13.0 on 2026-12-03.
+kirimasim-ams is a VPI bridge to kirimaspice's transient sessions. Its body is the 603 lines of [`src/bridge.cpp`](../../src/bridge.cpp). It implements M3–M5 of the kirimaspice plan and was verified with kirimasim 0.4.0 and Icarus Verilog 13.0 on 2026-12-03.
 
 ### What works today
 
@@ -39,7 +39,7 @@ kirimasim-ams is a VPI bridge to kirimaspice's transient sessions. Its body is t
 | Node voltage → `real` | `+ams_probe=<node>:<variable>` and `+ams_delta` | FST values equal the C API's at all 11 committed times |
 | Bidirectional GPIO | [`rtl/kirimasim_ams_gpio.sv`](../../rtl/kirimasim_ams_gpio.sv) | Rising edge at 2,687,008 ps (analytic 2,687,006.74 ps) |
 
-The tests are the 15 cases of [`tests/compare.py`](../../tests/compare.py) and the FST readback. CI runs on Ubuntu 24.04 x86-64 and macOS 26 arm64, and Nightly follows the current `main` of kirimasim and kirimaspice.
+The tests are the 16 cases of [`tests/compare.py`](../../tests/compare.py) and the FST readback. CI runs on Ubuntu 24.04 x86-64 and macOS 26 arm64, and Nightly follows the current `main` of kirimasim and kirimaspice.
 
 ### Current limits
 
@@ -60,7 +60,7 @@ These limits were confirmed by reading `src/bridge.cpp`, the README and kirimasp
 | 11 | Linux and macOS only | The README badges and the CI matrix |
 | 12 | Reaching the analog stop time also ends the HDL run | `read_only()` calls `vpi_control(vpiFinish, 0)` at the `.tran` stop time |
 | 13 | A mistyped plusarg starting with `+ams_` is ignored, not reported | `start()` checks six fixed names and skips everything else |
-| 14 | `+ams_delta` does not accept SPICE scale suffixes such as `250m` | It is read with `std::stod`, and any characters left after the number are an error |
+| 14 | Removed on 2026-12-05: `+ams_delta` did not accept SPICE scale suffixes such as `250m` | It was read with `std::stod`, and any characters left after the number were an error. M6's work item 7 now reads it by kirimaspice's scale factor rule |
 | 15 | The host's exit status can be 0 even after a bridge error | kirimasim handles `vpiFinish` by the rules of `$finish` (the VPI contract), and `$finish` exits with 0 (section 5 of the CLI specification). The tests judge by the diagnostic in the log, not by the exit status |
 | 16 | Only an HDL host can run a block through VPI. Tools that import FMUs cannot use it | The plugin's only entry point is `vlog_startup_routines`, and there is no FMI interface |
 
@@ -160,14 +160,14 @@ Work:
 4. Add a `+ams_version` plusarg that prints the version.
 5. Add a CHANGELOG and a design note on synchronization. Move user-facing examples from `tests/` to `examples/`.
 6. Make an unknown plusarg starting with `+ams_` an error (limit 13), with the closest valid name suggested in the message. State in the reference manual and the CHANGELOG that the bridge reserves plusargs starting with `+ams_`.
-7. Read `+ams_delta` by kirimaspice's scale factor rule ([NETLIST_CONVENTIONS, rule 1](https://github.com/kurochan001/kirimaspice/blob/main/docs/spec/NETLIST_CONVENTIONS.md#1-scale-factors)) (limit 14). `250m` is 0.25 and `1meg` is 10<sup>6</sup>, and letters after a scale factor are ignored, so `250mV` is also 0.25. kirimaspice's C API has no function that reads numbers, so implement the same rule in the bridge and use NETLIST_CONVENTIONS's examples as its tests. M7's configuration file reads numbers with the same function.
+7. Read `+ams_delta` by kirimaspice's scale factor rule ([NETLIST_CONVENTIONS, rule 1](https://github.com/kurochan001/kirimaspice/blob/main/docs/spec/NETLIST_CONVENTIONS.md#1-scale-factors)) (limit 14). `250m` is 0.25 and `1meg` is 10<sup>6</sup>, and letters after a scale factor are ignored, so `250mV` is also 0.25. kirimaspice's C API has no function that reads numbers, so implement the same rule in the bridge and use NETLIST_CONVENTIONS's examples as its tests. M7's configuration file reads numbers with the same function. Done on 2026-12-05: the `+ams_delta` check of `tests/compare.py` runs those examples in both hosts.
 8. Investigate, with a VPI probe on both hosts, the exit status after a bridge error (limit 15). Record the status after `vpi_control(vpiFinish, 1)`, and if a host offers a way to make it non-zero, use it for bridge errors. In kirimasim, `vpi_control(vpiStop)` follows `--stop`, so also look at combining it with `--stop=error`. Icarus Verilog's `vvp` enters interactive mode on `$stop`, so do not use `vpiStop` there. Anything that needs kirimasim's cooperation is agreed in M12.
 9. Update the reference manual, the user manual and the FAQ for items 6–8.
 10. Tag v0.1.0, with the kirimasim and kirimaspice revisions used for verification in the release notes.
 
 Done when:
 
-- The existing 15 cases and the FST test give the same transition times and the same double values before and after the split.
+- The existing 16 cases and the FST test give the same transition times and the same double values before and after the split.
 - Unit tests cover rollback and the time-zero iteration without a host.
 - The README examples run with only the plugin installed by `cmake --install`.
 - A typo such as `+ams_prob=cap:cap` is an error on both hosts, suggesting the valid name.
@@ -572,7 +572,8 @@ The first checkpoint is M6 done and v0.1.0 tagged. In parallel, finish the probe
 - [x] Run OMSimulator as a third importer with its results only recorded, and do not use MATLAB/Simulink for checks (E18, 2026-12-05)
 - [ ] Decide E3–E11 and E13–E17
 - [ ] Split `src/bridge.cpp` and add unit tests with a fake VPI (M6)
-- [ ] Catch unknown `+ams_` plusargs, accept scale factors in `+ams_delta`, and investigate the exit status after errors on both hosts (M6)
+- [x] Accept scale factors in `+ams_delta` (M6 work item 7, 2026-12-05)
+- [ ] Catch unknown `+ams_` plusargs, and investigate the exit status after errors on both hosts (M6)
 - [ ] Add `install()`, a version and a CHANGELOG, and tag v0.1.0 (M6)
 - [x] Check, with a VPI probe on both hosts, finding an instance by a marker variable and `real` ports (preparing M7; checked on Linux on 2026-12-05, [record](m7-shell-probe.md); CI checks it every time since)
 - [x] Keep analog points on the step grid when a step ends within rounding of a tick ([issue #1](https://github.com/kurochan001/kirimasim-ams/issues/1), 2026-12-05, [review](review-2026-12-05.md))

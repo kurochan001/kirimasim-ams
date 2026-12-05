@@ -40,12 +40,12 @@ plusarg は `vpi_get_vlog_info` で読みます。macOS では、`vvp` がプラ
 | `+ams_netlist=<パス>` | 必須 | kirimaspice のネットリストのファイル。`.include` はネットリストの場所から解決する | 最後の指定を使う |
 | `+ams_scope=<階層名>` | 必須 | つなぐ信号をすべて含むモジュールのインスタンス。`top`、`top.io` | 最後の指定を使う |
 | `+ams_probe=<節点>:<変数>` | 任意 | 節点の電圧を `real` 変数に書く | 指定ごとに 1 本のプローブ。同じ変数への 2 本目と、`+ams_drive` の変数へのプローブはエラー |
-| `+ams_delta=<電圧>` | 任意 | プローブの書き直しの幅（V）。0 以上の有限の数 | 最後の指定を使う |
+| `+ams_delta=<電圧>` | 任意 | プローブの書き直しの幅（V）。0 以上の有限の数で、`250m` のような倍率を付けてもよい | 最後の指定を使う |
 | `+ams_drive=<電圧源>:<変数>` | 任意 | `real` 変数の値で独立 DC 電圧源を駆動する | 指定ごとに 1 つの電圧源。同じ電圧源への 2 つ目はエラー |
 | `+ams_stats` | 任意 | なし。終了時に統計を出す | — |
 
 - `+ams_probe` と `+ams_drive` は、値を最後の `:` で区切ります。左は大文字小文字を区別しない名前として扱います。
-- `+ams_delta` の値は C++ の `std::stod` で読み、全体が数でなければエラーです。SPICE の倍率の接尾辞（`250m` など）は使えません。`0.25` や `2.5e-1` と書きます。
+- `+ams_delta` の値は、kirimaspice の[倍率の決まり](https://github.com/kurochan001/kirimaspice/blob/main/docs/spec/NETLIST_CONVENTIONS.ja.md#1-倍率の接尾辞)で読みます。数のあとには英字だけを書けます。英字の先頭の倍率（`T`、`G`、`MEG`、`K`、`MIL`、`M`、`U`、`N`、`P`、`F`、`A`。大文字と小文字は区別しない）を数に掛け、残りの英字は単位として無視します。`M` はミリ、`MEG` はメガなので、`250m`、`250mV`、`0.25` は同じ値です。数は C++ の `std::from_chars` で読み、ロケールに左右されません。数で始まらない値、数のあとに英字以外がある値はエラーです。16 進の数、`inf`、`nan` もエラーです。
 - `+ams_` で始まっていても、上の 6 つ以外は読みません。打ち間違いはエラーにならず、無視されます。
 - `+ams_stats` は、ちょうどこの文字列のときだけ効きます。
 
@@ -225,7 +225,7 @@ ams_stats syncs=<数> retakes=<数> late=<数> op=<数> callback_us=<µs>
 | `supply +ams_probe=<analog-node>:<real-variable>` | `:` がない、または左右のどちらかが空 |
 | `supply +ams_drive=<voltage-source>:<real-variable>` | 同上 |
 | `multiple real drives for <電圧源>` | 同じ電圧源に 2 つの `+ams_drive` がある（大文字小文字を区別しない） |
-| `+ams_delta requires a finite nonnegative voltage` | 数でない、負、無限大、数の後に文字がある |
+| `+ams_delta requires a finite nonnegative voltage` | 数で始まらない、数の後に英字以外がある、負、有限でない |
 
 ### HDL
 

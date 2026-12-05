@@ -70,7 +70,7 @@ The bridge writes it to the HDL at the crossing time plus the propagation delay,
 
 ### Why does a probe look like a staircase?
 
-Probes are written only when an analog point is committed, so they hold their values between points. `+ams_delta` reduces the writes further. For a smoother trace, use a smaller `.tran` step.
+Probes are written only when an analog point is committed, so they hold their values between points. `+ams_delta` reduces the writes further; it takes a voltage such as `0.01` or, with a scale factor as in a netlist, `10m`. For a smoother trace, use a smaller `.tran` step.
 
 ### Why does the HDL end at the analog stop time?
 

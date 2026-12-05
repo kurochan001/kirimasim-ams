@@ -4,6 +4,7 @@
 #include "vpi_user.h"
 
 #include <algorithm>
+#include <charconv>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -14,6 +15,8 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <string_view>
+#include <system_error>
 #include <utility>
 #include <vector>
 #ifdef __APPLE__
@@ -66,6 +69,49 @@ double read_volts(vpiHandle object) {
     vpi_get_value(object, &value);
     if (!std::isfinite(value.value.real)) throw std::runtime_error("HDL source voltage must be finite");
     return value.value.real;
+}
+
+bool ascii_letter(char c) {
+    return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
+}
+
+// A number read by kirimaspice's scale factor rule (NETLIST_CONVENTIONS,
+// rule 1): letters only may follow it, and a leading scale factor among them,
+// in any case, multiplies it. M is milli, MEG mega. Other letters, and letters
+// after a scale factor, are a unit and ignored: 250mV is 0.25. std::from_chars
+// does not depend on the locale and reads no hexadecimal, infinity or NaN.
+std::optional<double> scaled_number(std::string_view text) {
+    if (text.starts_with('+')) text.remove_prefix(1); // from_chars takes '-' only
+    const auto digits = text.starts_with('-') ? text.substr(1) : text;
+    if (digits.empty() || !((digits[0] >= '0' && digits[0] <= '9') || digits[0] == '.')) return std::nullopt;
+    double value = 0;
+    const auto [end, failure] = std::from_chars(text.data(), text.data() + text.size(), value);
+    if (failure != std::errc{}) return std::nullopt;
+    std::string suffix(end, text.data() + text.size());
+    if (!std::all_of(suffix.begin(), suffix.end(), ascii_letter)) return std::nullopt;
+    for (char& c : suffix) {
+        if (c >= 'a' && c <= 'z') c -= 'a' - 'A';
+    }
+    double scale = 1;
+    if (suffix.starts_with("MEG")) {
+        scale = 1e6;
+    } else if (suffix.starts_with("MIL")) {
+        scale = 25.4e-6;
+    } else if (!suffix.empty()) {
+        switch (suffix.front()) {
+        case 'T': scale = 1e12; break;
+        case 'G': scale = 1e9; break;
+        case 'K': scale = 1e3; break;
+        case 'M': scale = 1e-3; break;
+        case 'U': scale = 1e-6; break;
+        case 'N': scale = 1e-9; break;
+        case 'P': scale = 1e-12; break;
+        case 'F': scale = 1e-15; break;
+        case 'A': scale = 1e-18; break;
+        default: break; // a unit, not a scale factor
+        }
+    }
+    return value * scale;
 }
 
 std::pair<std::string, std::string> mapping(const std::string& text, const char* syntax) {
@@ -259,14 +305,8 @@ class Bridge {
                 voltage_inputs.push_back({names.first, names.second});
             }
             if (arg.rfind("+ams_delta=", 0) == 0) {
-                const auto number = arg.substr(11);
-                std::size_t used = 0;
-                try {
-                    delta = std::stod(number, &used);
-                } catch (const std::exception&) {
-                    throw std::runtime_error("+ams_delta requires a finite nonnegative voltage");
-                }
-                if (used != number.size() || !std::isfinite(*delta) || *delta < 0)
+                delta = scaled_number(std::string_view(arg).substr(11));
+                if (!delta || !std::isfinite(*delta) || *delta < 0)
                     throw std::runtime_error("+ams_delta requires a finite nonnegative voltage");
             }
             if (arg == "+ams_stats") stats = true;
