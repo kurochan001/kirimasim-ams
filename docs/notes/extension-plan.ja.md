@@ -580,7 +580,8 @@ CI は今の 2 環境（Ubuntu 24.04 x86-64 と macOS 26 arm64）を保ち、FMU
 - [ ] [2026-12-05 のレビュー](review-2026-12-05.ja.md#提案)の提案を M6 で取り上げる
 - [ ] kirimaspice と ngspice がノード名に使える文字を確かめる（E9、M7 の準備）
 - [ ] kirimaspice に、M10 の API 4 件とセッションの可変刻み対応の Issue を立てる
-- [ ] kirimaspice に、ステップが失敗した理由（ITL5 など）がわかるステータスかメッセージ（[issue #2](https://github.com/kurochan001/kirimasim-ams/issues/2)）と、D/A のランプの終わりが現在時刻から丸めの範囲にあるときに到達済みとして扱うこと（[レビュー](review-2026-12-05.ja.md#提案)）を依頼する
+- [x] kirimaspice に、ステップが失敗した理由（ITL5 など）がわかるステータスかメッセージ（[kirimaspice#1](https://github.com/kurochan001/kirimaspice/issues/1)）と、D/A のランプの終わりが現在時刻から丸めの範囲にあるときに到達済みとして扱うこと（[kirimaspice#2](https://github.com/kurochan001/kirimaspice/issues/2)）を依頼する（2026-12-05）
+- [ ] kirimaspice#1 で理由がわかるようになったら、ブリッジのエラーの行にステップが失敗した理由（ITL5 など）を出す（[issue #2](https://github.com/kurochan001/kirimasim-ams/issues/2)）
 - [ ] `+ams_stats` に内訳を足し、今の 3 回路で測る（M11 の準備）
 - [ ] Reference FMUs を、両方の CI のプラットフォームで FMPy と fmusim で動かす（M14 の準備）
 - [ ] Reference FMUs を、版を固定した Linux 用のアーカイブの OMSimulator で動かし、FMI 3 の Co-Simulation で早期リターンとイベントモードを使うかを確かめる（M14 の準備）

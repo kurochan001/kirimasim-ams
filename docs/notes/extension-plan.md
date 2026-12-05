@@ -580,7 +580,8 @@ The first checkpoint is M6 done and v0.1.0 tagged. In parallel, finish the probe
 - [ ] Take up the proposals of the [review of 2026-12-05](review-2026-12-05.md#proposals) in M6
 - [ ] Check which characters kirimaspice and ngspice accept in node names (E9, preparing M7)
 - [ ] Open kirimaspice issues for M10's four APIs and for variable steps in sessions
-- [ ] Ask kirimaspice for a status or message that names why a step failed, such as ITL5 ([issue #2](https://github.com/kurochan001/kirimasim-ams/issues/2)), and to count the end of a D/A ramp within rounding of the current time as reached ([review](review-2026-12-05.md#proposals))
+- [x] Ask kirimaspice for a status or message that names why a step failed, such as ITL5 ([kirimaspice#1](https://github.com/kurochan001/kirimaspice/issues/1)), and to count the end of a D/A ramp within rounding of the current time as reached ([kirimaspice#2](https://github.com/kurochan001/kirimaspice/issues/2)) (2026-12-05)
+- [ ] Name the cause of a failed step, such as ITL5, in the bridge's error line once kirimaspice#1 gives it ([issue #2](https://github.com/kurochan001/kirimasim-ams/issues/2))
 - [ ] Break down `+ams_stats` and measure the current three circuits (preparing M11)
 - [ ] Run the Reference FMUs in FMPy and fmusim on both CI platforms (preparing M14)
 - [ ] Run the Reference FMUs in OMSimulator from its pinned Linux archive, and check whether it uses early return and Event Mode in FMI 3 Co-Simulation (preparing M14)
