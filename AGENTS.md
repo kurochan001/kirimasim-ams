@@ -1,0 +1,24 @@
+# AGENTS.md: rules for coding agents working on kirimasim-ams
+
+[日本語](AGENTS.ja.md) · This English text is the main version; the Japanese version follows it, and where they differ, this text holds.
+
+This file only points to the rules and says how they apply to a tool other than Claude Code. It does not restate them, so that it cannot drift away from them.
+
+## Where the rules are
+
+Read [CLAUDE.md](CLAUDE.md) before changing anything. Its title names Claude Code, but its rules bind every coding agent: build and test commands, tests and expected values, documents, commits, and what must not go in the public repository. It is the source of truth: where this file differs from it, it holds.
+
+For the present state of the project, read [README.md](README.md) and the [extension plan](docs/notes/extension-plan.md), not a dated note.
+
+## Marking commits
+
+- Add the trailer `Assisted-by: <tool>:<model and version>`, with the name of the tool that did the work: for example `Assisted-by: Codex:GPT-6`.
+- Do not add `Signed-off-by`.
+
+## What to ask a person first
+
+Show the proposal and its diff, and wait, before changing an existing expected value, published text, CI policy, dependencies, or the tools to install.
+
+Push only when a person says so, after both CTest suites and `python3 tools/check_docs.py` pass, and report their results.
+
+Do not post to another project's issues or pull requests without a person's go.

@@ -232,6 +232,8 @@ macOS 27.2.1 arm64 と Ubuntu 24.04.5 aarch64 で、両方の CTest スイート
 - [拡張計画](docs/notes/extension-plan.ja.md)：M6〜M16 のマイルストーンと完了の条件
 - [2026-12-05 のレビュー](docs/notes/review-2026-12-05.ja.md)：指摘、修正したことと確かめ方、提案
 - [セキュリティポリシー](SECURITY.ja.md)：脆弱性の報告
+- [貢献の手引き](CONTRIBUTING.ja.md)：受け付けるもの、テストと文書、コミット
+- [行動規範](CODE_OF_CONDUCT.ja.md)：Contributor Covenant 2.1
 
 ## ライセンス
 

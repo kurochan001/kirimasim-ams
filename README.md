@@ -232,6 +232,8 @@ The [documentation guide](docs/README.md) helps you choose a document by what yo
 - [Extension plan](docs/notes/extension-plan.md): milestones M6–M16 and their completion criteria
 - [Review of 2026-12-05](docs/notes/review-2026-12-05.md): findings, what was fixed and how it was checked, and proposals
 - [Security policy](SECURITY.md): reporting a vulnerability
+- [Contributing](CONTRIBUTING.md): what the project accepts, tests and documents, commits
+- [Code of conduct](CODE_OF_CONDUCT.md): the Contributor Covenant 2.1
 
 ## License
 

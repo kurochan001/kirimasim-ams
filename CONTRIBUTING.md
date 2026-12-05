@@ -1,0 +1,59 @@
+# Contributing to kirimasim-ams
+
+[日本語](CONTRIBUTING.ja.md) · This English text is the main version; the Japanese version follows it, and where they differ, this text holds.
+
+Thank you for your interest. kirimasim-ams is a VPI bridge between SystemVerilog simulators and kirimaspice's transient sessions, in early development. The [README](README.md) gives the status, and the [extension plan](docs/notes/extension-plan.md) what comes next.
+
+## What we accept for now
+
+For now, kirimasim-ams accepts **issues only**, through its four forms. Pull requests are not accepted; collaborators push to `main`. When the project starts accepting more, this file and the README will say so.
+
+- **Bug reports**: the netlist and the SystemVerilog source, as small as you can make them, the command line, the commits of kirimasim-ams, kirimasim and kirimaspice, the host and its version, what you expected and why, and the log of a run with `+ams_stats`.
+- **Reports of wrong expected values** in the tests, with the grounds: an analytic solution, an independent run, or kirimaspice's documents.
+- **Feature requests**: a plusarg, a boundary element, a host or a diagnostic to support.
+- **Plan proposals**: changes to a milestone or a decision of the [extension plan](docs/notes/extension-plan.md).
+
+Report a vulnerability as the [security policy](SECURITY.md) says, not in an issue. A problem of kirimasim or kirimaspice alone goes to their own repositories.
+
+Do not include the output, logs, waveforms or diagnostics of commercial simulators, including anonymized excerpts or summaries ([FAQ](docs/FAQ.md#may-i-include-commercial-simulator-output-in-an-issue)). Do not paste text or figures from standards, papers, manuals or code written by others, or confidential information from your employer. Cite section numbers, describe things in your own words, and write your own small circuits.
+
+## Use of AI tools
+
+AI tools are welcome. A commit that an AI tool helped with says so in a trailer that names the tool and the model: commits made with Claude Code carry `Co-Authored-By: Claude <model> <noreply@anthropic.com>`, and those made with other tools `Assisted-by: <tool>:<model and version>`. You remain responsible for every line you submit: review it, test it, and be ready to explain it.
+
+## Building and testing
+
+Build as the [user manual](docs/USER_MANUAL.md#build) says, with the test options of [Run the tests](docs/USER_MANUAL.md#run-the-tests). Before you report a change, run both CTest suites and the document check, and give their results:
+
+```sh
+ctest --test-dir build --no-tests=error --output-on-failure
+python3 tools/check_docs.py
+```
+
+## Tests and expected values
+
+- Each case gives the same observations in kirimasim and in Icarus Verilog 13.0, is checked against an analytic solution or an independent run, and states the reason for its tolerance.
+- Each new case fails when the code it targets is removed. Say in the commit how you checked that.
+- Existing transition times and double values do not change. If one must, its own commit gives the reason, separate from changes to `src/`.
+- Do not rewrite expected values or tests to make tests pass. When the bridge and an expected value disagree, first show which of them follows the analytic solution.
+- A new case adds a row to the README's case table and updates the case counts of the README, the progress figures and the extension plan.
+
+## Code
+
+- Each file of the project's own code starts with the copyright line and the SPDX line `Apache-2.0 WITH LLVM-exception`.
+- Format the lines you change with the repository's `.clang-format` (`git clang-format`); the existing sources are not all formatted with it yet. `.editorconfig` gives the indentation and line endings.
+- The build warns with `-Wall -Wextra -Wpedantic`, and CI makes the warnings errors (`-DKIRIMASIM_AMS_WERROR=ON`).
+- No code under the GPL or LGPL is taken in. Icarus Verilog is built and run only as a host.
+- Follow [CLAUDE.md](CLAUDE.md), which binds people as well as agents.
+
+## Documents
+
+- The English documents are canonical. Each has a Japanese translation, `<name>.ja.md`, with the same structure and the same number of lines.
+- `python3 tools/check_docs.py` checks the line counts, the links and the anchors, and CI runs it.
+- Measurements state the environment and the versions, and say what was not run.
+
+## Commits
+
+- One commit per purpose, in English, with an imperative first line of at most 72 characters and the reason in the body.
+- The author email is your GitHub noreply address.
+- Do not add `Signed-off-by`: the project does not use the DCO.
