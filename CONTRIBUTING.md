@@ -19,7 +19,7 @@ Do not include the output, logs, waveforms or diagnostics of commercial simulato
 
 ## Use of AI tools
 
-AI tools are welcome. A commit that an AI tool helped with says so in a trailer that names the tool and the model: commits made with Claude Code carry `Co-Authored-By: Claude <model> <noreply@anthropic.com>`, and those made with other tools `Assisted-by: <tool>:<model and version>`. You remain responsible for every line you submit: review it, test it, and be ready to explain it.
+AI tools are welcome. A commit that an AI tool helped with says so in an `Assisted-by: <tool>:<model and version>` trailer, as in kirimasim: for example `Assisted-by: Claude Code:Claude Opus 5.5`. Do not use `Co-Authored-By` for AI tools. You remain responsible for every line you submit: review it, test it, and be ready to explain it.
 
 ## Building and testing
 

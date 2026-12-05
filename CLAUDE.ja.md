@@ -45,7 +45,7 @@ python3 tools/check_docs.py
 ## コミットの書き方
 
 - 項目ごとに 1 コミットにし、英語で、1 行目は命令形で 72 文字以内、本文に理由を書きます。
-- Claude Code が手伝ったときは、トレーラー `Co-Authored-By: Claude <model> <noreply@anthropic.com>` を付けます。ほかのツールは `Assisted-by: <tool>:<model and version>` を付けます。
+- Claude Code が手伝ったときは、kirimasim と同じく、トレーラー `Assisted-by: Claude Code:<model name and version>` を付けます。ほかのツールは `Assisted-by: <tool>:<model and version>` を付けます。`Co-Authored-By` は付けません。
 - `Signed-off-by` は付けません。このプロジェクトは DCO を使いません。
 - コミットの作者のメールアドレスは GitHub の noreply アドレスです。
 - 変更は `main` に直接入れ、人が言ったときにだけプッシュします。プッシュしたら CI が Ubuntu と macOS の両方で通る必要があり、報告にその結果を書きます。

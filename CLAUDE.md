@@ -45,7 +45,7 @@ python3 tools/check_docs.py
 ## How to write commits
 
 - One commit per item, in English, with an imperative first line of at most 72 characters and the reason in the body.
-- When Claude Code helped, add the trailer `Co-Authored-By: Claude <model> <noreply@anthropic.com>`; other tools add `Assisted-by: <tool>:<model and version>`.
+- When Claude Code helped, add the trailer `Assisted-by: Claude Code:<model name and version>`, as kirimasim does; other tools add `Assisted-by: <tool>:<model and version>`. Do not add `Co-Authored-By`.
 - Do not add `Signed-off-by`: the project does not use the DCO.
 - The author email of commits is the GitHub noreply address.
 - Changes go directly to `main`, pushed only when a person says so. After a push, CI must pass on both Ubuntu and macOS, and the report gives its result.

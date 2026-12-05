@@ -12,8 +12,8 @@ For the present state of the project, read [README.md](README.md) and the [exten
 
 ## Marking commits
 
-- Add the trailer `Assisted-by: <tool>:<model and version>`, with the name of the tool that did the work: for example `Assisted-by: Codex:GPT-6`.
-- Do not add `Signed-off-by`.
+- Add the trailer `Assisted-by: <tool>:<model and version>`, with the name of the tool that did the work: for example `Assisted-by: Codex:GPT-6`. Where CLAUDE.md writes `Claude Code` in this trailer, write your own tool's name.
+- Do not add `Co-Authored-By` or `Signed-off-by`.
 
 ## What to ask a person first
 

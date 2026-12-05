@@ -12,8 +12,8 @@
 
 ## コミットの印
 
-- トレーラー `Assisted-by: <tool>:<model and version>` を、作業したツールの名前で付けます。例：`Assisted-by: Codex:GPT-6`。
-- `Signed-off-by` は付けません。
+- トレーラー `Assisted-by: <tool>:<model and version>` を、作業したツールの名前で付けます。例：`Assisted-by: Codex:GPT-6`。CLAUDE.md がこのトレーラーに `Claude Code` と書くところは、自分のツールの名前にします。
+- `Co-Authored-By` と `Signed-off-by` は付けません。
 
 ## 先に人に聞くこと
 

@@ -19,7 +19,7 @@
 
 ## AI ツールの利用
 
-AI ツールの利用は歓迎します。AI ツールが手伝ったコミットは、ツールとモデルを書いたトレーラーでそう示します。Claude Code で作ったコミットは `Co-Authored-By: Claude <model> <noreply@anthropic.com>` を、ほかのツールで作ったコミットは `Assisted-by: <tool>:<model and version>` を付けます。送ったコードの責任は、一行残らずあなたにあります。読み、テストし、説明できるようにしてください。
+AI ツールの利用は歓迎します。AI ツールが手伝ったコミットは、kirimasim と同じく、トレーラー `Assisted-by: <tool>:<model and version>` でそう示します。例：`Assisted-by: Claude Code:Claude Opus 5.5`。AI ツールに `Co-Authored-By` は使いません。送ったコードの責任は、一行残らずあなたにあります。読み、テストし、説明できるようにしてください。
 
 ## ビルドとテスト
 
