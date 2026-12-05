@@ -24,6 +24,7 @@
 [notes/](notes/) の文書は計画と提案です。
 
 - [拡張計画](notes/extension-plan.ja.md)：M6〜M13 のマイルストーン、完了の条件、リスクと決めること。
+- [M7 の準備：殻の目印と real ポートの確認](notes/m7-shell-probe.ja.md)：2026-12-05 に両ホストで確かめた結果と、再現の手順。
 - kirimaspice の[混在シミュレーションの開発計画](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.ja.md)：M1〜M5 の設計案と完了条件。このリポジトリは M3〜M5 を実装したものです。
 
 ## 関係するプロジェクト

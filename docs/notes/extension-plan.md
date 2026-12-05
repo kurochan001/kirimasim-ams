@@ -185,7 +185,7 @@ Work:
 
 1. Add a TOML configuration file and `+ams_config=<file>` (E2). It holds only global settings: how to read the original module, which modules to replace, the netlist and subcircuit, supplies, boundary element rules, quantities to record, and behavior at the stop time. Keep the existing plusargs and the manual connection with `A` elements written in the netlist (E11), and make it an error to give the same item both ways.
 2. Add a generator (`tools/kirimasim-ams-gen`). It reads the TOML, the original SystemVerilog module and the subcircuit, and writes a shell SystemVerilog module and a wrapper netlist. It reads the original module's ports with pyslang (E8).
-3. Generate the shell. The shell has the original module's name, parameters and ports, and only its body is generated: a `wire` per input port bit (D/A inputs), a `reg` and a continuous assignment per output port bit (A/D outputs), `real` variables for recording, and a marker variable for finding the instance. Generated names carry a reserved prefix.
+3. Generate the shell. The shell has the original module's name, parameters and ports, and only its body is generated: a `wire` per input port bit (D/A inputs), a `reg` and a continuous assignment per output port bit (A/D outputs), `real` variables for recording, and a marker variable for finding the instance. Generated names carry a reserved prefix. Every variable in the shell (the marker and recorded `real`s) gets an initializer, and real input ports are declared `input var real`, because Icarus Verilog removes variables with neither an initializer nor a reference, and cannot pass an `input real` without `var` on to a lower module ([probe record](m7-shell-probe.md)).
 4. Generate the wrapper netlist. It `.include`s the user's netlist, places the subcircuit, and adds an `A` element and `.model` per port, voltage sources for supplies, and voltage sources for `real` ports. The user's subcircuit has no `A` elements. To change the boundary element rules for particular ports, write overrides under `[connect.ports.<port>]` (optional).
 5. Match ports to pins by name, ignoring case, expanding vectors by the per-bit pin naming rule (E9). The port direction chooses the boundary element:
     - `input` → D/A
@@ -242,7 +242,7 @@ module sar_adc(input wire [2:0] trial, output wire above);
   wire ams__trial_0 = trial[0];
   reg  ams__above;                   // A/D output
   assign above = ams__above;
-  real ams__v_vin;                   // recorded for [record]
+  real ams__v_vin = 0.0;             // recorded for [record] (needs an initializer)
 endmodule
 ```
 
@@ -284,7 +284,7 @@ Work:
 1. Allow several `[analog.<module>]` sections in the TOML.
 2. Run several instances of one module, such as the eight channels of an ADC. Each instance has its own session, pacing callback and statistics (E10).
 3. Iterate at time zero over all instances together, since one instance's A/D can change another's D/A. The limit of 64 counts across all instances.
-4. Fix the order in which instances committing at the same time are processed to the order of their hierarchical names, and document it.
+4. Fix the order in which instances committing at the same time are processed to the order of their hierarchical names, and document it. The order of module iteration differs between hosts ([probe record](m7-shell-probe.md)).
 5. Add instance hierarchical names to `+ams_stats` and to diagnostics.
 
 Done when:
@@ -380,8 +380,8 @@ The largest risk is that M10 and later stall while waiting for other repositorie
 
 | Risk | Effect | Response |
 | --- | --- | --- |
-| A host optimizes the marker variable away | The bridge cannot find the replaced instance | Reference the marker inside the shell; check both hosts with a VPI probe before M7 |
-| Hosts treat `real` ports differently | `input real` or `output real` ports fail on one host | Check both hosts with a VPI probe before M7; open kirimasim issues for differences |
+| A host optimizes the marker variable away | The bridge cannot find the replaced instance | Checked on both hosts on 2026-12-05 (Linux): an initialized marker is found even without a reference. Icarus Verilog removes a `real` with neither an initializer nor a reference, so every variable in the shell gets an initializer ([record](m7-shell-probe.md)) |
+| Hosts treat `real` ports differently | `input real` or `output real` ports fail on one host | Checked on both hosts on 2026-12-05 (Linux): reads, writes and change notification work for `input var real` and `output real`. Icarus Verilog rejects passing an `input real` without `var` on to a lower module, so shells declare `input var real` and the restriction is documented ([record](m7-shell-probe.md)) |
 | Shells and wrapper netlists disagree with the TOML or the original module | A stale generation runs with unintended connections | Embed a hash of the sources and check it at run time, stopping with an error |
 | pyslang cannot read the original module (port declarations that depend on macros or includes) | No shell can be generated | Allow include paths and macro definitions under `[sv]` |
 | kirimaspice API additions are late | M10 and M11's variable steps stall | Do M6–M9 and M12 first; open the issues during M6 |
@@ -417,7 +417,7 @@ The first checkpoint is M6 done and v0.1.0 tagged. In parallel, finish the probe
 - [ ] Split `src/bridge.cpp` and add unit tests with a fake VPI (M6)
 - [ ] Catch unknown `+ams_` plusargs, accept scale factors in `+ams_delta`, and investigate the exit status after errors on both hosts (M6)
 - [ ] Add `install()`, a version and a CHANGELOG, and tag v0.1.0 (M6)
-- [ ] Check, with a VPI probe on both hosts, finding an instance by a marker variable and `real` ports (preparing M7)
+- [x] Check, with a VPI probe on both hosts, finding an instance by a marker variable and `real` ports (preparing M7; checked on Linux on 2026-12-05, [record](m7-shell-probe.md))
 - [ ] Check which characters kirimaspice and ngspice accept in node names (E9, preparing M7)
 - [ ] Open kirimaspice issues for M10's four APIs and for variable steps in sessions
 - [ ] Break down `+ams_stats` and measure the current three circuits (preparing M11)
