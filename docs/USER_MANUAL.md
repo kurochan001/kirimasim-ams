@@ -39,7 +39,7 @@ The host writes the waveform files. Analog voltages written into `real` variable
 
 ## Requirements
 
-- A C++23 compiler and CMake 3.25 or later, as kirimaspice needs. CI uses GCC on Ubuntu 24.04 and Apple clang on macOS 26.
+- A C++23 compiler and CMake 3.25 or later, as kirimaspice needs. Building kirimasim 0.5.0 for the tests needs CMake 3.28 and Ninja. CI uses GCC on Ubuntu 24.04 and Apple clang on macOS 26.
 - kirimaspice's C API (the `transient-api` component). The bridge uses the voltage source API, so kirimaspice commit `4160b11` or later is needed. kirimaspice uses SuiteSparse, which the loader must find at run time.
 - The VPI header `vpi_user.h`, from kirimasim's `src/kernel/include`.
 - kirimasim or Icarus Verilog 13.0 as the host. Ubuntu 24.04 packages Icarus Verilog 12.0 and Homebrew's formula moves to new releases, so CI builds the commit of tag `v13_0` on both runners, with the later upstream include that the macOS 27 SDK needs ([CI definition](../.github/workflows/build-test.yml)).
@@ -282,7 +282,7 @@ With `+ams_stats`, the number of synchronizations and the callback time are prin
 - Where accuracy allows, a larger `.tran` step means fewer synchronizations. A/D crossings are located by `cross_tol`, independently of the step.
 - A signal that changes every clock, connected to a D/A, causes a re-solve at each change. Do not connect signals the analog side does not need.
 - `+ams_delta` reduces writes, not synchronizations.
-- kirimaspice stops a transient after ITL5 analog steps, 100,000 by default. A run with more points than that needs `.options itl5=<n>` in the netlist, with `n` at least the `.tran` stop time divided by the step, plus the points that D/A changes and A/D crossings add. Reaching the limit ends the run with `transient step failed; rollback before retry` ([troubleshooting](#troubleshooting)).
+- kirimaspice stops a transient after ITL5 analog steps, 100,000 by default. A run with more points than that needs `.options itl5=<n>` in the netlist, with `n` above the number of analog steps: the `.tran` stop time divided by the step, plus a step for each D/A change, end of a D/A ramp, A/D crossing and source breakpoint, and one more short step per point if the step is not a whole number of ticks. The `grid` case allows 540 for 530 points. Reaching the limit ends the run with `transient step failed; rollback before retry` ([troubleshooting](#troubleshooting)).
 - On kirimasim, a probe write takes longer the longer the run has gone on ([kirimasim#198](https://github.com/kurochan001/kirimasim/issues/198)), so a long run with probes is much slower than on Icarus Verilog, as the table below shows. Until that issue is fixed, use `+ams_delta` or fewer probes for long runs on kirimasim.
 
 Wall time of one run of 80,000 synchronizations, an RC behind a D/A that toggles every 10 ns, on Ubuntu 24.04.5 x86-64, with kirimasim 0.5.0 on `main` (`0b725ee0`): the median of three runs ([measurement](notes/review-2026-12-05.md#long-runs-on-kirimasim)).

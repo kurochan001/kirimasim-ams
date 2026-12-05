@@ -55,7 +55,7 @@ kirimaspice reads the netlist and opens it as a transient session.
 
 - One fixed-step `.tran` is required. A missing `.tran`, a `.STEP` sweep or several temperatures end the run with `a session requires one .TRAN without a sweep`.
 - A setting that makes the step variable ends the run with `a session requires fixed-step integration`.
-- The analog step is the `.tran` step. Shorter steps can occur at D/A changes, A/D crossings, source breakpoints and to land on the host's ticks.
+- The analog step is the `.tran` step. Shorter steps can occur at D/A changes, the ends of D/A ramps, A/D crossings, source breakpoints and to land on the host's ticks.
 - kirimaspice allows ITL5 analog steps in one run, 100,000 by default, and `.options itl5=<n>` changes that. Every step counts, the shorter ones above included. A step that is rolled back does not. A run that reaches the limit ends with `transient step failed; rollback before retry`.
 - `uic` can be used (`tests/oscillator.cir`). No test uses a `.tran` with a start time.
 - Running a netlist with `A` elements in `kirimaspice` alone gives the input error `<element> requires a mixed-signal session`.
@@ -153,7 +153,7 @@ module kirimasim_ams_gpio(inout wire pad, input wire output_enable);
 The bridge's unit of time, the tick, is the finest of `vpi_get(vpiTimePrecision, NULL)` and every module's time precision. An analog time is a tick count times that precision. The precision is taken as the decimal literal of its power of ten, from `1e-15` (1 fs) to `1e2` (100 s), not computed.
 
 - Every committed analog point lies on a tick, to within rounding, or at the analog stop time.
-- An analog time within 4 ulps of a tick, and less than half a tick from it, counts as that tick. A step that ends there is solved again to end at the tick itself. An A/D event there is due at that tick, and a stop time there ends the run at that tick. With a `.tran` step of a whole number of ticks, the points therefore stay on the step grid.
+- An analog time within 4 machine epsilons of a tick, relative to the time (4 to 8 ulps), and less than half a tick from it, counts as that tick. A step that ends there is solved again to end at the tick itself. An A/D event there is due at that tick, and a stop time there ends the run at that tick. With a `.tran` step of a whole number of ticks, the points therefore stay on the step grid.
 - When several analog steps make one tick, their sum can fall short of it by more than that: 80 steps of 2.5 ps ended 10 ulps before 2 × 10<sup>−10</sup> s. A point short of the tick by at most 10<sup>−9</sup> of the step that reached it is taken as the tick. No step of that length is added, because it would lose the derivatives of capacitors and inductors.
 - The analog stop time must be below 2<sup>52</sup> ticks, about 4,503 seconds at 1 ps precision. Beyond that, the run ends with `time exceeds the range of distinguishable analog ticks`.
 
@@ -215,7 +215,7 @@ ams_stats syncs=<n> retakes=<n> late=<n> op=<n> callback_us=<µs>
 | Field | Meaning |
 | --- | --- |
 | `syncs` | Number of committed analog points |
-| `retakes` | Number of rollbacks and re-solves, including early input changes and an HDL that ends mid-interval |
+| `retakes` | Number of [re-solves](GLOSSARY.md#retake) after a rollback: an input that changes before the next analog point, or an HDL that ends mid-interval. The rollback that solves a step again to end exactly on a tick is not counted |
 | `late` | Number of A/D events whose tick had already passed at commit |
 | `op` | Number of operating point solves at time zero |
 | `callback_us` | Total wall time inside the bridge's callbacks, in µs. Includes the analog solve, scheduling and initialization, not the host's execution between callbacks |

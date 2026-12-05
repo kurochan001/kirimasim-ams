@@ -141,7 +141,7 @@ MATLAB と Simulink は The MathWorks, Inc. の登録商標です。
 
 ### 長い実行が `transient step failed; rollback before retry` で止まるのはなぜですか？
 
-kirimaspice は、過渡解析のアナログのステップが ITL5 回（既定は 100,000 回）に達すると止まり、ブリッジのエラーの直前に `Transient analysis exceeded ITL5 limit` を出します。ネットリストに `.options itl5=<n>` を書いてください。`n` は、アナログの点の数より大きくします。点の数は、`.tran` の終了時刻を刻みで割った数に、D/A の変化と A/D の交差で加わる点を足した数です（[ユーザーマニュアル](USER_MANUAL.ja.md#速さを見る)）。
+kirimaspice は、過渡解析のアナログのステップが ITL5 回（既定は 100,000 回）に達すると止まり、ブリッジのエラーの直前に `Transient analysis exceeded ITL5 limit` を出します。ネットリストに `.options itl5=<n>` を書いてください。`n` は、アナログのステップの数より大きくします。ステップの数は、`.tran` の終了時刻を刻みで割った数に、D/A の変化、D/A のランプの終わり、A/D の交差、電源のブレークポイントごとに 1 つ足した数です（[ユーザーマニュアル](USER_MANUAL.ja.md#速さを見る)）。
 
 ## 速さ
 

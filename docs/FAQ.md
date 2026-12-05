@@ -141,7 +141,7 @@ On an error the bridge asks the host to end through VPI, but the host may still 
 
 ### Why does a long run stop with `transient step failed; rollback before retry`?
 
-kirimaspice stops a transient after ITL5 analog steps, 100,000 by default, and prints `Transient analysis exceeded ITL5 limit` just before the bridge's error. Add `.options itl5=<n>` to the netlist, with `n` above the number of analog points: the `.tran` stop time divided by the step, plus the points that D/A changes and A/D crossings add ([user manual](USER_MANUAL.md#look-at-speed)).
+kirimaspice stops a transient after ITL5 analog steps, 100,000 by default, and prints `Transient analysis exceeded ITL5 limit` just before the bridge's error. Add `.options itl5=<n>` to the netlist, with `n` above the number of analog steps: the `.tran` stop time divided by the step, plus a step for each D/A change, end of a D/A ramp, A/D crossing and source breakpoint ([user manual](USER_MANUAL.md#look-at-speed)).
 
 ## Speed
 

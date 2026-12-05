@@ -39,7 +39,7 @@ kirimasim-ams は、HDL シミュレータに読み込む VPI プラグイン `k
 
 ## 必要なもの
 
-- C++23 のコンパイラと、kirimaspice と同じ CMake 3.25 以上。CI は Ubuntu 24.04 の GCC と macOS 26 の Apple clang を使っています。
+- C++23 のコンパイラと、kirimaspice と同じ CMake 3.25 以上。テストのために kirimasim 0.5.0 をビルドするには、CMake 3.28 と Ninja が要ります。CI は Ubuntu 24.04 の GCC と macOS 26 の Apple clang を使っています。
 - kirimaspice の C API（`transient-api` コンポーネント）。電圧源の API を使うので、kirimaspice のコミット `4160b11` 以降が必要です。kirimaspice は SuiteSparse を使うので、実行時にローダーがそれを見つけられる必要があります。
 - VPI のヘッダー `vpi_user.h`。kirimasim の `src/kernel/include` にあるものを使います。
 - ホストとして kirimasim か Icarus Verilog 13.0。Ubuntu 24.04 のパッケージは Icarus Verilog 12.0 で、Homebrew の formula は新しいリリースに移るので、CI はどちらのランナーでもタグ `v13_0` のコミットから、macOS 27 の SDK が必要とする上流のあとの include を加えてビルドしています（[CI の定義](../.github/workflows/build-test.yml)）。
@@ -282,7 +282,7 @@ kirimasim --top=top --vpi=./build/kirimasim_ams.vpi \
 - 精度が許すなら `.tran` の刻みを大きくすると、同期が減ります。A/D の交差の位置は刻みとは別に `cross_tol` で求めます。
 - クロックごとに変わる信号を D/A につなぐと、変化のたびに解き直しが起きます。アナログ側が必要としない信号は D/A につながないでください。
 - `+ams_delta` は書き込みを減らしますが、同期の回数は減らしません。
-- kirimaspice は、過渡解析のアナログのステップが ITL5 回（既定は 100,000 回）に達すると止まります。点がそれより多い実行では、ネットリストに `.options itl5=<n>` を書きます。`n` は、`.tran` の終了時刻を刻みで割った数に、D/A の変化と A/D の交差で加わる点を足した数以上にします。上限に達すると、`transient step failed; rollback before retry` で終わります（[困ったとき](#困ったとき)）。
+- kirimaspice は、過渡解析のアナログのステップが ITL5 回（既定は 100,000 回）に達すると止まります。点がそれより多い実行では、ネットリストに `.options itl5=<n>` を書きます。`n` はアナログのステップの数より大きくします。ステップの数は、`.tran` の終了時刻を刻みで割った数に、D/A の変化、D/A のランプの終わり、A/D の交差、電源のブレークポイントごとに 1 つ、刻みが目盛りの整数倍でなければ点ごとにもう 1 つ短いステップを足した数です。`grid` のケースは、530 点に 540 を許しています。上限に達すると、`transient step failed; rollback before retry` で終わります（[困ったとき](#困ったとき)）。
 - kirimasim では、実行が進むほどプローブの書き込み 1 回が遅くなります（[kirimasim#198](https://github.com/kurochan001/kirimasim/issues/198)）。そのため、下の表のとおり、プローブのある長い実行は Icarus Verilog よりずっと遅くなります。この issue が直るまで、kirimasim で長く実行するときは `+ams_delta` を使うか、プローブを減らしてください。
 
 同期 80,000 回の実行 1 回にかかった実時間です。10 ns ごとに切り替わる D/A の先に RC がある回路を、Ubuntu 24.04.5 x86-64 と `main` の kirimasim 0.5.0（`0b725ee0`）で 3 回実行した中央値です（[測定](notes/review-2026-12-05.ja.md#kirimasim-での長い実行)）。
