@@ -133,6 +133,7 @@ python3 tests/compare.py --plugin build/kirimasim_ams.vpi \
 | ケース | `tests/` のファイル | 確かめる内容 |
 | --- | --- | --- |
 | VPI プローブ | `probe.sv`、`probe.c` | ブリッジが使う VPI のコールバックとスケジューリングの操作 6 種 |
+| 殻のプローブ | `shell_probe.sv`、`shell_probe.c`、`real_port_net.sv` | M7 の殻が頼る操作：目印の変数による殻の探索、`input var real` と `output real` のポートの読み書き、初期値付きの記録用 `real` の VCD への記録。`var` のない `input real` の受け渡しを Icarus Verilog が拒むこと（[記録](docs/notes/m7-shell-probe.ja.md)） |
 | 電圧プローブ | `wave.sv`、`wave.cir` | 動作点と確定した 10 時刻すべてのプローブ値。`+ams_drive` の誤った使い方 3 通りがエラーになること |
 | 実数値の駆動 1 個 | `real_drive.sv`、`real_drive.cir` | HDL から与えた 3 つの電圧に対する RC の応答を指数関数の解析解と照合 |
 | 実数値の駆動 2 個 | `paired_drives.sv`、`paired_drives.cir` | 両方の電圧源が同じスロットで落ち着いた値をとること |

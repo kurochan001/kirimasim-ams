@@ -1,7 +1,8 @@
 // Copyright (c) 2026 The kirimasim-ams Authors
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // M7 preparation: a generated shell is found by a marker variable, and
-// real-typed ports and recorded reals are used through VPI.
+// real-typed ports and recorded reals are used through VPI. compare.py runs
+// it with shell_probe.c in both hosts (docs/notes/m7-shell-probe.md).
 `timescale 1ps/1ps
 module shell_a(input wire [1:0] d, output wire q, input var real vin, output real vout);
   reg ams__cell = 0;            // marker, not referenced
@@ -32,7 +33,7 @@ module top;
   shell_b u_b(.d(d[0]), .q(q2));
   initial begin
     if ($test$plusargs("dump")) begin
-      $dumpfile("shell_icarus.vcd");
+      $dumpfile("shell_probe-icarus.vcd");
       $dumpvars(0, top);
     end
     d = 2'b01;

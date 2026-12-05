@@ -39,7 +39,7 @@ kirimasim-ams は、kirimaspice の過渡解析セッションを VPI でつな�
 | 節点電圧 → `real` | `+ams_probe=<節点>:<変数>` と `+ams_delta` | FST の値が C API と 11 時刻すべてで一致 |
 | 双方向 GPIO | [`rtl/kirimasim_ams_gpio.sv`](../../rtl/kirimasim_ams_gpio.sv) | 立ち上がり 2,687,008 ps（解析解 2,687,006.74 ps） |
 
-テストは [`tests/compare.py`](../../tests/compare.py) の 11 ケースと FST の読み戻しです。CI は Ubuntu 24.04 x86-64 と macOS 26 arm64 で動き、Nightly が kirimasim と kirimaspice の最新 `main` を追います。
+テストは [`tests/compare.py`](../../tests/compare.py) の 12 ケースと FST の読み戻しです。CI は Ubuntu 24.04 x86-64 と macOS 26 arm64 で動き、Nightly が kirimasim と kirimaspice の最新 `main` を追います。
 
 ### いまの制約
 
@@ -167,7 +167,7 @@ flowchart TB
 
 完了の条件：
 
-- 既存の 11 ケースと FST のテストが、分割の前後で同じ遷移時刻と同じ double の値を出す。
+- 既存の 12 ケースと FST のテストが、分割の前後で同じ遷移時刻と同じ double の値を出す。
 - 単体テストが、ホストなしで巻き戻しと時刻 0 の反復を通る。
 - `cmake --install` した先のプラグインだけで README の例が動く。
 - `+ams_prob=cap:cap` のような打ち間違いが、両ホストで、正しい名前の候補を示すエラーになる。
@@ -569,7 +569,7 @@ CI は今の 2 環境（Ubuntu 24.04 x86-64 と macOS 26 arm64）を保ち、FMU
 - [ ] `src/bridge.cpp` を分割し、偽の VPI での単体テストを足す（M6）
 - [ ] 未知の `+ams_` plusarg と `+ams_delta` の倍率を直し、エラーのあとの終了コードを両ホストで調べる（M6）
 - [ ] `install()`、バージョン、CHANGELOG を足し、v0.1.0 のタグを打つ（M6）
-- [x] VPI プローブで、目印の変数によるインスタンスの探索と `real` 型のポートを、両ホストで確かめる（M7 の準備。2026-12-05 に Linux で確認、[記録](m7-shell-probe.ja.md)）
+- [x] VPI プローブで、目印の変数によるインスタンスの探索と `real` 型のポートを、両ホストで確かめる（M7 の準備。2026-12-05 に Linux で確認、[記録](m7-shell-probe.ja.md)。以後は CI で毎回確かめる）
 - [ ] kirimaspice と ngspice がノード名に使える文字を確かめる（E9、M7 の準備）
 - [ ] kirimaspice に、M10 の API 4 件とセッションの可変刻み対応の Issue を立てる
 - [ ] `+ams_stats` に内訳を足し、今の 3 回路で測る（M11 の準備）

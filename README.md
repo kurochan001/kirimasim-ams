@@ -133,6 +133,7 @@ Use Icarus Verilog 13.0 for the milestone comparison. Each case runs in both hos
 | Case | Files in `tests/` | Check |
 | --- | --- | --- |
 | VPI probe | `probe.sv`, `probe.c` | The six VPI callback and scheduling operations that the bridge uses |
+| Shell probe | `shell_probe.sv`, `shell_probe.c`, `real_port_net.sv` | What M7's shells rely on: finding a shell by a marker variable, reading and writing `input var real` and `output real` ports, and recording an initialized `real` in the VCD; also that Icarus Verilog rejects passing on an `input real` without `var` ([record](docs/notes/m7-shell-probe.md)) |
 | Voltage probes | `wave.sv`, `wave.cir` | Probe values at the operating point and all ten committed times. Three misuses of `+ams_drive` report errors |
 | One real-valued drive | `real_drive.sv`, `real_drive.cir` | The RC response to three HDL voltages against the exponential solution |
 | Two real-valued drives | `paired_drives.sv`, `paired_drives.cir` | Both sources take their settled values in the same slot |

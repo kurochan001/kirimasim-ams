@@ -16,9 +16,9 @@ DIAGNOSTICS = {
 }
 
 
-def execute(command, log):
+def execute(command, log, cwd=None):
     run = subprocess.run(command, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                         timeout=60)
+                         timeout=60, cwd=cwd)
     log.write_text(run.stdout)
     return run
 
@@ -44,6 +44,72 @@ def probe_vpi(args):
         assert result.returncode == 0 and "cancel FAILED" not in result.stdout, log
         assert required <= set(result.stdout.splitlines()), log
     print("VPI probe: all six callback and scheduling checks passed in both hosts")
+
+
+SHELL_LINES = {"shells 2", "vin handle 1 vout handle 1",
+               "change top.u_mid.u_a.vin 0 0.25", "change top.u_mid.u_a.vin 5 0.5",
+               "wrote 2 vout=1 q=1 rec=1", "read 7 vin=0.5 d1=1 d0=0 rec=3.25",
+               "top 10 q=1 q2=x vout=1.5", "wrote 12 vout=1", "top 15 q=1 q2=x vout=2.5"}
+
+
+def shell_markers(text):
+    """Map each shell the probe found to the names it listed for each object kind."""
+    shells, current = {}, None
+    for line in text.splitlines():
+        if line.startswith("marker "):
+            current = shells.setdefault(line.split()[1], {})
+        elif current is not None and line.startswith("  "):
+            kind, _, names = line.strip().partition(":")
+            current[kind] = names.split()
+    return shells
+
+
+def vcd_reals(path, name):
+    """Return (time, value) for every change of the real variables called name."""
+    codes, changes, time = set(), [], 0
+    for line in path.read_text().splitlines():
+        fields = line.split()
+        if fields[:2] == ["$var", "real"] and len(fields) > 4 and fields[4] == name:
+            codes.add(fields[3])
+        elif line.startswith("#"):
+            time = int(line[1:])
+        elif line.startswith("r") and len(fields) == 2 and fields[1] in codes:
+            changes.append((time, float(fields[0][1:])))
+    return changes
+
+
+def probe_shell(args):
+    """Check, in both hosts, what M7's generated shells rely on.
+
+    The iteration order of modules and whether a real with neither an
+    initializer nor a reference survives differ between the hosts, so
+    neither is checked here; docs/notes/m7-shell-probe.md records them.
+    """
+    commands = host_commands(args, "shell_probe", plugin=args.plugin.with_name("shell_probe.vpi"))
+    waves = {host: args.output / f"shell_probe-{host}.vcd" for host in commands}
+    commands["kirimasim"].insert(3, "--wave=" + str(waves["kirimasim"]))
+    commands["icarus"].append("+dump")
+    for host, command in commands.items():
+        log = args.output / f"shell_probe-{host}.log"
+        result = execute(command, log, cwd=args.output)
+        assert result.returncode == 0 and SHELL_LINES <= set(result.stdout.splitlines()), log
+        shells = shell_markers(result.stdout)
+        assert set(shells) == {"top.u_mid.u_a", "top.u_b"}, log
+        inner, outer = shells["top.u_mid.u_a"], shells["top.u_b"]
+        assert inner["reg"] == outer["reg"] == ["ams__cell", "ams__q"], log
+        assert inner["net"] == ["ams__d_0", "ams__d_1", "d", "q"] and outer["net"] == ["d", "q"], log
+        assert {"ams__v_init", "vin", "vout"} <= set(inner["real"]) and not outer["real"], log
+        assert vcd_reals(waves[host], "ams__v_init") == [(0, 0.0), (2, 3.25)], waves[host]
+    # A restriction users meet in their own hierarchies: update the notes if it changes.
+    design = TESTS / "real_port_net.sv"
+    log = args.output / "real_port_net-kirimasim.log"
+    result = execute([args.kirimasim, "--top=top", design], log)
+    assert result.returncode == 0 and "top 10 vout=1.5" in result.stdout, log
+    log = args.output / "real_port_net-icarus.log"
+    result = execute([args.iverilog, "-g2012", "-s", "top", "-o", args.output / "real_port_net.vvp",
+                      design], log)
+    assert result.returncode != 0 and "No support for connecting real inout ports" in result.stdout, log
+    print("Shell probe: markers, real ports and recorded reals work in both hosts")
 
 
 def reference(case, events):
@@ -236,6 +302,7 @@ def main():
         parser.error("--repeat must be positive")
     args.plugin = args.plugin.resolve()
     args.output.mkdir(parents=True, exist_ok=True)
+    args.output = args.output.resolve()
     for binary, flag in [(args.kirimasim, "--version"), (args.iverilog, "-V"), (args.vvp, "-V")]:
         version = subprocess.run([binary, flag], text=True, stdout=subprocess.PIPE,
                                  stderr=subprocess.STDOUT, check=True).stdout.splitlines()[0]
@@ -243,6 +310,7 @@ def main():
         if flag == "-V" and not re.search(r"\b13\.0\b.*\(stable\)", version):
             parser.error("the reference comparison requires the stable Icarus Verilog 13.0 toolchain")
     probe_vpi(args)
+    probe_shell(args)
     compare_real_probes(args)
     compare_io(args)
     for case in (*CASES, "early_finish", *DIAGNOSTICS):

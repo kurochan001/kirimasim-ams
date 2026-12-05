@@ -39,7 +39,7 @@ kirimasim-ams is a VPI bridge to kirimaspice's transient sessions. Its body is t
 | Node voltage → `real` | `+ams_probe=<node>:<variable>` and `+ams_delta` | FST values equal the C API's at all 11 committed times |
 | Bidirectional GPIO | [`rtl/kirimasim_ams_gpio.sv`](../../rtl/kirimasim_ams_gpio.sv) | Rising edge at 2,687,008 ps (analytic 2,687,006.74 ps) |
 
-The tests are the 11 cases of [`tests/compare.py`](../../tests/compare.py) and the FST readback. CI runs on Ubuntu 24.04 x86-64 and macOS 26 arm64, and Nightly follows the current `main` of kirimasim and kirimaspice.
+The tests are the 12 cases of [`tests/compare.py`](../../tests/compare.py) and the FST readback. CI runs on Ubuntu 24.04 x86-64 and macOS 26 arm64, and Nightly follows the current `main` of kirimasim and kirimaspice.
 
 ### Current limits
 
@@ -167,7 +167,7 @@ Work:
 
 Done when:
 
-- The existing 11 cases and the FST test give the same transition times and the same double values before and after the split.
+- The existing 12 cases and the FST test give the same transition times and the same double values before and after the split.
 - Unit tests cover rollback and the time-zero iteration without a host.
 - The README examples run with only the plugin installed by `cmake --install`.
 - A typo such as `+ams_prob=cap:cap` is an error on both hosts, suggesting the valid name.
@@ -569,7 +569,7 @@ The first checkpoint is M6 done and v0.1.0 tagged. In parallel, finish the probe
 - [ ] Split `src/bridge.cpp` and add unit tests with a fake VPI (M6)
 - [ ] Catch unknown `+ams_` plusargs, accept scale factors in `+ams_delta`, and investigate the exit status after errors on both hosts (M6)
 - [ ] Add `install()`, a version and a CHANGELOG, and tag v0.1.0 (M6)
-- [x] Check, with a VPI probe on both hosts, finding an instance by a marker variable and `real` ports (preparing M7; checked on Linux on 2026-12-05, [record](m7-shell-probe.md))
+- [x] Check, with a VPI probe on both hosts, finding an instance by a marker variable and `real` ports (preparing M7; checked on Linux on 2026-12-05, [record](m7-shell-probe.md); CI checks it every time since)
 - [ ] Check which characters kirimaspice and ngspice accept in node names (E9, preparing M7)
 - [ ] Open kirimaspice issues for M10's four APIs and for variable steps in sessions
 - [ ] Break down `+ams_stats` and measure the current three circuits (preparing M11)

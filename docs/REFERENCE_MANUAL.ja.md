@@ -279,7 +279,7 @@ kirimaspice が返したメッセージは、そのまま出ます。ネット�
 | `KIRIMASPICE_LIBRARY` | 探す（必須） | `kirimaspice_c` の共有ライブラリ |
 | `VPI_INCLUDE_DIR` | 探す（必須） | `vpi_user.h` を含むディレクトリ |
 | `CMAKE_CXX_STANDARD` | 23 | 23 か 26。ほかの値はエラー |
-| `BUILD_TESTING` | ON | テスト用の `probe.vpi` などを作り、CTest のスイートを登録する |
+| `BUILD_TESTING` | ON | テスト用の `probe.vpi`、`shell_probe.vpi` などを作り、CTest のスイートを登録する |
 | `KIRIMASIM_EXECUTABLE` | `PATH` から探す | テストで使う kirimasim |
 | `IVERILOG_EXECUTABLE`、`VVP_EXECUTABLE` | `PATH` から探す | テストで使う Icarus Verilog |
 | `FST_INCLUDE_DIR` | 探す | `fstapi.h` を含むディレクトリ |
@@ -309,6 +309,7 @@ macOS では、プラグインを `-undefined dynamic_lookup` でリンクし、
 | `rtl/kirimasim_ams_gpio.sv` | 双方向 GPIO のヘルパーモジュール |
 | `tests/*.sv`、`tests/*.cir` | テストのテストベンチとネットリスト |
 | `tests/probe.c`、`tests/probe.sv` | ブリッジが使う VPI の操作を確かめるプローブ |
+| `tests/shell_probe.c`、`tests/shell_probe.sv`、`tests/real_port_net.sv` | M7 の殻が頼る VPI の操作と `real` のポートを確かめるプローブ |
 | `tests/compare.py` | ホスト間と解析解の比較 |
 | `tests/waveforms.py`、`tests/fst_values.c`、`tests/wave_reference.c` | FST の値の比較 |
 | `tests/wave.sucl` | Surfer のコマンドファイル |

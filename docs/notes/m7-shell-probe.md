@@ -12,13 +12,13 @@ M7 of the [extension plan](extension-plan.md) finds generated shells by a marker
 | Compiler | GCC 13.3.0 |
 | kirimasim | 0.4.1 (commit `81e6e9f2`), built with the release preset and `-DKIRIMASIM_WITH_Z3=OFF -DKIRIMASIM_WITH_DPI=OFF` |
 | Icarus Verilog | 13.0 (stable), built from tag `v13_0` (`dfeee909`), as CI does |
-| Probe | [`shell_probe.c`](m7-shell-probe/shell_probe.c), built with GCC 13.3.0 against kirimasim's `src/kernel/include/vpi_user.h` |
+| Probe | [`shell_probe.c`](../../tests/shell_probe.c), built with GCC 13.3.0 against kirimasim's `src/kernel/include/vpi_user.h` |
 
 Nothing was run on macOS.
 
 ## What was checked
 
-The test design is [`shell.sv`](m7-shell-probe/shell.sv). It has two shell-shaped modules, one two levels down (`top.u_mid.u_a`) and one directly under the top (`top.u_b`). At startup the probe iterates modules recursively and treats a module holding a `reg` named `ams__cell` as a shell. It then reads and writes `real` ports and variables.
+The test design is [`shell_probe.sv`](../../tests/shell_probe.sv). It has two shell-shaped modules, one two levels down (`top.u_mid.u_a`) and one directly under the top (`top.u_b`). At startup the probe iterates modules recursively and treats a module holding a `reg` named `ams__cell` as a shell. It then reads and writes `real` ports and variables.
 
 | # | Check | kirimasim | Icarus Verilog 13.0 | In M7 |
 | --- | --- | --- | --- | --- |
@@ -30,7 +30,7 @@ The test design is [`shell.sv`](m7-shell-probe/shell.sv). It has two shell-shape
 | 6 | Read per-bit `wire`s and write a `reg` in the shell | `ams__d_1`=1 and `ams__d_0`=0 read; 1 written to `ams__q` reaches the top's `q` | Same | Usable |
 | 7 | `real ams__v_bare;` with no initializer and no reference | Kept: visible through VPI and in the VCD | Removed: not visible through VPI, not in the VCD | Initialize every variable in the shell |
 | 8 | `real ams__v_init = 0.0;`, initialized and unreferenced | Kept; 3.25 written at 2 ps is in the VCD | Same | Use this form for recorded `real`s |
-| 9 | Pass an `input real` port without `var` on to a lower module's port ([`real_port_net.sv`](m7-shell-probe/real_port_net.sv)) | Works | Error: `input port vin is coerced to inout`, `No support for connecting real inout ports` | Declare the shell's real inputs `input var real`; document the restriction on passing them within users' hierarchies |
+| 9 | Pass an `input real` port without `var` on to a lower module's port ([`real_port_net.sv`](../../tests/real_port_net.sv)) | Works | Error: `input port vin is coerced to inout`, `No support for connecting real inout ports` | Declare the shell's real inputs `input var real`; document the restriction on passing them within users' hierarchies |
 
 Small extra checks varied the port declarations. A shell's own `input real` without `var` worked on both hosts when its parent drove it from a variable or an `input var real` port. `input wire real` is an Icarus Verilog extension, and kirimasim rejected it, as the standard requires.
 
@@ -40,15 +40,8 @@ Small extra checks varied the port declarations. A shell's own `input real` with
 - Risks table: the rows for the marker and for `real` ports now state these results.
 - M9 work item 4: the reason for ordering instances by hierarchical name now cites the differing iteration order.
 
-## Reproducing
+## Checked in CI
 
-Build kirimasim and have Icarus Verilog 13.0, then run this in the repository, with your own paths. On macOS also pass `PLUGIN_LDFLAGS="-undefined dynamic_lookup"`.
+The probe is now part of `tests/compare.py`, so CI and Nightly run it every time on both Ubuntu and macOS. compare.py checks rows 1, 2, 4–6 and 8 of the table, which M7 relies on, and row 9, a restriction users meet. Rows 3 (iteration order) and 7 (a `real` without an initializer) record host differences and are not checked.
 
-```sh
-VPI_INCLUDE_DIR="$PWD/../kirimasim/src/kernel/include" \
-KIRIMASIM="$PWD/../kirimasim/build/release/src/driver/kirimasim" \
-ICARUS_BIN=/path/to/icarus/bin \
-sh docs/notes/m7-shell-probe/run.sh build/m7-shell-probe
-```
-
-[`run.sh`](m7-shell-probe/run.sh) builds the probe, runs `shell.sv` in both hosts, runs `real_port_net.sv` in kirimasim, compiles it with Icarus Verilog's `iverilog` and prints the logs. The VCD files stay in the output directory.
+Locally it runs as the README's [Verify the bridge](../../README.md#verify-the-bridge) describes. CMake's `BUILD_TESTING` builds `shell_probe.vpi`, and compare.py leaves the logs and VCD files in its output directory.

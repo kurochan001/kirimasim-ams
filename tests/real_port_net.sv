@@ -1,6 +1,8 @@
 // Copyright (c) 2026 The kirimasim-ams Authors
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // A real input port without var, passed down to another module's port.
+// kirimasim runs it; Icarus Verilog 13.0 rejects it at elaboration.
+// compare.py checks both, as docs/notes/m7-shell-probe.md records.
 `timescale 1ps/1ps
 module shell_a(input var real vin, output real vout);
   always @(vin) $display("shell %0t vin=%g", $time, vin);

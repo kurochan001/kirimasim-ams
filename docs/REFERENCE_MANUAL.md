@@ -279,7 +279,7 @@ These messages indicate a defect in the host or the bridge. Please report them w
 | `KIRIMASPICE_LIBRARY` | Searched (required) | The `kirimaspice_c` shared library |
 | `VPI_INCLUDE_DIR` | Searched (required) | Directory containing `vpi_user.h` |
 | `CMAKE_CXX_STANDARD` | 23 | 23 or 26; other values are an error |
-| `BUILD_TESTING` | ON | Builds `probe.vpi` and the other test programs and registers the CTest suites |
+| `BUILD_TESTING` | ON | Builds `probe.vpi`, `shell_probe.vpi` and the other test programs and registers the CTest suites |
 | `KIRIMASIM_EXECUTABLE` | Searched on `PATH` | kirimasim for the tests |
 | `IVERILOG_EXECUTABLE`, `VVP_EXECUTABLE` | Searched on `PATH` | Icarus Verilog for the tests |
 | `FST_INCLUDE_DIR` | Searched | Directory containing `fstapi.h` |
@@ -309,6 +309,7 @@ The cases are listed in the README under [Verify the bridge](../README.md#verify
 | `rtl/kirimasim_ams_gpio.sv` | The bidirectional GPIO helper module |
 | `tests/*.sv`, `tests/*.cir` | Test benches and netlists |
 | `tests/probe.c`, `tests/probe.sv` | Probe of the VPI operations the bridge uses |
+| `tests/shell_probe.c`, `tests/shell_probe.sv`, `tests/real_port_net.sv` | Probe of the VPI operations and `real` ports M7's shells rely on |
 | `tests/compare.py` | Comparison between hosts and with analytic solutions |
 | `tests/waveforms.py`, `tests/fst_values.c`, `tests/wave_reference.c` | Comparison of FST values |
 | `tests/wave.sucl` | Surfer command file |
