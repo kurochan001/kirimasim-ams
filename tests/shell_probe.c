@@ -7,8 +7,8 @@
 #define _POSIX_C_SOURCE 200809L
 #include "vpi_user.h"
 #include <stdio.h>
-#include <string.h>
 #include <stdlib.h>
+#include <string.h>
 
 static vpiHandle shells[8];
 static int nshells;
@@ -19,24 +19,34 @@ static unsigned now(void) {
     return t.low;
 }
 
-static vpiHandle child(vpiHandle scope, int type, const char *name) {
+static vpiHandle child(vpiHandle scope, int type, const char* name) {
     vpiHandle it = vpi_iterate(type, scope), h;
     if (!it) return 0;
     while ((h = vpi_scan(it))) {
-        if (!strcmp(vpi_get_str(vpiName, h), name)) { vpi_free_object(it); return h; }
+        if (!strcmp(vpi_get_str(vpiName, h), name)) {
+            vpi_free_object(it);
+            return h;
+        }
     }
     return 0;
 }
 
-static int cmp(const void *a, const void *b) { return strcmp(*(char *const *)a, *(char *const *)b); }
+static int cmp(const void* a, const void* b) {
+    return strcmp(*(char* const*)a, *(char* const*)b);
+}
 
-static void list(vpiHandle scope, int type, const char *label) {
-    char *names[64]; int n = 0;
+static void list(vpiHandle scope, int type, const char* label) {
+    char* names[64];
+    int n = 0;
     vpiHandle it = vpi_iterate(type, scope), h;
-    if (it) while ((h = vpi_scan(it)) && n < 64) names[n++] = strdup(vpi_get_str(vpiName, h));
+    if (it)
+        while ((h = vpi_scan(it)) && n < 64) names[n++] = strdup(vpi_get_str(vpiName, h));
     qsort(names, n, sizeof *names, cmp);
     vpi_printf("  %s:", label);
-    for (int i = 0; i < n; ++i) { vpi_printf(" %s", names[i]); free(names[i]); }
+    for (int i = 0; i < n; ++i) {
+        vpi_printf(" %s", names[i]);
+        free(names[i]);
+    }
     vpi_printf("\n");
 }
 
@@ -77,7 +87,7 @@ static int scalar(vpiHandle h) {
     return v.value.scalar == vpi1 ? '1' : v.value.scalar == vpi0 ? '0' : v.value.scalar == vpiX ? 'x' : 'z';
 }
 
-static vpiHandle find(const char *shell, int type, const char *name) {
+static vpiHandle find(const char* shell, int type, const char* name) {
     for (int i = 0; i < nshells; ++i)
         if (!strcmp(vpi_get_str(vpiName, shells[i]), shell)) return child(shells[i], type, name);
     return 0;
@@ -99,8 +109,8 @@ static PLI_INT32 at(p_cb_data cb) {
         if (rec) put_real(rec, 3.25);
         vpi_printf("wrote %u vout=%d q=%d rec=%d\n", t, !!vout, !!q, !!rec);
     } else if (t == 7) {
-        vpi_printf("read %u vin=%g d1=%c d0=%c rec=%g\n", t, vin ? get_real(vin) : -1.0,
-                   d1 ? scalar(d1) : '?', d0 ? scalar(d0) : '?', rec ? get_real(rec) : -1.0);
+        vpi_printf("read %u vin=%g d1=%c d0=%c rec=%g\n", t, vin ? get_real(vin) : -1.0, d1 ? scalar(d1) : '?',
+                   d0 ? scalar(d0) : '?', rec ? get_real(rec) : -1.0);
     } else if (t == 12) {
         if (vout) put_real(vout, 2.5);
         vpi_printf("wrote %u vout=%d\n", t, !!vout);
@@ -110,8 +120,10 @@ static PLI_INT32 at(p_cb_data cb) {
 }
 
 static vpiHandle reg_cb(int reason, PLI_INT32 (*f)(p_cb_data), unsigned delay, vpiHandle obj) {
-    static s_vpi_time t; static s_vpi_value v;
-    t.type = vpiSimTime; t.low = delay;
+    static s_vpi_time t;
+    static s_vpi_value v;
+    t.type = vpiSimTime;
+    t.low = delay;
     v.format = vpiRealVal;
     s_cb_data cb = {.reason = reason, .cb_rtn = f, .obj = obj, .time = &t, .value = &v};
     return vpi_register_cb(&cb);
@@ -130,5 +142,7 @@ static PLI_INT32 start(p_cb_data cb) {
     return 0;
 }
 
-static void install(void) { reg_cb(cbStartOfSimulation, start, 0, 0); }
+static void install(void) {
+    reg_cb(cbStartOfSimulation, start, 0, 0);
+}
 void (*vlog_startup_routines[])(void) = {install, 0};

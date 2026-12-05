@@ -27,7 +27,7 @@ kirimasim-ams を、理想素子の 1 ブロックを 1 ビットずつつなぐ
 
 ## 現状の整理
 
-kirimasim-ams は、kirimaspice の過渡解析セッションを VPI でつなぐブリッジで、本体は [`src/bridge.cpp`](../../src/bridge.cpp) の 612 行です。kirimaspice 側の開発計画でいう M3〜M5 を実装済みで、2026-12-05 に kirimasim 0.5.0 と Icarus Verilog 13.0 の両方で検証されています。
+kirimasim-ams は、kirimaspice の過渡解析セッションを VPI でつなぐブリッジで、本体は [`src/bridge.cpp`](../../src/bridge.cpp) の 611 行です。kirimaspice 側の開発計画でいう M3〜M5 を実装済みで、2026-12-05 に kirimasim 0.5.0 と Icarus Verilog 13.0 の両方で検証されています。
 
 ### いまできること
 

@@ -25,7 +25,8 @@ int main(int argc, char** argv) {
         if (kirimaspice_transient_point(session, &p) != KIRIMASPICE_OK) goto failed;
         while (p.time < limit) {
             if (kirimaspice_transient_advance(session, limit, &error) != KIRIMASPICE_OK ||
-                kirimaspice_transient_point(session, &p) != KIRIMASPICE_OK) goto failed;
+                kirimaspice_transient_point(session, &p) != KIRIMASPICE_OK)
+                goto failed;
         }
         if (p.time != limit || kirimaspice_transient_commit(session, &error) != KIRIMASPICE_OK) goto failed;
         for (size_t j = 0; j < p.node_count; ++j)

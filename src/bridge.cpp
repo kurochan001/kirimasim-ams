@@ -137,7 +137,7 @@ double tick_length(int precision) {
     // Each literal is the double nearest to its power of ten. std::pow need
     // not return that double, though glibc and Apple's libm do for these.
     static constexpr double lengths[] = {1e-15, 1e-14, 1e-13, 1e-12, 1e-11, 1e-10, 1e-9, 1e-8, 1e-7,
-                                         1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1, 1e0, 1e1, 1e2};
+                                         1e-6,  1e-5,  1e-4,  1e-3,  1e-2,  1e-1,  1e0,  1e1,  1e2};
     if (precision < -15 || precision > 2)
         throw std::runtime_error("time precision outside 1 fs to 100 s: 1e" + std::to_string(precision) + " s");
     return lengths[precision + 15];
@@ -209,8 +209,7 @@ class Bridge {
             (bridge.*method)();
         } catch (const std::exception& err) {
             bridge.failed = true;
-            vpi_printf("kirimasim-ams: error at tick %llu: %s\n",
-                       static_cast<unsigned long long>(now()), err.what());
+            vpi_printf("kirimasim-ams: error at tick %llu: %s\n", static_cast<unsigned long long>(now()), err.what());
             bridge.session.reset();
             vpi_control(vpiFinish, 1);
         }
@@ -232,7 +231,8 @@ class Bridge {
     }
 
     void check(kirimaspice_status result) const {
-        if (result != KIRIMASPICE_OK) throw std::runtime_error(error.message[0] ? error.message : "session API failure");
+        if (result != KIRIMASPICE_OK)
+            throw std::runtime_error(error.message[0] ? error.message : "session API failure");
     }
 
     static bool same_time(double seconds, double other) {
@@ -298,9 +298,8 @@ class Bridge {
             }
             if (arg.rfind("+ams_drive=", 0) == 0) {
                 const auto names = mapping(arg.substr(11), "supply +ams_drive=<voltage-source>:<real-variable>");
-                if (std::any_of(voltage_inputs.begin(), voltage_inputs.end(), [&](const auto& input) {
-                        return input.source == names.first;
-                    }))
+                if (std::any_of(voltage_inputs.begin(), voltage_inputs.end(),
+                                [&](const auto& input) { return input.source == names.first; }))
                     throw std::runtime_error("multiple real drives for " + names.first);
                 voltage_inputs.push_back({names.first, names.second});
             }
@@ -340,14 +339,12 @@ class Bridge {
             auto object = signal(probe.variable);
             if (vpi_get(vpiType, object) != vpiRealVar)
                 throw std::runtime_error("voltage probe requires a real variable: " + probe.variable);
-            if (std::any_of(probes.begin(), probes.end(), [object](const VoltageProbe& other) {
-                    return other.object == object;
-                }))
+            if (std::any_of(probes.begin(), probes.end(),
+                            [object](const VoltageProbe& other) { return other.object == object; }))
                 throw std::runtime_error("multiple voltage probes drive " + probe.variable);
             // A probe would overwrite the value that the drive reads.
-            if (std::any_of(voltage_inputs.begin(), voltage_inputs.end(), [object](const VoltageInput& in) {
-                    return in.object == object;
-                }))
+            if (std::any_of(voltage_inputs.begin(), voltage_inputs.end(),
+                            [object](const VoltageInput& in) { return in.object == object; }))
                 throw std::runtime_error("voltage probe writes a real drive variable: " + probe.variable);
             probe.object = object;
             if (probe.node == "0" || probe.node == "gnd") continue;
@@ -393,16 +390,16 @@ class Bridge {
     }
 
     bool inputs_changed() const {
-        return std::any_of(inputs.begin(), inputs.end(), [](const Input& input) {
-            return read_logic(input.object) != input.value;
-        }) || std::any_of(voltage_inputs.begin(), voltage_inputs.end(), [](const VoltageInput& in) {
-            return read_volts(in.object) != in.volts;
-        });
+        return std::any_of(inputs.begin(), inputs.end(),
+                           [](const Input& input) { return read_logic(input.object) != input.value; }) ||
+               std::any_of(voltage_inputs.begin(), voltage_inputs.end(),
+                           [](const VoltageInput& in) { return read_volts(in.object) != in.volts; });
     }
 
     void initial_point() {
         if (operating_points && !inputs_changed()) return;
-        if (operating_points == 64) throw std::runtime_error("mixed-signal operating point did not settle in 64 iterations");
+        if (operating_points == 64)
+            throw std::runtime_error("mixed-signal operating point did not settle in 64 iterations");
         for (auto& in : inputs) in.value = read_logic(in.object);
         std::vector<kirimaspice_source_voltage> initial_voltages;
         for (auto& in : voltage_inputs) {
@@ -444,7 +441,8 @@ class Bridge {
         const double previous = point_time();
         check(kirimaspice_transient_advance(session.get(), limit, &error));
         const double time = point_time();
-        if (!(time > previous) || time > limit) throw std::runtime_error("analog session did not reach a valid next point");
+        if (!(time > previous) || time > limit)
+            throw std::runtime_error("analog session did not reach a valid next point");
         for (std::size_t i = 0; i < outputs.size(); ++i) {
             kirimaspice_digital_sample sample{};
             check(kirimaspice_transient_sample(session.get(), i, &sample));
@@ -518,7 +516,8 @@ class Bridge {
         if (!tick) initial_point();
         // Replay here so that any crossing first revealed by a shorter step
         // can still be deposited in this slot. Drive only the settled inputs.
-        else if (pacing && final_tick < tick && tick < pending_tick && inputs_changed()) retake(tick, true);
+        else if (pacing && final_tick < tick && tick < pending_tick && inputs_changed())
+            retake(tick, true);
         request_read_only();
     }
 
@@ -583,8 +582,8 @@ class Bridge {
         if (pacing && final_tick < now()) retake(now(), false);
         if (stats) {
             const double us = std::chrono::duration<double, std::micro>(work).count();
-            vpi_printf("ams_stats syncs=%llu retakes=%llu late=%llu op=%u callback_us=%.3f\n",
-                       syncs, retakes, late, operating_points, us);
+            vpi_printf("ams_stats syncs=%llu retakes=%llu late=%llu op=%u callback_us=%.3f\n", syncs, retakes, late,
+                       operating_points, us);
         }
         session.reset();
     }

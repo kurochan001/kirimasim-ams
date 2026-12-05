@@ -41,7 +41,7 @@ python3 tools/check_docs.py
 ## Code
 
 - Each file of the project's own code starts with the copyright line and the SPDX line `Apache-2.0 WITH LLVM-exception`.
-- Format the lines you change with the repository's `.clang-format` (`git clang-format`); the existing sources are not all formatted with it yet. `.editorconfig` gives the indentation and line endings.
+- Format the lines you change with the repository's `.clang-format` (`git clang-format`); the sources were formatted with it by clang-format 23. `.editorconfig` gives the indentation and line endings.
 - The build warns with `-Wall -Wextra -Wpedantic`, and CI makes the warnings errors (`-DKIRIMASIM_AMS_WERROR=ON`).
 - No code under the GPL or LGPL is taken in. Icarus Verilog is built and run only as a host.
 - Follow [CLAUDE.md](CLAUDE.md), which binds people as well as agents.

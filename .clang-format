@@ -1,8 +1,8 @@
 ---
 # clang-format configuration for kirimasim-ams: kirimasim's, with the
 # 120-column lines, case labels and template headers of src/bridge.cpp.
-# The existing sources are not all formatted with it yet: format the lines
-# you change (git clang-format).
+# The sources were formatted with it by clang-format 23.1.5 on 2026-12-06:
+# format the lines you change (git clang-format).
 BasedOnStyle: LLVM
 IndentWidth: 4
 ColumnLimit: 120

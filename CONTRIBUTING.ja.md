@@ -41,7 +41,7 @@ python3 tools/check_docs.py
 ## コード
 
 - このプロジェクトのコードのファイルは、著作権の行と SPDX の行 `Apache-2.0 WITH LLVM-exception` で始めます。
-- 変更した行は、リポジトリの `.clang-format` で整形してください（`git clang-format`）。既存のソースはまだすべてが整形済みではありません。インデントと改行は `.editorconfig` に従います。
+- 変更した行は、リポジトリの `.clang-format` で整形してください（`git clang-format`）。ソースは clang-format 23 で整形済みです。インデントと改行は `.editorconfig` に従います。
 - ビルドは `-Wall -Wextra -Wpedantic` で警告を出し、CI は警告をエラーにします（`-DKIRIMASIM_AMS_WERROR=ON`）。
 - GPL や LGPL のコードは取り込みません。Icarus Verilog はホストとしてビルドし、動かすだけです。
 - [CLAUDE.md](CLAUDE.ja.md) に従ってください。エージェントだけでなく人も縛る規則です。
