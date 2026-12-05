@@ -197,6 +197,8 @@ A `.vcd` extension on `--wave` writes VCD. In Surfer, the two voltages and the d
 
 With `+ams_delta=<voltage>`, a probe is written again only when it differs from the last written value by more than that voltage. A difference of exactly that voltage keeps the old value. This reduces writes only; the number of synchronizations with the host does not change. The voltage may carry a scale factor, as in a netlist: `+ams_delta=10m` and `+ams_delta=10mV` are 0.01 V.
 
+![In the voltage probe case the probe of the capacitor takes the value of each committed analog point, at every 1 s step and at the D/A changes at 2.5 s and 6.5 s, and holds it until the next: a staircase under the PWL source. With +ams_delta=0.25 it is written only twice, at 0 and 3 s.](diagrams/probe-writes.svg)
+
 In a host that removes unused variables during elaboration, reference each probe variable somewhere in the HDL, or the bridge cannot find it. `tests/wave.sv` references its probe with `always @(wave_cap)`.
 
 ## Drive a voltage source from the HDL

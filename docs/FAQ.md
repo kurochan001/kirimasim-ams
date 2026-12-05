@@ -80,6 +80,8 @@ The bridge writes it to the HDL at the crossing time plus the propagation delay,
 
 Probes are written only when an analog point is committed, so they hold their values between points. `+ams_delta` reduces the writes further; it takes a voltage such as `0.01` or, with a scale factor as in a netlist, `10m`. For a smoother trace, use a smaller `.tran` step.
 
+![In the voltage probe case the probe of the capacitor takes the value of each committed analog point, at every 1 s step and at the D/A changes at 2.5 s and 6.5 s, and holds it until the next: a staircase under the PWL source. With +ams_delta=0.25 it is written only twice, at 0 and 3 s.](diagrams/probe-writes.svg)
+
 ### Why does the HDL end at the analog stop time?
 
 When the analog stop time is reached, the bridge asks the host to end the run. To run the HDL longer, make the `.tran` stop time long enough. A setting that keeps the HDL running while holding the values is planned in M7 of the extension plan.

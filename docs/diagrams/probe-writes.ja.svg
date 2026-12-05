@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="380" viewBox="0 0 960 380" role="img" aria-labelledby="title desc" xml:lang="ja">
+  <!-- Copyright (c) 2026 The kirimasim-ams Authors -->
+  <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+  <title id="title">プローブの値は、確定したアナログの点の間で保たれる</title>
+  <desc id="desc">電圧プローブのケースでは、PWL の電源が 4 s で 0.125 V から 0.625 V に上がり、8 s までに戻る。それが時定数 1 s の RC を通る。アナログ側は .tran の刻みの 1 秒ごとと、デジタルの marker が D/A を動かす 2.5 s と 6.5 s に点を確定する。コンデンサのプローブ変数は確定した点ごとの値を受け取り、次の点まで保つので、11 段の階段になる。+ams_delta=0.25 では 0.25 V を超えて動くときだけ書かれるので、3 s まで 0.125 V、その後は 0.383 V のままになる。</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #243847; }
+    .mono { font-family: ui-monospace, Menlo, Consolas, "Hiragino Sans", monospace; }
+    .title { font-size: 19px; font-weight: 650; }
+    .sub { font-size: 14px; fill: #52616c; }
+    .body { font-size: 16px; }
+    .note { font-size: 13px; fill: #52616c; }
+    .label { font-size: 14px; }
+    .strong { font-weight: 650; }
+    .ok { fill: #137365; }
+    .no { fill: #915328; }
+    .hdl { fill: #145c86; }
+  </style>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5 0 10Z" fill="#145c86"/></marker><marker id="warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5 0 10Z" fill="#915328"/></marker><marker id="grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5 0 10Z" fill="#798b96"/></marker></defs>
+  <rect width="960" height="380" rx="8" fill="#ffffff"/>
+  <path d="M90 306H900" stroke="#eef2f4"/>
+  <text x="80" y="311" class="note" text-anchor="end">0 V</text>
+  <path d="M90 221H900" stroke="#eef2f4"/>
+  <text x="80" y="226" class="note" text-anchor="end">0.25</text>
+  <path d="M90 136H900" stroke="#eef2f4"/>
+  <text x="80" y="141" class="note" text-anchor="end">0.5</text>
+  <path d="M90 314H900" stroke="#798b96"/>
+  <path d="M90 314v5" stroke="#798b96"/>
+  <text x="90" y="334" class="note" text-anchor="middle">0</text>
+  <path d="M191.2 314v5" stroke="#798b96"/>
+  <text x="191.2" y="334" class="note" text-anchor="middle">1</text>
+  <path d="M292.5 314v5" stroke="#798b96"/>
+  <text x="292.5" y="334" class="note" text-anchor="middle">2</text>
+  <path d="M393.8 314v5" stroke="#798b96"/>
+  <text x="393.8" y="334" class="note" text-anchor="middle">3</text>
+  <path d="M495 314v5" stroke="#798b96"/>
+  <text x="495" y="334" class="note" text-anchor="middle">4</text>
+  <path d="M596.2 314v5" stroke="#798b96"/>
+  <text x="596.2" y="334" class="note" text-anchor="middle">5</text>
+  <path d="M697.5 314v5" stroke="#798b96"/>
+  <text x="697.5" y="334" class="note" text-anchor="middle">6</text>
+  <path d="M798.8 314v5" stroke="#798b96"/>
+  <text x="798.8" y="334" class="note" text-anchor="middle">7</text>
+  <path d="M900 314v5" stroke="#798b96"/>
+  <text x="900" y="334" class="note" text-anchor="middle">8 s</text>
+  <path d="M90 263.5L495 93.5L900 263.5" fill="none" stroke="#798b96" stroke-width="2" stroke-dasharray="6 5"/>
+  <path d="M90 263.5H191.2V242.2H292.5V213.9H343.1V195.5H393.8V175.7H495V135.1H596.2V135.5H697.5V150H748.1V165.7H798.8V184.1H900V222.9H900" fill="none" stroke="#145c86" stroke-width="2.5"/>
+  <path d="M90 263.5H393.8V175.7H900" fill="none" stroke="#915328" stroke-width="2.5" stroke-dasharray="8 4"/>
+  <circle cx="90" cy="263.5" r="4.5" fill="#137365"/>
+  <circle cx="191.2" cy="242.2" r="4.5" fill="#137365"/>
+  <circle cx="292.5" cy="213.9" r="4.5" fill="#137365"/>
+  <circle cx="343.1" cy="195.5" r="4.5" fill="#137365"/>
+  <circle cx="393.8" cy="175.7" r="4.5" fill="#137365"/>
+  <circle cx="495" cy="135.1" r="4.5" fill="#137365"/>
+  <circle cx="596.2" cy="135.5" r="4.5" fill="#137365"/>
+  <circle cx="697.5" cy="150" r="4.5" fill="#137365"/>
+  <circle cx="748.1" cy="165.7" r="4.5" fill="#137365"/>
+  <circle cx="798.8" cy="184.1" r="4.5" fill="#137365"/>
+  <circle cx="900" cy="222.9" r="4.5" fill="#137365"/>
+  <path d="M90 19h30" stroke="#798b96" stroke-width="2" stroke-dasharray="6 5"/>
+  <text x="130" y="24" class="note">電源（PWL）</text>
+  <path d="M90 43h30" stroke="#915328" stroke-width="2.5" stroke-dasharray="8 4"/>
+  <text x="130" y="48" class="note">wave_cap、+ams_delta=0.25：書き込みは 2 回</text>
+  <path d="M500 19h30" stroke="#145c86" stroke-width="2.5"/>
+  <text x="540" y="24" class="note">wave_cap：確定した点ごとに書く</text>
+  <circle cx="515" cy="43" r="4.5" fill="#137365"/>
+  <text x="540" y="48" class="note">確定した点：1 s の刻み、2.5 s と 6.5 s の D/A の変化</text>
+  <text x="20" y="364" class="sub">電圧プローブのケース（tests/wave.*）。RC の時定数 1 s、.tran の刻み 1 s。値は両ホストのログから。</text>
+</svg>
