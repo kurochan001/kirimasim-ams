@@ -294,6 +294,11 @@ class Bridge {
                     return other.object == object;
                 }))
                 throw std::runtime_error("multiple voltage probes drive " + probe.variable);
+            // A probe would overwrite the value that the drive reads.
+            if (std::any_of(voltage_inputs.begin(), voltage_inputs.end(), [object](const VoltageInput& in) {
+                    return in.object == object;
+                }))
+                throw std::runtime_error("voltage probe writes a real drive variable: " + probe.variable);
             probe.object = object;
             if (probe.node == "0" || probe.node == "gnd") continue;
             for (std::size_t i = 0; const char* node = kirimaspice_transient_node_name(session.get(), i); ++i) {

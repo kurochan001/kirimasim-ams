@@ -39,7 +39,7 @@ Plusargs are read with `vpi_get_vlog_info`. On macOS, thread-local destructors r
 | --- | --- | --- | --- |
 | `+ams_netlist=<path>` | Yes | A kirimaspice netlist file. `.include` resolves relative to the netlist | The last one is used |
 | `+ams_scope=<hierarchical name>` | Yes | A module instance containing every connected signal, such as `top` or `top.io` | The last one is used |
-| `+ams_probe=<node>:<variable>` | No | Writes a node voltage into a `real` variable | One probe each; a second probe into the same variable is an error |
+| `+ams_probe=<node>:<variable>` | No | Writes a node voltage into a `real` variable | One probe each; a second probe into the same variable, or a probe into a `+ams_drive` variable, is an error |
 | `+ams_delta=<voltage>` | No | The rewrite threshold for probes in volts; a finite number of zero or more | The last one is used |
 | `+ams_drive=<voltage source>:<variable>` | No | Drives an independent DC voltage source from a `real` variable | One source each; a second drive of the same source is an error |
 | `+ams_stats` | No | None; prints statistics at the end | — |
@@ -120,7 +120,7 @@ Other kinds (`bit`, `integer` and so on) are not collected and give `no signal`.
 | --- | --- | --- |
 | D/A input | One-bit `vpiReg` or `vpiNet` | Read as 0, 1, X or Z with `vpiScalarVal` |
 | A/D output | One-bit `vpiReg` | Written with `vpi_put_value`, with no delay or with a transport delay (`vpiPureTransportDelay`) |
-| Probe | `vpiRealVar`; one variable per probe | `vpiRealVal` written with no delay |
+| Probe | `vpiRealVar`; one variable per probe, not a real drive's variable | `vpiRealVal` written with no delay |
 | Real drive | `vpiRealVar` | Read with `vpiRealVal`; the value must be finite |
 
 The tests connect boundary elements and probes to `reg`, `wire`, `logic` and `real`. Both hosts report a `logic` variable as a `vpiReg`, which the `logic_vars` case checks for a D/A input and an A/D output.
@@ -239,6 +239,7 @@ Every bridge error has the form `kirimasim-ams: error at tick <tick>: <message>`
 | `voltage drive requires a real variable: <variable>` | A `+ams_drive` variable is not `real` |
 | `voltage probe requires a real variable: <variable>` | A `+ams_probe` variable is not `real` |
 | `multiple voltage probes drive <variable>` | Two probes write one variable |
+| `voltage probe writes a real drive variable: <variable>` | A probe would write a `+ams_drive` variable and overwrite the value the drive reads |
 | `unknown analog probe node: <node>` | The netlist has no such node |
 | `HDL source voltage must be finite` | A real drive is NaN or infinite |
 

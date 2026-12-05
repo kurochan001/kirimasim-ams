@@ -294,6 +294,12 @@ def compare_io(args):
             traces.append(reference_trace(result.stdout))
         assert traces[0] == traces[1], (case, "host trace difference")
         print(f"{case}: both hosts matched the analytic reference and each other")
+    # A probe into a drive variable would overwrite the value the drive reads.
+    for host, command in host_commands(args, "real_drive").items():
+        log = args.output / f"drive-probe-{host}.log"
+        result = execute(command + ["+ams_scope=top", "+ams_netlist=" + str(TESTS / "real_drive.cir"),
+                                    "+ams_drive=Vbias:stimulus", "+ams_probe=cap:stimulus"], log)
+        assert "voltage probe writes a real drive variable: stimulus" in result.stdout, log
 
 
 def grid_trace(log):

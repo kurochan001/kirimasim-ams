@@ -39,7 +39,7 @@ plusarg は `vpi_get_vlog_info` で読みます。macOS では、`vvp` がプラ
 | --- | --- | --- | --- |
 | `+ams_netlist=<パス>` | 必須 | kirimaspice のネットリストのファイル。`.include` はネットリストの場所から解決する | 最後の指定を使う |
 | `+ams_scope=<階層名>` | 必須 | つなぐ信号をすべて含むモジュールのインスタンス。`top`、`top.io` | 最後の指定を使う |
-| `+ams_probe=<節点>:<変数>` | 任意 | 節点の電圧を `real` 変数に書く | 指定ごとに 1 本のプローブ。同じ変数への 2 本目はエラー |
+| `+ams_probe=<節点>:<変数>` | 任意 | 節点の電圧を `real` 変数に書く | 指定ごとに 1 本のプローブ。同じ変数への 2 本目と、`+ams_drive` の変数へのプローブはエラー |
 | `+ams_delta=<電圧>` | 任意 | プローブの書き直しの幅（V）。0 以上の有限の数 | 最後の指定を使う |
 | `+ams_drive=<電圧源>:<変数>` | 任意 | `real` 変数の値で独立 DC 電圧源を駆動する | 指定ごとに 1 つの電圧源。同じ電圧源への 2 つ目はエラー |
 | `+ams_stats` | 任意 | なし。終了時に統計を出す | — |
@@ -120,7 +120,7 @@ plusarg は `vpi_get_vlog_info` で読みます。macOS では、`vvp` がプラ
 | --- | --- | --- |
 | D/A の入力 | 1 ビットの `vpiReg` か `vpiNet` | `vpiScalarVal` で 0、1、X、Z を読む |
 | A/D の出力 | 1 ビットの `vpiReg` | `vpi_put_value` で、遅延なしか伝送遅延（`vpiPureTransportDelay`）で書く |
-| プローブ | `vpiRealVar`。1 本のプローブに 1 つの変数 | `vpiRealVal` を遅延なしで書く |
+| プローブ | `vpiRealVar`。1 本のプローブに 1 つの変数で、実数の駆動の変数は使えない | `vpiRealVal` を遅延なしで書く |
 | 実数の駆動 | `vpiRealVar` | `vpiRealVal` で読む。値は有限でなければならない |
 
 テストで境界素子とプローブにつないでいるのは、`reg`、`wire`、`logic`、`real` です。両ホストとも `logic` 変数を `vpiReg` として返します。`logic_vars` のケースが、D/A の入力と A/D の出力で確かめています。
@@ -239,6 +239,7 @@ ams_stats syncs=<数> retakes=<数> late=<数> op=<数> callback_us=<µs>
 | `voltage drive requires a real variable: <変数>` | `+ams_drive` の変数が `real` でない |
 | `voltage probe requires a real variable: <変数>` | `+ams_probe` の変数が `real` でない |
 | `multiple voltage probes drive <変数>` | 2 本のプローブが同じ変数に書く |
+| `voltage probe writes a real drive variable: <変数>` | プローブが `+ams_drive` の変数に書き、駆動が読む値を上書きしてしまう |
 | `unknown analog probe node: <節点>` | ネットリストにその節点がない |
 | `HDL source voltage must be finite` | 実数の駆動の値が NaN か無限大 |
 
