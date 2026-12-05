@@ -75,4 +75,4 @@ Terms used in kirimasim-ams's [README](../README.md), [user manual](USER_MANUAL.
 | <a id="host-comparison"></a>Host comparison | The test that runs one plugin in kirimasim and Icarus Verilog and checks that their observations are identical (`tests/compare.py`) |
 | <a id="vpi-probe"></a>VPI probe | A small plugin that checks the host performs the VPI operations the bridge uses as expected (`tests/probe.c`) |
 | CI, Nightly | GitHub Actions workflows. CI runs both test suites against pinned revisions of kirimasim and kirimaspice, Nightly against their current `main` |
-| <a id="milestone"></a>Milestone | A stage of development. M1–M5 are in kirimaspice's [mixed-signal plan](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.md), M6–M13 in this repository's [extension plan](notes/extension-plan.md) |
+| <a id="milestone"></a>Milestone | A stage of development. M1–M5 are in kirimaspice's [mixed-signal plan](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.md), M6–M16 in this repository's [extension plan](notes/extension-plan.md) |

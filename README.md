@@ -208,7 +208,7 @@ The [documentation guide](docs/README.md) helps you choose a document by what yo
 - [Reference manual](docs/REFERENCE_MANUAL.md): plusargs, boundary elements, synchronization rules, statistics output, diagnostics, build options
 - [Glossary](docs/GLOSSARY.md): the terms the documents use
 - [FAQ](docs/FAQ.md): common questions on getting started, connections, results and time, and speed
-- [Extension plan](docs/notes/extension-plan.md): milestones M6–M13 and their completion criteria
+- [Extension plan](docs/notes/extension-plan.md): milestones M6–M16 and their completion criteria
 
 ## License
 

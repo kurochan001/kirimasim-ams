@@ -110,7 +110,7 @@ kirimasim は SystemVerilog のシミュレータ、kirimaspice は SPICE のシ
 
 ### これからどう広げていきますか？
 
-[拡張計画](notes/extension-plan.ja.md)に、M6〜M13 のマイルストーンと、それぞれの完了の条件があります。
+[拡張計画](notes/extension-plan.ja.md)に、M6〜M16 のマイルストーンと、それぞれの完了の条件があります。
 
 ### GPL のコードを使っていますか？
 

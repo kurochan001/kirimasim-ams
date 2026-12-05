@@ -110,7 +110,7 @@ kirimasim is a SystemVerilog simulator and kirimaspice a SPICE simulator, and ne
 
 ### How will it grow?
 
-The [extension plan](notes/extension-plan.md) lists milestones M6–M13 with their completion criteria.
+The [extension plan](notes/extension-plan.md) lists milestones M6–M16 with their completion criteria.
 
 ### Does it use GPL code?
 

@@ -2,7 +2,7 @@
 
 [日本語](extension-plan.ja.md) · This English version is canonical. The Japanese version is its translation; where they differ, follow this one.
 
-This plan was written on 2026-12-05 from kirimasim-ams `2376826`, kirimaspice `60c52d5` and kirimasim `81e6e9f2`. Milestones are numbered from M6, continuing M1–M5 of kirimaspice's [mixed-signal co-simulation plan](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.md).
+This plan was written on 2026-12-05 from kirimasim-ams `2376826`, kirimaspice `60c52d5` and kirimasim `81e6e9f2`. The FMI milestones M14–M16 were added the same day from kirimasim-ams `5dc9757`, kirimaspice `60c52d5` and kirimasim `ea4c35ed`. Milestones are numbered from M6, continuing M1–M5 of kirimaspice's [mixed-signal co-simulation plan](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.md).
 
 ## Contents
 
@@ -18,11 +18,12 @@ This plan was written on 2026-12-05 from kirimasim-ams `2376826`, kirimaspice `6
 
 ## Summary
 
-kirimasim-ams grows from a bridge that connects one block of ideal elements one bit at a time into a bridge that, from global settings in TOML alone, replaces SystemVerilog modules with SPICE subcircuits, connects them automatically, and runs several blocks, transistors included, in regression. The work is in eight milestones, M6–M13.
+kirimasim-ams grows from a bridge that connects one block of ideal elements one bit at a time into a bridge that, from global settings in TOML alone, replaces SystemVerilog modules with SPICE subcircuits, connects them automatically, and runs several blocks, transistors included, in regression. It also packages analog blocks, digital designs and mixed-signal blocks as FMI 3 FMUs that other simulation tools can run. The work is in eleven milestones, M6–M16.
 
 - M6 (foundation and release 0.1.0) comes first. M7 (module replacement and automatic connection) and M8 (checking transistor circuits) after it widen what the bridge can be used for the most.
-- M6–M9 and M12 need nothing outside this repository. M10 and M11 need additions to kirimaspice's API, and M13 needs kirimasim's P5.6, P9, P11 and P13.
-- Every feature is done when it agrees with an analytic solution or an independent run, and when kirimasim and Icarus Verilog 13.0 agree.
+- M14–M16 package an analog block, a digital design and a mixed-signal block as FMI 3 Co-Simulation FMUs, one kind per milestone.
+- M6–M9, M12 and M14–M16 need nothing outside this repository. M10 and M11 need additions to kirimaspice's API, and M13 needs kirimasim's P5.6, P9, P11 and P13.
+- Every feature is done when it agrees with an analytic solution or an independent run, and when kirimasim and Icarus Verilog 13.0 agree. An FMU must also give the same results in two importers, the tools that load and run FMUs.
 
 ## Where the bridge stands
 
@@ -61,10 +62,11 @@ These limits were confirmed by reading `src/bridge.cpp`, the README and kirimasp
 | 13 | A mistyped plusarg starting with `+ams_` is ignored, not reported | `start()` checks six fixed names and skips everything else |
 | 14 | `+ams_delta` does not accept SPICE scale suffixes such as `250m` | It is read with `std::stod`, and any characters left after the number are an error |
 | 15 | The host's exit status can be 0 even after a bridge error | kirimasim handles `vpiFinish` by the rules of `$finish` (the VPI contract), and `$finish` exits with 0 (section 5 of the CLI specification). The tests judge by the diagnostic in the log, not by the exit status |
+| 16 | Only an HDL host can run a block through VPI. Tools that import FMUs cannot use it | The plugin's only entry point is `vlog_startup_routines`, and there is no FMI interface |
 
 ## Direction
 
-The goal is to connect real mixed-signal circuits without rewriting the testbench, run them fast, and make failures traceable. The work is in eight milestones, M6–M13.
+The goal is to connect real mixed-signal circuits without rewriting the testbench, run them fast, and make failures traceable. The work is in eleven milestones, M6–M16.
 
 ### Goals
 
@@ -73,6 +75,7 @@ The goal is to connect real mixed-signal circuits without rewriting the testbenc
 - Quantities: currents, differential voltages and threshold crossings available to the HDL (limits 4–6).
 - Speed: fewer synchronizations, with targets set only after measuring (limit 7).
 - Operation: installable, versioned, reporting misuse and failures reliably, and connected to regression and debugging tools (limits 10, 13–15).
+- Other tools: run an analog block, a digital design or a mixed-signal block from any tool that imports FMI 3 Co-Simulation FMUs (limit 16).
 
 ### Principles kept
 
@@ -84,19 +87,20 @@ The extensions keep the existing design and verification practice.
 4. Each feature has a test against an analytic solution or an independent run. kirimasim and Icarus Verilog 13.0 agree to one tick.
 5. Host VPI behavior is checked with a small probe before it is relied on. Gaps become kirimasim issues.
 6. Performance targets come after measurements, and each measurement records its environment and versions.
-7. No GPL or LGPL code is taken in. Icarus Verilog and ngspice are only run as external tools.
+7. No GPL or LGPL code is taken in. Icarus Verilog and ngspice are only run as external tools. FMUs carry the shared libraries that kirimaspice links, the LGPL ones included, unchanged and with their license texts. They never carry Icarus Verilog (E16).
 8. Users write only global settings. Connections decided automatically are checked in both directions before the run and kept in a readable form.
 
 ### Out of scope
 
 - The Verilog-AMS language, analog behavior written in HDL, and automatic insertion of connect modules by discipline. Boundary elements are inserted from TOML rules and port directions instead of disciplines (M7).
 - VHDL and commercial simulators.
-- Two processes over a socket, and kirimaspice hosting kirimasim. The bridge stays in process through VPI.
+- Two processes over a socket, and kirimaspice hosting kirimasim. The bridge stays in process through VPI. The FMUs of M15 and M16 run the HDL host as a child process of the importer. kirimasim and kirimaspice still meet only through the bridge, in that one process.
 - Connecting analog blocks to each other as circuits. Blocks exchange values through HDL signals.
+- FMI Model Exchange, Scheduled Execution, clocks, FMI 2, FMI's layered standards (FMI-LS-BUS, FMI-LS-XCP, FMI-LS-STRUCT and so on), and loading FMUs into an HDL run (E12, E13).
 
 ## Roadmap
 
-M6–M9 and M12 need only this repository; M10 and M11 wait for kirimaspice API additions and M13 for kirimasim phases. Work starts with M6, after which M7 and M8 can run in parallel.
+M6–M9, M12 and M14–M16 need only this repository. M10 and M11 wait for kirimaspice API additions, and M13 waits for kirimasim phases. Work starts with M6. After it, M7 and M8 can run in parallel, and after M7, so can M14 and M15.
 
 ```mermaid
 flowchart TB
@@ -105,6 +109,10 @@ flowchart TB
     M7 --> M9["M9 Several blocks"]
     M6 --> M8["M8 Record and replay"]
     M7 --> M12["M12 Debug output"]
+    M7 --> M14["M14 Analog FMU"]
+    M7 --> M15["M15 Digital FMU"]
+    M14 --> M16["M16 Mixed-signal FMU"]
+    M15 --> M16
   end
   subgraph spice["kirimaspice API first"]
     M10["M10 Real drives and events"]
@@ -129,8 +137,11 @@ An arrow means "must be finished first". The lower two groups wait for work in o
 | M11 | Fewer synchronizations | Breakdown measurement, multi-step lookahead, variable steps | 7 | M8; variable steps need kirimaspice session support | L |
 | M12 | Debug and regression output | A synchronization trace, JSON statistics, failing exit status | 15 | M7 | M |
 | M13 | New kirimasim features | Running alongside cocotb, P9 pause, P11 save and restore, P13 waveform viewing | 3 (manual connection) | kirimasim P5.6, P9, P11, P13 | L |
+| M14 | Analog FMU (FMI 3) | Package a module replaced in M7 as an FMI 3 Co-Simulation FMU that runs its subcircuit in kirimaspice, in process. Build the parts the three FMUs share: variable rules, `modelDescription.xml`, packaging, and tests in two importers | 16 (analog blocks) | M7 | L |
+| M15 | Digital FMU (FMI 3) | Package a SystemVerilog design as an FMU that runs kirimasim in a child process through a VPI plugin | 16 (digital designs) | M7 | L |
+| M16 | Mixed-signal FMU (FMI 3) | Package a design with replaced modules as one FMU that runs kirimasim, the bridge and kirimaspice. D/A and A/D inside it keep the bridge's timing | 16 | M14, M15 | M |
 
-Sizes are S for a day or less, M for a few days and L for a week or more. They are estimates on the same scale as kirimaspice's TODO, not measurements. Limit 11 (operating systems) is in no milestone.
+Sizes are S for a day or less, M for a few days and L for a week or more. They are estimates on the same scale as kirimaspice's TODO, not measurements. Limit 11 (operating systems) is in no milestone, and FMUs are built for the same two platforms (E17).
 
 ## Milestones in detail
 
@@ -355,9 +366,135 @@ Start each item when the kirimasim phase it needs has landed. In kirimasim's REA
 | Save and restore | P11 M5, and a kirimaspice API to save session state | Save and restore session state in VPI save and restart callbacks | A restored run gives the same transition times and voltages as an uninterrupted one |
 | Waveform viewing | P13 | A procedure to open a failed case in Surfer with its probes alongside | Digital transitions and analog probes open in one view |
 
+### FMUs: what M14–M16 share
+
+M14–M16 package three kinds of blocks as FMI 3 FMUs (Functional Mock-up Units). Then not only HDL simulators but also tools that import FMUs, called importers, can run them. The FMUs follow the latest release of FMI 3, 3.0.2 (2024-11-27), and its maintenance releases as they come (E12).
+
+Every FMU is a Co-Simulation FMU (E13). kirimaspice integrates on its own and the HDL is event driven, so neither fits Model Exchange.
+
+| FMU | Runs | Variables from | Process | Milestone |
+| --- | --- | --- | --- | --- |
+| Analog | kirimaspice, from the FMU's library | The ports and `[record]` quantities of a module replaced in M7 | The importer's | M14 |
+| Digital | kirimasim, with a VPI plugin of this repository | The ports of the design's top module | A child process | M15 |
+| Mixed-signal | kirimasim, with that plugin, the bridge and kirimaspice | The ports of the top module, with modules inside it replaced as in M7 | A child process | M16 |
+
+The three share the following parts. They are built in M14 and reused in M15 and M16.
+
+1. An `[fmu]` section in the TOML, and a generator command that writes `modelDescription.xml` and the FMU archive.
+2. Rules that make ports into FMU variables. The generator writes the resolved table into the FMU's documentation.
+
+    | Port | FMU variable | Causality |
+    | --- | --- | --- |
+    | One-bit `input` or `output` | `Boolean` (E14) | input or output |
+    | Vector `input` or `output` of up to 64 bits | An integer type of matching width and signedness (E14) | input or output |
+    | `input real` or `output real` | `Float64` | input or output |
+    | `[record]` quantity | `Float64` | output |
+    | `inout`, in the analog FMU only | A `Boolean` input for the driven value and a `Boolean` output for the sensed value. The input port named in the TOML enables the drive, as in M7 | input and output |
+
+    An FMI variable has one direction, so an `inout` port of the top module in M15 or M16 is an error at generation.
+3. Capabilities declared in `modelDescription.xml`:
+
+    | Attribute of `<CoSimulation>` | Value | Reason |
+    | --- | --- | --- |
+    | `canHandleVariableCommunicationStepSize` | `true` | The importer can place communication points at its own events |
+    | `mightReturnEarlyFromDoStep` | `true` | An output change inside a step is reported at its own time (early return) |
+    | `hasEventMode` | `true` | The importer can handle that change at the same time, in Event Mode |
+    | `canGetAndSetFMUState` | `false` | It needs state saving: a kirimaspice API for the analog side and kirimasim's P11 for the digital side, as for M13's save and restore |
+    | `canBeInstantiatedOnlyOncePerProcess` | `false` | Each instance has its own session or child process |
+    | `needsExecutionTool` | `false` | The FMU carries kirimasim and the libraries it needs (E16) |
+
+4. The archive holds:
+    - `modelDescription.xml`
+    - binaries for `x86_64-linux` and `aarch64-darwin` (E17)
+    - in `resources/`, the netlists, the generated files, the design sources and the TOML
+    - in `documentation/licenses/`, the license texts of kirimasim-ams, kirimaspice, kirimasim and every bundled library. FMI 3 defines this directory for them.
+5. Diagnostics from kirimaspice, kirimasim and the bridge go to the importer through `logMessage`. A failure returns `fmi3Error`, with the diagnostic in the log.
+6. Tests run every FMU in two independent importers, FMPy and fmusim (both BSD-2-Clause), with early return and Event Mode each on and off. The two importers must agree, as the two HDL hosts must for the bridge. `modelDescription.xml` is checked against the XML schema of FMI 3.0.2.
+
+### M14: Analog FMU
+
+Package a module replaced in M7 as an FMU. The FMU's own library runs the module's subcircuit in kirimaspice. There is no HDL host: the importer sets the D/A inputs and real drives, and reads the A/D outputs and the recorded quantities. Times are exact, with no ticks.
+
+Work:
+
+1. Build the shared parts listed above.
+2. Implement the Co-Simulation functions of FMI 3 on kirimaspice's session API (`transient.h`):
+    - `fmi3ExitInitializationMode` begins the session with `kirimaspice_transient_begin_file_configured`. It passes the inputs set in Initialization Mode, so that the operating point sees them.
+    - `fmi3DoStep` first applies the inputs set at the communication point, with `drive` and `drive_voltage`. Then it repeats `advance` and `commit` to the end of the step.
+3. Report A/D changes at their own times. A change takes effect at the crossing time plus the transport delay, which may fall in a later step.
+    - Advance no further than the earliest pending change. When a step passes it, roll back, advance to that time and commit. Then return early, with that time as `lastSuccessfulTime`.
+    - When the importer does not allow early return, the step runs to its end and the change appears there. The FMU logs that the change's time moved.
+4. A step beyond the `.tran` stop time ends with `terminateSimulation`. With `[run] stop = "hold"`, the last values are held instead (E3).
+5. `fmi3Reset` ends the session and goes back to the state after instantiation.
+6. Link the library with `libkirimaspice_c`. The FMU carries it and SuiteSparse's shared libraries in `binaries/<platform>/`, where they are found through `$ORIGIN` or `@loader_path` (E16).
+7. Add to the user manual and the reference manual how to make and use the FMU, and its variable rules.
+
+Done when:
+
+- The FMU's `modelDescription.xml` passes the schema of FMI 3.0.2, and the FMU runs in FMPy and fmusim on both CI platforms.
+- A step in a `Float64` input gives the RC response of today's `real_drive`, within that test's tolerance.
+- Sine crossings, reported by early return, agree with the analytic times within the tolerance of today's `adc_bridge` test.
+- The same D/A changes give the same node voltages at the same times, whether the importer applies them or the bridge does in an HDL run.
+- FMPy and fmusim give the same outputs at the same times, with early return and Event Mode each on and off. With early return on, every A/D change is reported at its own time.
+- Two instances in one importer process give separate responses to separate inputs.
+- The FMU runs on a CI runner where SuiteSparse is not installed.
+
+### M15: Digital FMU
+
+Package a SystemVerilog design as an FMU that runs kirimasim. kirimasim is an executable and has no library to embed yet. Library export is in its P6, and that specification has only headings so far.
+
+So the FMU's library starts kirimasim as a child process, with a VPI plugin of this repository, and the two exchange requests over a pipe (E15). The child answers one request at a time, so results still depend only on the inputs (principle 3).
+
+Work:
+
+1. Before relying on the host, check two things with a VPI probe on both hosts (principle 5):
+    - A callback can block while it waits for a request.
+    - When a value written after stopping at the end of a time slot takes effect. VPI allows no writes in the read-only region, so an input set at an early-return point may take effect one tick later at the earliest.
+
+    Fix the rule from the result and document it.
+2. Add the VPI plugin:
+    - At start, it finds the top module's ports. Then it answers requests: set inputs, run to a time, read outputs.
+    - It runs to the end of a step with `cbAfterDelay`, and watches the outputs with `cbValueChange`.
+    - An output change before the end stops the run at the end of that time slot (`cbReadOnlySynch`). The plugin answers with an early return at that time.
+3. Add the FMU library:
+    - `fmi3InstantiateCoSimulation` starts `kirimasim` from `binaries/<platform>/`, with the design in `resources/`.
+    - `fmi3Terminate` ends the run, and `fmi3FreeInstance` waits for the child.
+    - The plugin ends kirimasim when the pipe closes, so no child outlives its importer.
+4. Communication points become ticks of the design's time precision, rounded up. The FMU logs a point that is not on a tick. Early-return times are ticks.
+5. `$finish` ends the FMU's run with `terminateSimulation`. A design that does not compile fails `fmi3InstantiateCoSimulation`, with kirimasim's diagnostic in the log.
+6. Add a setting, used only by the tests, that runs the same design and plugin on Icarus Verilog 13.0. Icarus Verilog is never put in an FMU (E16).
+7. When kirimasim's P9 lands, consider replacing the plugin and the pipe with P9's control protocol (E15). It has running to a time, reading and writing values, and value-change events.
+
+Done when:
+
+- A counter and a state machine give the same outputs at the same times as when run directly in kirimasim. This holds in FMPy and fmusim, with early return and Event Mode each on and off.
+- With early return on, an output change inside a step is reported at its own tick.
+- The same tests give the same observations with kirimasim and with Icarus Verilog 13.0.
+- `$finish` inside a step ends the run with `terminateSimulation`. A design with a syntax error fails instantiation, with the diagnostic in the log.
+- Two instances run side by side, each in its own child process. No child is left after `fmi3FreeInstance`, or after the importer is killed.
+
+### M16: Mixed-signal FMU
+
+Combine M14 and M15. The child process runs kirimasim with M15's plugin and the bridge, and the design's modules are replaced by M7's shells.
+
+D/A and A/D inside the FMU keep the bridge's timing, rollback included. Only the FMU's own ports wait for communication points or early returns.
+
+Work:
+
+1. Have the generator put M7's shells, wrapper netlists and TOML in `resources/`. It puts the bridge plugin and kirimaspice's libraries in `binaries/<platform>/`.
+2. Check with a VPI probe on both hosts that M15's plugin and the bridge, loaded together, do not disturb each other's callbacks at the same time.
+3. Make the analog stop time end the FMU's run with `terminateSimulation` (limit 12). With `[run] stop = "hold"`, the HDL continues instead (E3).
+4. After M9, allow several replaced modules and instances in one FMU.
+
+Done when:
+
+- Today's SAR ADC, made a block with an `input real` for the input voltage and its 3-bit code as an output, gives the same codes at the same times as a direct run in kirimasim. This holds in FMPy and fmusim.
+- With the FMU's inputs held constant, transition times inside the FMU are the same for communication steps of 1 ns and 1 µs, and equal those of a direct run.
+- The same tests give the same observations with kirimasim and with Icarus Verilog 13.0.
+
 ## Testing and verification
 
-Every milestone repeats the verification used for M3. Four things are new: unit tests, checks of generated files, record and replay, and performance records.
+Every milestone repeats the verification used for M3. Five things are new: unit tests, checks of generated files, record and replay, performance records and FMU checks.
 
 | Stage | What | Status |
 | --- | --- | --- |
@@ -369,12 +506,13 @@ Every milestone repeats the verification used for M3. Four things are new: unit 
 | Record and replay | Compare a co-simulation with standalone kirimaspice and ngspice-47 runs | New in M8 |
 | Misuse diagnostics | Check the expected message for each configuration error | Existing |
 | Performance records | Keep `+ams_stats` results in the documentation with environment and versions | Extended in M11 |
+| FMU checks | Check `modelDescription.xml` against the schema of FMI 3.0.2. Run each FMU in FMPy and fmusim with early return and Event Mode each on and off, and on a runner without its libraries installed | New in M14 |
 
-CI keeps its two environments (Ubuntu 24.04 x86-64 and macOS 26 arm64). The kirimasim and kirimaspice revisions pinned by CI move with each release, and Nightly catches upstream changes first.
+CI keeps its two environments (Ubuntu 24.04 x86-64 and macOS 26 arm64), and FMUs are built for those two platforms, `x86_64-linux` and `aarch64-darwin` (E17). The kirimasim and kirimaspice revisions pinned by CI move with each release, and Nightly catches upstream changes first. FMPy and fmusim are pinned to versions in the same way.
 
 ## Risks and open decisions
 
-The largest risk is that M10 and later stall while waiting for other repositories. That is why M6–M9 and M12, which need only the bridge, come first.
+The largest risk is that M10, M11 and M13 stall while waiting for other repositories. That is why M6–M9 and M12, which need only the bridge, come first.
 
 ### Risks
 
@@ -390,6 +528,12 @@ The largest risk is that M10 and later stall while waiting for other repositorie
 | kirimasim evaluates parts that VPI touches on its normal path rather than fused | The digital side may run slower (not measured) | Measure whole-run time, not only callback time |
 | kirimasim's P9 and P11 are not approved | M13's timing is unknown | Keep M13's items independent and start each when it can |
 | Reserving plusargs starting with `+ams_` | A user's own plusargs starting with `+ams_` become errors from M6 | State the reservation in the reference manual and the CHANGELOG, and explain it in the error message |
+| Importers use early return and Event Mode differently | An FMU behaves differently from tool to tool | Test in two independent importers with each mode on and off, and document what happens without early return |
+| An importer process already holds other versions of libraries that an FMU carries, such as SuiteSparse | The wrong versions are used, or the process crashes | kirimaspice's C API already exports only its own symbols. Load the bundled libraries by path, and test two different FMUs in one importer process |
+| VPI allows no writes in the read-only region | An input set at an early-return point takes effect a tick late | Check with a probe on both hosts at the start of M15, and document the rule |
+| A child process outlives its importer | Stray kirimasim processes remain | The plugin ends kirimasim when the pipe closes. M15 tests this |
+| Many importers are used on Windows | The FMUs cannot be used there | E17 |
+| A new FMI release (3.0.3 and 3.1 are open milestones on GitHub) | The FMUs must follow it | 3.0.x releases are maintenance releases with no new features. FMUs made by 3.0.2 are valid by 3.0 and 3.0.1, and the other way round. Follow them, and decide on 3.1 when it is released (E12) |
 
 ### Decisions
 
@@ -406,6 +550,12 @@ The largest risk is that M10 and later stall while waiting for other repositorie
 | E9 | Per-bit pin names for vectors | `d<3>`, `d_3`, `d[3]` and so on | Decide after checking which characters kirimaspice and ngspice accept in node names. Avoid `[ ]`, which would be confused with boundary element brackets |
 | E10 | Sessions for several instances | One per instance, or one for all | One per instance (M9). With one session, any single D/A change re-solves everything |
 | E11 | Whether to keep manual connection (plusargs and `A` elements in the netlist) | Keep it, or drop it in M7 | Keep it: the existing tests and README examples use it, and it is handy for small experiments |
+| E12 | FMI version | FMI 3 only, or FMI 2.0.5 as well | Decided 2026-12-05: FMI 3, at its latest release, 3.0.2 (2024-11-27), following its maintenance releases. Recommendation for FMI 2: not now |
+| E13 | FMI interface types and features | Co-Simulation, Model Exchange, Scheduled Execution, clocks | Co-Simulation only, with early return and Event Mode. kirimaspice integrates on its own and the HDL is event driven. Consider clocks and Scheduled Execution after M16 |
+| E14 | Logic values and vectors at the FMU boundary | `Boolean`, an enumeration of 0, 1, X and Z, Boolean arrays, or integers for vectors | `Boolean` for one bit, and integers for vectors of up to 64 bits. An X or Z on an output keeps the previous value and is logged with its time and port. An enumeration of 0, 1, X and Z can be added later for chosen ports |
+| E15 | How the digital and mixed-signal FMUs run the HDL host | A VPI plugin and a pipe now; kirimasim's P9 protocol (not approved); in process once kirimasim exports a library (P6) | The plugin and a pipe now, with a protocol private to this repository. Move to P9 when it lands |
+| E16 | What an FMU carries | Every library it needs, or libraries installed on the importer's machine | Every library, so that the FMU runs on a machine where only the importer is installed. FMI 3.0.2 recommends linking dependencies statically, but static linking of LGPL code adds obligations. So KLU and BTF (LGPL-2.1-or-later) go in unchanged, as shared libraries, with their license texts. Never carry Icarus Verilog |
+| E17 | Windows binaries in FMUs | Add them, or not now | Not now (E5). Many importers are used on Windows, so after M14, consider the analog FMU first, because it does not need kirimasim. kirimasim itself supports Linux and macOS |
 
 ## Next steps
 
@@ -413,7 +563,8 @@ The first checkpoint is M6 done and v0.1.0 tagged. In parallel, finish the probe
 
 - [x] Put this plan in `docs/notes/` (2026-12-05)
 - [x] Settle on TOML for settings, with signal bindings decided automatically (E2, 2026-12-05)
-- [ ] Decide E3–E11
+- [x] Package analog, digital and mixed-signal blocks as FMI 3 FMUs, at FMI 3.0.2 (E12, 2026-12-05)
+- [ ] Decide E3–E11 and E13–E17
 - [ ] Split `src/bridge.cpp` and add unit tests with a fake VPI (M6)
 - [ ] Catch unknown `+ams_` plusargs, accept scale factors in `+ams_delta`, and investigate the exit status after errors on both hosts (M6)
 - [ ] Add `install()`, a version and a CHANGELOG, and tag v0.1.0 (M6)
@@ -421,11 +572,15 @@ The first checkpoint is M6 done and v0.1.0 tagged. In parallel, finish the probe
 - [ ] Check which characters kirimaspice and ngspice accept in node names (E9, preparing M7)
 - [ ] Open kirimaspice issues for M10's four APIs and for variable steps in sessions
 - [ ] Break down `+ams_stats` and measure the current three circuits (preparing M11)
+- [ ] Run the Reference FMUs in FMPy and fmusim on both CI platforms (preparing M14)
+- [ ] Check, with a VPI probe on both hosts, blocking in a callback, and when a write made after the read-only region takes effect (preparing M15)
 
 ## Sources
 
-The `main` branches of the three repositories were read on 2026-12-05. The commit read is in parentheses.
+The `main` branches of the three repositories were read on 2026-12-05. The commit read is in parentheses. For M14–M16 they were read again the same day, and the FMI sources below were read on GitHub.
 
 - kirimasim-ams (`2376826`): [README](../../README.md), [src/bridge.cpp](../../src/bridge.cpp), [tests/compare.py](../../tests/compare.py), [CI definition](../../.github/workflows/build-test.yml)
 - kirimaspice (`60c52d5`): [mixed-signal co-simulation plan](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.md), [MIXED_SIGNAL](https://github.com/kurochan001/kirimaspice/blob/main/docs/MIXED_SIGNAL.md), [transient.h](https://github.com/kurochan001/kirimaspice/blob/main/include/kirimaspice/transient.h), [TODO](https://github.com/kurochan001/kirimaspice/blob/main/TODO.md)
 - kirimasim (`81e6e9f2`): [README](https://github.com/kurochan001/kirimasim/blob/main/README.md), [VPI execution scope](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/vpi-execution.md), [P5 plan](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p5-plan.md), [P8 plan](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p8-design-introspection-plan.md), [P9 plan](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p9-simulation-control-plan.md), [P11 plan](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p11-checkpoint-triage-plan.md), [P13 plan](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p13-waveform-viewer-plan.md), [THIRD_PARTY_NOTICES](https://github.com/kurochan001/kirimasim/blob/main/THIRD_PARTY_NOTICES.md)
+- For M14–M16: kirimasim-ams (`5dc9757`) [src/bridge.cpp](../../src/bridge.cpp); kirimaspice (`60c52d5`) [transient.h](https://github.com/kurochan001/kirimaspice/blob/main/include/kirimaspice/transient.h) and the SuiteSparse section of [CMakeLists.txt](https://github.com/kurochan001/kirimaspice/blob/main/CMakeLists.txt); kirimasim (`ea4c35ed`) [README](https://github.com/kurochan001/kirimasim/blob/main/README.md), [P9 plan](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p9-simulation-control-plan.md), [LIB_EXPORT_SPEC](https://github.com/kurochan001/kirimasim/blob/main/docs/spec/LIB_EXPORT_SPEC.md), [THIRD_PARTY_NOTICES](https://github.com/kurochan001/kirimasim/blob/main/THIRD_PARTY_NOTICES.md)
+- FMI: the [FMI 3.0.2 specification](https://fmi-standard.org/docs/3.0.2/) (its schema and section 2.5 on distribution) and [releases](https://github.com/modelica/fmi-standard/releases), where 3.0.3 and 3.1 are open milestones; [FMPy](https://github.com/CATIA-Systems/FMPy) 0.3.32; [fmusim](https://github.com/modelica/fmusim) 0.17.0; [Reference FMUs](https://github.com/modelica/Reference-FMUs) 0.0.42; the layered standards [FMI-LS-BUS](https://github.com/modelica/fmi-ls-bus) 1.0.0, [FMI-LS-XCP](https://github.com/modelica/fmi-ls-xcp) 1.0.0 and [FMI-LS-STRUCT](https://github.com/modelica/fmi-ls-struct) 1.0.0

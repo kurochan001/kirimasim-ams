@@ -208,7 +208,7 @@ macOS 27.2.1 arm64 と Ubuntu 24.04.5 aarch64 で、両方の CTest スイート
 - [リファレンスマニュアル](docs/REFERENCE_MANUAL.ja.md)：plusarg、境界素子、同期の規則、統計の出力、診断メッセージ、ビルドのオプション
 - [用語集](docs/GLOSSARY.ja.md)：文書で使う用語
 - [FAQ](docs/FAQ.ja.md)：使う前に、つなぎ方、結果と時間、速さについてよくある質問
-- [拡張計画](docs/notes/extension-plan.ja.md)：M6〜M13 のマイルストーンと完了の条件
+- [拡張計画](docs/notes/extension-plan.ja.md)：M6〜M16 のマイルストーンと完了の条件
 
 ## ライセンス
 

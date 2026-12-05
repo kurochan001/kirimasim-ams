@@ -2,7 +2,7 @@
 
 [English](extension-plan.md) · この文書は英語版を正とします。日本語版はその訳で、両者が食い違う場合は英語版に従います。
 
-この計画は 2026-12-05 に、kirimasim-ams `2376826`、kirimaspice `60c52d5`、kirimasim `81e6e9f2` を読んで作成しました。マイルストーンの番号は、kirimaspice の[デジタル・アナログ混在シミュレーションの開発計画](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.ja.md)の M1〜M5 に続けて M6 からとします。
+この計画は 2026-12-05 に、kirimasim-ams `2376826`、kirimaspice `60c52d5`、kirimasim `81e6e9f2` を読んで作成しました。FMI のマイルストーン M14〜M16 は同じ日に、kirimasim-ams `5dc9757`、kirimaspice `60c52d5`、kirimasim `ea4c35ed` を読んで足しました。マイルストーンの番号は、kirimaspice の[デジタル・アナログ混在シミュレーションの開発計画](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.ja.md)の M1〜M5 に続けて M6 からとします。
 
 ## 目次
 
@@ -18,11 +18,12 @@
 
 ## 要約
 
-kirimasim-ams を、理想素子の 1 ブロックを 1 ビットずつつなぐブリッジから、TOML の全体設定だけで SystemVerilog のモジュールを SPICE のサブサーキットに置き換えて自動でつなぎ、トランジスタを含む複数のブロックを回帰テストに載せられるブリッジへ広げます。M6〜M13 の 8 段階で進めます。
+kirimasim-ams を、理想素子の 1 ブロックを 1 ビットずつつなぐブリッジから、TOML の全体設定だけで SystemVerilog のモジュールを SPICE のサブサーキットに置き換えて自動でつなぎ、トランジスタを含む複数のブロックを回帰テストに載せられるブリッジへ広げます。あわせて、アナログのブロック、デジタルの設計、混在のブロックを FMI 3 の FMU にし、ほかのシミュレーションツールから動かせるようにします。M6〜M16 の 11 段階で進めます。
 
 - 最初は M6（土台とリリース 0.1.0）です。続く M7（モジュールの置き換えと自動接続）と M8（トランジスタ回路の照合）が、使える範囲を最も広げます。
-- M6〜M9 と M12 はこのリポジトリだけで進められます。M10 と M11 は kirimaspice の API 追加、M13 は kirimasim の P5.6・P9・P11・P13 が前提です。
-- どの機能も、解析解か別の実行との照合と、kirimasim・Icarus Verilog 13.0 の一致を完了の条件にします。
+- M14〜M16 は、アナログのブロック、デジタルの設計、混在のブロックを、1 段階に 1 種類ずつ FMI 3 の Co-Simulation 型の FMU にします。
+- M6〜M9、M12、M14〜M16 はこのリポジトリだけで進められます。M10 と M11 は kirimaspice の API 追加、M13 は kirimasim の P5.6・P9・P11・P13 が前提です。
+- どの機能も、解析解か別の実行との照合と、kirimasim・Icarus Verilog 13.0 の一致を完了の条件にします。FMU は、2 つのインポーター（FMU を読み込んで動かすツール）で同じ結果になることも条件にします。
 
 ## 現状の整理
 
@@ -61,10 +62,11 @@ kirimasim-ams は、kirimaspice の過渡解析セッションを VPI でつな�
 | 13 | `+ams_` で始まる plusarg を打ち間違えても、エラーにならず無視される | `start()` は決まった 6 つの名前だけを調べ、ほかは読み飛ばす |
 | 14 | `+ams_delta` は SPICE の倍率の接尾辞（`250m` など）を受け付けない | `std::stod` で読み、数の後ろに文字が残るとエラーにする |
 | 15 | ブリッジのエラーでも、ホストの終了コードが 0 になることがある | kirimasim は `vpiFinish` を `$finish` と同じ規則で扱い（VPI の取り決め）、`$finish` はコード 0 で終わる（CLI 仕様の 5 節）。テストは終了コードでなく、ログの診断メッセージで判定している |
+| 16 | ブロックを動かせるのは、VPI を通した HDL のホストだけ。FMU を読み込むツールからは使えない | プラグインの入口は `vlog_startup_routines` だけで、FMI のインターフェースがない |
 
 ## 拡張の方針
 
-拡張の目標は、実際の混在回路を、テストベンチを書き換えずにつなぎ、速く回し、原因を追えるようにすることです。M6〜M13 の 8 つのマイルストーンで進めます。
+拡張の目標は、実際の混在回路を、テストベンチを書き換えずにつなぎ、速く回し、原因を追えるようにすることです。M6〜M16 の 11 のマイルストーンで進めます。
 
 ### 目標
 
@@ -73,6 +75,7 @@ kirimasim-ams は、kirimaspice の過渡解析セッションを VPI でつな�
 - 量：電流、差動電圧、しきい値の交差を HDL から扱う（制約 4〜6）。
 - 速さ：同期の回数を減らす。目標値は測ってから置く（制約 7）。
 - 運用：インストールでき、版があり、誤った使い方と失敗を確実に知らせ、回帰テストとデバッグの道具につながる（制約 10、13〜15）。
+- ほかのツール：アナログのブロック、デジタルの設計、混在のブロックを、FMI 3 の Co-Simulation 型の FMU を読み込めるツールなら、どれからでも動かせる（制約 16）。
 
 ### 守る原則
 
@@ -84,19 +87,20 @@ kirimasim-ams は、kirimaspice の過渡解析セッションを VPI でつな�
 4. 機能ごとに、解析解か別の実行と照合するテストを持つ。kirimasim と Icarus Verilog 13.0 の観測は 1 目盛りまで一致させる。
 5. ホストの VPI の挙動は、使う前に小さなプローブで確かめる。足りなければ kirimasim に Issue を立てる。
 6. 性能は測ってから目標を置く。実測値には環境と版を添える。
-7. GPL・LGPL のコードは取り込まない。Icarus Verilog と ngspice は外部のツールとして実行するだけにする。
+7. GPL・LGPL のコードは取り込まない。Icarus Verilog と ngspice は外部のツールとして実行するだけにする。FMU には、kirimaspice がリンクする共有ライブラリを、LGPL のものも含めて手を加えずに、ライセンス文書と一緒に入れる。Icarus Verilog は FMU に入れない（E16）。
 8. 利用者が書くのは全体の設定だけにする。自動で決めた接続は、実行の前に両方向で突き合わせ、読める形で残す。
 
 ### やらないこと
 
 - Verilog-AMS の言語、HDL で書くアナログの振る舞い、ディシプリンによるコネクトモジュールの自動挿入。境界素子は、ディシプリンではなく、TOML の規則とポートの向きで入れる（M7）。
 - VHDL と商用シミュレータ。
-- ソケットでつなぐ 2 プロセス構成と、kirimaspice が kirimasim を抱える構成。VPI のプロセス内ブリッジを続ける。
+- ソケットでつなぐ 2 プロセス構成と、kirimaspice が kirimasim を抱える構成。VPI のプロセス内ブリッジを続ける。M15 と M16 の FMU は、HDL のホストをインポーターの子プロセスとして動かす。それでも kirimasim と kirimaspice が出会うのは、そのプロセスの中のブリッジだけである。
 - アナログブロックどうしを回路として直接つなぐこと。ブロック間のやり取りは HDL の信号を通す。
+- FMI の Model Exchange、Scheduled Execution、クロック、FMI 2、FMI の階層化規格（FMI-LS-BUS、FMI-LS-XCP、FMI-LS-STRUCT など）、FMU を HDL の実行に読み込むこと（E12、E13）。
 
 ## ロードマップ
 
-M6〜M9 と M12 はこのリポジトリだけで進められ、M10・M11 は kirimaspice の API 追加、M13 は kirimasim のフェーズ完了が先に要ります。着手は M6 からで、M7 と M8 は M6 の後に並行できます。
+M6〜M9、M12、M14〜M16 はこのリポジトリだけで進められます。M10・M11 は kirimaspice の API 追加が、M13 は kirimasim のフェーズ完了が先に要ります。着手は M6 からです。M6 の後は M7 と M8 を、M7 の後は M14 と M15 を並行できます。
 
 ```mermaid
 flowchart TB
@@ -105,6 +109,10 @@ flowchart TB
     M7 --> M9["M9 複数ブロック"]
     M6 --> M8["M8 記録・再生"]
     M7 --> M12["M12 デバッグ出力"]
+    M7 --> M14["M14 アナログの FMU"]
+    M7 --> M15["M15 デジタルの FMU"]
+    M14 --> M16["M16 混在の FMU"]
+    M15 --> M16
   end
   subgraph spice["kirimaspice の API 追加が先"]
     M10["M10 実数と事象"]
@@ -129,8 +137,11 @@ flowchart TB
 | M11 | 同期の削減 | 内訳の計測、複数ステップの先読み、可変刻み | 7 | M8、可変刻みは kirimaspice のセッション対応 | L |
 | M12 | デバッグと回帰への出力 | 同期の記録、統計の JSON、失敗の終了コード | 15 | M7 | M |
 | M13 | kirimasim の新機能との連携 | cocotb との同居、P9 の一時停止、P11 の保存と復元、P13 の波形表示 | 3（手動の接続） | kirimasim の P5.6・P9・P11・P13 | L |
+| M14 | アナログの FMU（FMI 3） | M7 で置き換えたモジュールを、サブサーキットを kirimaspice でプロセス内で動かす FMI 3 の Co-Simulation 型 FMU にする。3 種類の FMU に共通の部分（変数の規則、`modelDescription.xml`、パッケージ化、2 つのインポーターでのテスト）を作る | 16（アナログのブロック） | M7 | L |
+| M15 | デジタルの FMU（FMI 3） | SystemVerilog の設計を、kirimasim を VPI プラグイン付きの子プロセスで動かす FMU にする | 16（デジタルの設計） | M7 | L |
+| M16 | 混在の FMU（FMI 3） | モジュールを置き換えた設計を、kirimasim・ブリッジ・kirimaspice を動かす 1 つの FMU にする。中の D/A と A/D はブリッジの時刻の精度を保つ | 16 | M14、M15 | M |
 
-規模は S が 1 日以内、M が数日、L が 1 週間以上です。kirimaspice の TODO と同じ目盛りの見積もりで、測った値ではありません。制約 11（対応 OS）は、どのマイルストーンにも入れていません。
+規模は S が 1 日以内、M が数日、L が 1 週間以上です。kirimaspice の TODO と同じ目盛りの見積もりで、測った値ではありません。制約 11（対応 OS）は、どのマイルストーンにも入れていません。FMU も同じ 2 つのプラットフォーム向けに作ります（E17）。
 
 ## 各マイルストーンの詳細
 
@@ -355,9 +366,135 @@ kirimasim 側のフェーズが入った時点で、対応する項目に着手�
 | 保存と復元 | P11 M5 と、kirimaspice のセッション状態の保存 API | VPI の保存・再開コールバックでセッションの状態を保存し復元する | 復元後の実行が、通しの実行と同じ遷移時刻と電圧を出す |
 | 波形表示 | P13 | 失敗したケースを、関係するプローブを並べて Surfer で開く手順 | デジタルの遷移とアナログのプローブを 1 画面で開ける |
 
+### M14〜M16 に共通の FMU の作り
+
+M14〜M16 では、3 種類のブロックを FMI 3 の FMU（Functional Mock-up Unit）にします。こうすると、HDL のシミュレータだけでなく、FMU を読み込むツール（インポーター）からも動かせます。従う版は FMI 3 の最新リリースの 3.0.2（2024-11-27）で、保守リリースが出たらそれにも従います（E12）。
+
+FMU はすべて Co-Simulation 型にします（E13）。kirimaspice は自分で時間積分をし、HDL はイベント駆動なので、どちらも Model Exchange 型には合いません。
+
+| FMU | 動かすもの | 変数の元 | プロセス | マイルストーン |
+| --- | --- | --- | --- | --- |
+| アナログ | kirimaspice（FMU のライブラリから） | M7 で置き換えたモジュールのポートと `[record]` の量 | インポーターのプロセス | M14 |
+| デジタル | kirimasim（このリポジトリの VPI プラグイン付き） | 設計のトップモジュールのポート | 子プロセス | M15 |
+| 混在 | kirimasim（同じプラグイン、ブリッジ、kirimaspice 付き） | トップモジュールのポート。中のモジュールは M7 と同じく置き換える | 子プロセス | M16 |
+
+次の部分は 3 種類で共通です。M14 で作り、M15 と M16 で使い回します。
+
+1. TOML の `[fmu]` 節と、`modelDescription.xml` と FMU のアーカイブを書く生成ツールのコマンド。
+2. ポートを FMU の変数にする規則。生成ツールは、解決した対応表を FMU の文書に書く。
+
+    | ポート | FMU の変数 | 向き（causality） |
+    | --- | --- | --- |
+    | 1 ビットの `input`・`output` | `Boolean`（E14） | 入力・出力 |
+    | 64 ビットまでのベクタの `input`・`output` | 幅と符号の合う整数型（E14） | 入力・出力 |
+    | `input real`・`output real` | `Float64` | 入力・出力 |
+    | `[record]` の量 | `Float64` | 出力 |
+    | `inout`（アナログの FMU だけ） | 駆動する値の `Boolean` 入力と、読み取った値の `Boolean` 出力。M7 と同じく、TOML に名前を書いた入力ポートで駆動を有効にする | 入力と出力 |
+
+    FMI の変数の向きは 1 つなので、M15 と M16 でトップモジュールに `inout` ポートがあれば、生成のときにエラーにする。
+3. `modelDescription.xml` で宣言する能力：
+
+    | `<CoSimulation>` の属性 | 値 | 理由 |
+    | --- | --- | --- |
+    | `canHandleVariableCommunicationStepSize` | `true` | インポーターが、自分のイベントの時刻に通信点を置ける |
+    | `mightReturnEarlyFromDoStep` | `true` | ステップの途中で出力が変わったら、その時刻で知らせる（早期リターン、early return） |
+    | `hasEventMode` | `true` | インポーターが、その変化を同じ時刻にイベントモード（Event Mode）で処理できる |
+    | `canGetAndSetFMUState` | `false` | 状態の保存が要る。アナログ側は kirimaspice の API、デジタル側は kirimasim の P11 で、M13 の保存と復元と同じものを待つ |
+    | `canBeInstantiatedOnlyOncePerProcess` | `false` | インスタンスごとに、セッションか子プロセスを別に持つ |
+    | `needsExecutionTool` | `false` | FMU が kirimasim と、必要なライブラリを持つ（E16） |
+
+4. アーカイブに入れるもの：
+    - `modelDescription.xml`
+    - `x86_64-linux` と `aarch64-darwin` のバイナリ（E17）
+    - `resources/` に、ネットリスト、生成したファイル、設計のソース、TOML
+    - `documentation/licenses/` に、kirimasim-ams、kirimaspice、kirimasim と、同梱するすべてのライブラリのライセンス文書。FMI 3 がそのために決めているディレクトリである。
+5. kirimaspice、kirimasim、ブリッジの診断メッセージは、`logMessage` でインポーターに渡す。失敗したら、診断メッセージをログに出して `fmi3Error` を返す。
+6. テストでは、どの FMU も、独立した 2 つのインポーター FMPy と fmusim（どちらも BSD-2-Clause）で動かす。早期リターンとイベントモードは、それぞれ有効と無効の両方で試す。ブリッジで 2 つの HDL のホストを一致させるのと同じく、2 つのインポーターの結果を一致させる。`modelDescription.xml` は FMI 3.0.2 の XML スキーマで検査する。
+
+### M14・アナログの FMU
+
+M7 で置き換えたモジュールを FMU にします。モジュールのサブサーキットは、FMU 自身のライブラリが kirimaspice で動かします。HDL のホストはありません。インポーターが D/A の入力と実数の駆動を与え、A/D の出力と記録する量を読みます。時刻は目盛りに丸めず、そのまま扱います。
+
+作業：
+
+1. 上に挙げた共通の部分を作る。
+2. FMI 3 の Co-Simulation の関数を、kirimaspice のセッション API（`transient.h`）の上に実装する。
+    - `fmi3ExitInitializationMode` は、`kirimaspice_transient_begin_file_configured` でセッションを始める。初期化モード（Initialization Mode）で設定された入力を渡し、動作点がそれを使うようにする。
+    - `fmi3DoStep` は、まず通信点で設定された入力を `drive` と `drive_voltage` で与える。そのあと、ステップの終わりまで `advance` と `commit` を繰り返す。
+3. A/D の変化を、それぞれの時刻で知らせる。変化が効くのは交差時刻に伝達遅延を足した時刻で、後のステップに入ることもある。
+    - いちばん早い未処理の変化より先には進まない。ステップがその時刻を越えたら、巻き戻してその時刻まで進め、確定する。そのあと、その時刻を `lastSuccessfulTime` にして早期リターンする。
+    - インポーターが早期リターンを許さないときは、ステップの終わりまで進め、変化はそこで出す。変化の時刻がずれたことをログに書く。
+4. `.tran` の終了時刻を越えるステップは、`terminateSimulation` で終える。`[run] stop = "hold"` のときは、代わりに最後の値を保つ（E3）。
+5. `fmi3Reset` はセッションを終え、インスタンス生成の直後の状態に戻す。
+6. ライブラリを `libkirimaspice_c` とリンクする。FMU には、それと SuiteSparse の共有ライブラリを `binaries/<プラットフォーム>/` に入れ、`$ORIGIN` か `@loader_path` で見つかるようにする（E16）。
+7. FMU の作り方と使い方、変数の規則を、ユーザーマニュアルとリファレンスマニュアルに書く。
+
+完了の条件：
+
+- FMU の `modelDescription.xml` が FMI 3.0.2 のスキーマに合格し、FMU が両方の CI のプラットフォームで FMPy と fmusim の両方で動く。
+- `Float64` の入力を階段状に変えると、今の `real_drive` と同じ RC の応答が、そのテストの許容差の中で出る。
+- 早期リターンで知らせる正弦波の交差時刻が、今の `adc_bridge` のテストの許容差の中で解析解と一致する。
+- 同じ D/A の変化を、インポーターが与えても、HDL の実行の中でブリッジが与えても、同じ時刻に同じ節点電圧になる。
+- FMPy と fmusim が、早期リターンとイベントモードのそれぞれ有効・無効で、同じ時刻に同じ出力を出す。早期リターンが有効なら、A/D の変化はすべてそれぞれの時刻で知らされる。
+- 1 つのインポーターのプロセスの中の 2 つのインスタンスが、別々の入力に別々の応答を出す。
+- SuiteSparse を入れていない CI のランナーで FMU が動く。
+
+### M15・デジタルの FMU
+
+SystemVerilog の設計を、kirimasim で動かす FMU にします。kirimasim は実行ファイルで、組み込み用のライブラリはまだありません。ライブラリの書き出しは kirimasim の P6 にあり、その仕様は見出しだけです。
+
+そこで、FMU のライブラリは、このリポジトリの VPI プラグインを付けて kirimasim を子プロセスとして起動し、パイプで要求をやり取りします（E15）。子プロセスは要求に 1 つずつ答えるので、結果は入力だけで決まるという原則 3 は保たれます。
+
+作業：
+
+1. ホストの挙動に頼る前に、次の 2 点を VPI プローブで両ホストについて確かめる（原則 5）。
+    - コールバックの中で、要求を待って止まっていられること。
+    - タイムスロットの終わりで止まった後に書いた値が、いつ効くか。VPI は読み取り専用の領域での書き込みを許さないので、早期リターンした時刻に設定された入力は、早くても 1 目盛り後に効く可能性がある。
+
+    結果から規則を決め、文書に書く。
+2. VPI プラグインを足す。
+    - 開始時にトップモジュールのポートを探し、そのあと要求に答える。要求は、入力の設定、指定した時刻までの実行、出力の読み出し。
+    - ステップの終わりまでは `cbAfterDelay` で進め、出力は `cbValueChange` で見張る。
+    - 終わりより前に出力が変わったら、そのタイムスロットの終わり（`cbReadOnlySynch`）で実行を止め、その時刻での早期リターンとして答える。
+3. FMU のライブラリを足す。
+    - `fmi3InstantiateCoSimulation` は、`binaries/<プラットフォーム>/` の `kirimasim` を、`resources/` の設計を渡して起動する。
+    - `fmi3Terminate` で実行を終え、`fmi3FreeInstance` で子プロセスの終了を待つ。
+    - パイプが閉じたらプラグインが kirimasim を終わらせるので、子プロセスがインポーターより長く残ることはない。
+4. 通信点は、設計の時間精度の目盛りに切り上げる。目盛りに乗らない通信点は、FMU がログに書く。早期リターンの時刻は目盛りに乗る。
+5. `$finish` で、FMU の実行を `terminateSimulation` で終える。コンパイルできない設計では、kirimasim の診断メッセージをログに出して `fmi3InstantiateCoSimulation` を失敗させる。
+6. 同じ設計とプラグインを Icarus Verilog 13.0 で動かす、テスト専用の設定を足す。Icarus Verilog は FMU に入れない（E16）。
+7. kirimasim の P9 が入ったら、プラグインとパイプを P9 の制御プロトコルに置き換えることを検討する（E15）。P9 には、指定した時刻までの実行、値の読み書き、値の変化の通知がある。
+
+完了の条件：
+
+- カウンタと状態機械が、kirimasim で直接動かしたときと同じ時刻に同じ出力を出す。FMPy と fmusim の両方で、早期リターンとイベントモードのそれぞれ有効・無効で成り立つ。
+- 早期リターンが有効なら、ステップの途中の出力の変化が、それぞれの目盛りで知らされる。
+- 同じテストが、kirimasim と Icarus Verilog 13.0 で同じ観測になる。
+- ステップの途中の `$finish` で、実行が `terminateSimulation` で終わる。構文エラーのある設計では、診断メッセージがログに出てインスタンスの生成が失敗する。
+- 2 つのインスタンスが、それぞれの子プロセスで並んで動く。`fmi3FreeInstance` の後も、インポーターを強制終了した後も、子プロセスが残らない。
+
+### M16・混在の FMU
+
+M14 と M15 を組み合わせます。子プロセスで、M15 のプラグインとブリッジを付けた kirimasim を動かし、設計の中のモジュールは M7 の殻に置き換えます。
+
+FMU の中の D/A と A/D は、巻き戻しも含めて、ブリッジの時刻の精度を保ちます。通信点か早期リターンを待つのは、FMU 自身のポートだけです。
+
+作業：
+
+1. 生成ツールが、M7 の殻、包みのネットリスト、TOML を `resources/` に入れる。ブリッジのプラグインと kirimaspice のライブラリは `binaries/<プラットフォーム>/` に入れる。
+2. M15 のプラグインとブリッジを一緒に読み込んでも、同じ時刻のコールバックが互いを乱さないことを、VPI プローブで両ホストについて確かめる。
+3. アナログの終了時刻で、FMU の実行を `terminateSimulation` で終える（制約 12）。`[run] stop = "hold"` のときは、代わりに HDL を続ける（E3）。
+4. M9 の後で、1 つの FMU の中に、置き換えたモジュールとインスタンスを複数置けるようにする。
+
+完了の条件：
+
+- 今の SAR ADC を、入力電圧を `input real`、3 ビットのコードを出力にしたブロックにすると、kirimasim で直接動かしたときと同じ時刻に同じコードを出す。FMPy と fmusim の両方で成り立つ。
+- FMU の入力を一定に保つと、FMU の中の遷移時刻が、通信ステップ 1 ns と 1 µs で同じになり、直接動かしたときとも一致する。
+- 同じテストが、kirimasim と Icarus Verilog 13.0 で同じ観測になる。
+
 ## テストと検証の進め方
 
-M3 で使った検証の手順を、すべてのマイルストーンで繰り返します。新しく足すのは、単体テスト、生成物の照合、記録・再生、性能の記録の 4 つです。
+M3 で使った検証の手順を、すべてのマイルストーンで繰り返します。新しく足すのは、単体テスト、生成物の照合、記録・再生、性能の記録、FMU の検査の 5 つです。
 
 | 段階 | やること | 位置づけ |
 | --- | --- | --- |
@@ -369,12 +506,13 @@ M3 で使った検証の手順を、すべてのマイルストーンで繰り�
 | 記録・再生 | 協調実行を、単体の kirimaspice と ngspice-47 の実行と比べる | M8 で新設 |
 | 誤用の診断 | 設定の誤りごとに、期待するメッセージを確かめる | 既存の方法 |
 | 性能の記録 | `+ams_stats` の結果を、環境と版を添えて文書に残す | M11 で拡張 |
+| FMU の検査 | `modelDescription.xml` を FMI 3.0.2 のスキーマで検査する。各 FMU を、FMPy と fmusim で、早期リターンとイベントモードのそれぞれ有効・無効で動かし、必要なライブラリを入れていないランナーでも動かす | M14 で新設 |
 
-CI は今の 2 環境（Ubuntu 24.04 x86-64 と macOS 26 arm64）を保ちます。CI が固定する kirimasim と kirimaspice のリビジョンはリリースごとに動かし、上流の変化は Nightly で先に検出します。
+CI は今の 2 環境（Ubuntu 24.04 x86-64 と macOS 26 arm64）を保ち、FMU もその 2 つのプラットフォーム（`x86_64-linux` と `aarch64-darwin`）向けに作ります（E17）。CI が固定する kirimasim と kirimaspice のリビジョンはリリースごとに動かし、上流の変化は Nightly で先に検出します。FMPy と fmusim も、同じように版を固定します。
 
 ## リスクと未決事項
 
-最大のリスクは、他リポジトリ待ちで M10 以降が止まることです。ブリッジだけで進む M6〜M9 と M12 を先に置いたのは、そのためです。
+最大のリスクは、他リポジトリ待ちで M10、M11、M13 が止まることです。ブリッジだけで進む M6〜M9 と M12 を先に置いたのは、そのためです。
 
 ### リスク
 
@@ -390,6 +528,12 @@ CI は今の 2 環境（Ubuntu 24.04 x86-64 と macOS 26 arm64）を保ちます
 | VPI が関わる部分は kirimasim が融合評価でなく通常の経路で評価する | デジタル側の実行が遅くなる可能性がある（未計測） | コールバック時間だけでなく、実行全体の時間を測る |
 | kirimasim の P9 と P11 が未承認 | M13 の時期が読めない | M13 は項目ごとに独立させ、入ったものから着手する |
 | `+ams_` で始まる plusarg を予約する | 利用者が `+ams_` で始まる独自の plusarg を使っていると、M6 からエラーになる | 予約をリファレンスマニュアルと CHANGELOG に書き、エラーメッセージで理由を示す |
+| 早期リターンとイベントモードの使い方がインポーターで違う | ツールによって FMU の振る舞いが変わる | 独立した 2 つのインポーターで、それぞれの機能の有効・無効を試す。早期リターンがないときに何が起きるかを文書に書く |
+| FMU が持つライブラリ（SuiteSparse など）の別の版を、インポーターのプロセスがすでに読み込んでいる | 違う版が使われる。またはプロセスが落ちる | kirimaspice の C API は、すでに自分のシンボルだけを公開している。同梱したライブラリはパスで読み込み、別々の FMU 2 つを 1 つのインポーターのプロセスで試す |
+| VPI は読み取り専用の領域での書き込みを許さない | 早期リターンした時刻に設定した入力が、1 目盛り遅れて効く | M15 の最初にプローブで両ホストについて確かめ、規則を文書に書く |
+| 子プロセスがインポーターより長く残る | kirimasim のプロセスが取り残される | パイプが閉じたらプラグインが kirimasim を終わらせる。M15 でテストする |
+| 多くのインポーターは Windows で使われる | そこでは FMU を使えない | E17 |
+| FMI の新しいリリース（GitHub では 3.0.3 と 3.1 のマイルストーンが開いている） | FMU を追従させる必要がある | 3.0.x は新機能のない保守リリースで、3.0.2 で作った FMU は 3.0 と 3.0.1 でも有効、その逆も成り立つ。3.0.x には追従し、3.1 は出てから決める（E12） |
 
 ### 決めること
 
@@ -406,6 +550,12 @@ CI は今の 2 環境（Ubuntu 24.04 x86-64 と macOS 26 arm64）を保ちます
 | E9 | ベクタのビットごとのピン名 | `d<3>`、`d_3`、`d[3]` など | kirimaspice と ngspice がノード名に使える文字を確かめてから決める。`[ ]` は境界素子の角かっこと紛れるので避ける |
 | E10 | 複数のインスタンスのセッション | インスタンスごと。または 1 つにまとめる | インスタンスごと（M9）。1 つにまとめると、どれか 1 つの D/A の変化で全体を解き直すため |
 | E11 | 手動の接続（plusarg とネットリストの `A` 素子）を残すか | 残す。または M7 でやめる | 残す。既存のテストと README の例が使っていて、小さな実験には手軽なため |
+| E12 | FMI の版 | FMI 3 だけ。または FMI 2.0.5 も | 2026-12-05 に決定：FMI 3 の最新リリース 3.0.2（2024-11-27）に従い、保守リリースにも追従する。FMI 2 のおすすめ：今は対応しない |
+| E13 | FMI のインターフェースの種類と機能 | Co-Simulation、Model Exchange、Scheduled Execution、クロック | Co-Simulation だけにし、早期リターンとイベントモードを使う。kirimaspice は自分で時間積分をし、HDL はイベント駆動のため。クロックと Scheduled Execution は M16 の後で検討する |
+| E14 | FMU の境界での論理値とベクタ | `Boolean`、0・1・X・Z の列挙型、`Boolean` の配列、ベクタを整数にする | 1 ビットは `Boolean`、64 ビットまでのベクタは整数にする。出力が X か Z になったら前の値を保ち、時刻とポートをログに書く。0・1・X・Z の列挙型は、後で選んだポートに足せる |
+| E15 | デジタルと混在の FMU で HDL のホストを動かす方法 | 今は VPI プラグインとパイプ。kirimasim の P9 のプロトコル（未承認）。kirimasim がライブラリを書き出せるようになったらプロセス内（P6） | 今はプラグインとパイプにし、プロトコルはこのリポジトリの中だけのものにする。P9 が入ったら移る |
+| E16 | FMU に入れるもの | 必要なライブラリをすべて入れる。またはインポーターのマシンに入っているものを使う | すべて入れ、インポーターだけを入れたマシンで FMU が動くようにする。FMI 3.0.2 は依存先を静的にリンクするよう勧めているが、LGPL のコードを静的にリンクすると義務が増える。そこで KLU と BTF（LGPL-2.1-or-later）は、手を加えずに共有ライブラリのまま、ライセンス文書と一緒に入れる。Icarus Verilog は入れない |
+| E17 | FMU の Windows 用バイナリ | 足す。または今は足さない | 今は足さない（E5）。多くのインポーターは Windows で使われるので、M14 の後に、kirimasim を使わないアナログの FMU から検討する。kirimasim 自体が対応している OS は Linux と macOS |
 
 ## 次の一手
 
@@ -413,7 +563,8 @@ CI は今の 2 環境（Ubuntu 24.04 x86-64 と macOS 26 arm64）を保ちます
 
 - [x] この計画を `docs/notes/` に置く（2026-12-05）
 - [x] 設定の書式を TOML にし、信号の結び付けは自動で決めると決める（E2、2026-12-05）
-- [ ] E3〜E11 を決める
+- [x] アナログ、デジタル、混在のブロックを、FMI 3.0.2 の FMU にすると決める（E12、2026-12-05）
+- [ ] E3〜E11 と E13〜E17 を決める
 - [ ] `src/bridge.cpp` を分割し、偽の VPI での単体テストを足す（M6）
 - [ ] 未知の `+ams_` plusarg と `+ams_delta` の倍率を直し、エラーのあとの終了コードを両ホストで調べる（M6）
 - [ ] `install()`、バージョン、CHANGELOG を足し、v0.1.0 のタグを打つ（M6）
@@ -421,11 +572,15 @@ CI は今の 2 環境（Ubuntu 24.04 x86-64 と macOS 26 arm64）を保ちます
 - [ ] kirimaspice と ngspice がノード名に使える文字を確かめる（E9、M7 の準備）
 - [ ] kirimaspice に、M10 の API 4 件とセッションの可変刻み対応の Issue を立てる
 - [ ] `+ams_stats` に内訳を足し、今の 3 回路で測る（M11 の準備）
+- [ ] Reference FMUs を、両方の CI のプラットフォームで FMPy と fmusim で動かす（M14 の準備）
+- [ ] コールバックの中で止まっていられることと、読み取り専用の領域の後で書いた値がいつ効くかを、VPI プローブで両ホストについて確かめる（M15 の準備）
 
 ## 参照した資料
 
-3 つのリポジトリの `main` を 2026-12-05 に読みました。括弧内は読んだ時点のコミットです。
+3 つのリポジトリの `main` を 2026-12-05 に読みました。括弧内は読んだ時点のコミットです。M14〜M16 のために同じ日に読み直し、下の FMI の資料は GitHub で読みました。
 
 - kirimasim-ams（`2376826`）：[README](../../README.ja.md)、[src/bridge.cpp](../../src/bridge.cpp)、[tests/compare.py](../../tests/compare.py)、[CI の定義](../../.github/workflows/build-test.yml)
 - kirimaspice（`60c52d5`）：[混在シミュレーションの開発計画](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.ja.md)、[MIXED_SIGNAL](https://github.com/kurochan001/kirimaspice/blob/main/docs/MIXED_SIGNAL.ja.md)、[transient.h](https://github.com/kurochan001/kirimaspice/blob/main/include/kirimaspice/transient.h)、[TODO](https://github.com/kurochan001/kirimaspice/blob/main/TODO.ja.md)
 - kirimasim（`81e6e9f2`）：[README](https://github.com/kurochan001/kirimasim/blob/main/README.ja.md)、[VPI の実行範囲](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/vpi-execution.ja.md)、[P5 の計画](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p5-plan.ja.md)、[P8 の計画](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p8-design-introspection-plan.ja.md)、[P9 の計画](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p9-simulation-control-plan.ja.md)、[P11 の計画](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p11-checkpoint-triage-plan.ja.md)、[P13 の計画](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p13-waveform-viewer-plan.ja.md)、[THIRD_PARTY_NOTICES](https://github.com/kurochan001/kirimasim/blob/main/THIRD_PARTY_NOTICES.ja.md)
+- M14〜M16 のため：kirimasim-ams（`5dc9757`）の [src/bridge.cpp](../../src/bridge.cpp)。kirimaspice（`60c52d5`）の [transient.h](https://github.com/kurochan001/kirimaspice/blob/main/include/kirimaspice/transient.h) と [CMakeLists.txt](https://github.com/kurochan001/kirimaspice/blob/main/CMakeLists.txt) の SuiteSparse の節。kirimasim（`ea4c35ed`）の [README](https://github.com/kurochan001/kirimasim/blob/main/README.ja.md)、[P9 の計画](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p9-simulation-control-plan.ja.md)、[LIB_EXPORT_SPEC](https://github.com/kurochan001/kirimasim/blob/main/docs/spec/LIB_EXPORT_SPEC.ja.md)、[THIRD_PARTY_NOTICES](https://github.com/kurochan001/kirimasim/blob/main/THIRD_PARTY_NOTICES.ja.md)
+- FMI：[FMI 3.0.2 の仕様](https://fmi-standard.org/docs/3.0.2/)（スキーマと、配布についての 2.5 節）と[リリース](https://github.com/modelica/fmi-standard/releases)（3.0.3 と 3.1 はマイルストーンが開いている段階）、[FMPy](https://github.com/CATIA-Systems/FMPy) 0.3.32、[fmusim](https://github.com/modelica/fmusim) 0.17.0、[Reference FMUs](https://github.com/modelica/Reference-FMUs) 0.0.42、階層化規格の [FMI-LS-BUS](https://github.com/modelica/fmi-ls-bus) 1.0.0、[FMI-LS-XCP](https://github.com/modelica/fmi-ls-xcp) 1.0.0、[FMI-LS-STRUCT](https://github.com/modelica/fmi-ls-struct) 1.0.0

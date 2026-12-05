@@ -23,7 +23,7 @@ Written on 2026-12-05 for commit `df22dc8`. Choose a document by what you want t
 
 The documents in [notes/](notes/) are plans and proposals.
 
-- [Extension plan](notes/extension-plan.md): milestones M6–M13, their completion criteria, risks and open decisions.
+- [Extension plan](notes/extension-plan.md): milestones M6–M16, their completion criteria, risks and open decisions.
 - [M7 preparation: shell markers and real ports](notes/m7-shell-probe.md): results checked on both hosts on 2026-12-05, and how to reproduce them.
 - kirimaspice's [mixed-signal co-simulation plan](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.md): the design and completion criteria of M1–M5. This repository implements M3–M5.
 
