@@ -49,6 +49,19 @@ Boundary elements use ngspice's `A` element with `dac_bridge` and `adc_bridge` m
 
 ## Connections
 
+What connects now, and where the [extension plan](notes/extension-plan.md) puts the rest. The questions below give the details.
+
+| To connect | Now | Planned |
+| --- | --- | --- |
+| A one-bit signal directly in the scope | Yes | |
+| A vector, or a signal inside the DUT | Through one-bit `wire`s in the scope | M7: a SPICE subcircuit in place of a module |
+| An A/D result to a net or a DUT input | Through a `reg` and `assign` | |
+| A node voltage to a `real` | Yes, with `+ams_probe` | |
+| A current | From the voltages across a series resistor | M7: current probes |
+| A `real` to a DC voltage source | Yes, with `+ams_drive`, in steps | |
+| A current source, or a ramped drive | No | M10, after kirimaspice API additions |
+| Several analog blocks | In one netlist and one scope | M9 |
+
 ### How do I connect a vector, or a signal deep inside the DUT?
 
 Only one-bit signals directly in the `+ams_scope` module can be connected. Split vectors into one `wire` per bit in the scope, and connect to the DUT through ports or continuous assignments ([user manual](USER_MANUAL.md#prepare-the-hdl)). Replacing a SystemVerilog module with a SPICE subcircuit and connecting its ports automatically from global TOML settings is planned in M7 of the extension plan.
