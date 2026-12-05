@@ -87,7 +87,7 @@ kirimasim-ams は、kirimaspice の過渡解析セッションを VPI でつな�
 4. 機能ごとに、解析解か別の実行と照合するテストを持つ。kirimasim と Icarus Verilog 13.0 の観測は 1 目盛りまで一致させる。
 5. ホストの VPI の挙動は、使う前に小さなプローブで確かめる。足りなければ kirimasim に Issue を立てる。
 6. 性能は測ってから目標を置く。実測値には環境と版を添える。
-7. GPL・LGPL のコードは取り込まない。Icarus Verilog と ngspice は外部のツールとして実行するだけにする。FMU には、kirimaspice がリンクする共有ライブラリを、LGPL のものも含めて手を加えずに、ライセンス文書と一緒に入れる。Icarus Verilog は FMU に入れない（E16）。
+7. GPL・LGPL のコードは取り込まない。Icarus Verilog と ngspice は外部のツールとして実行するだけにする。CI でインポーターとして使う OMSimulator（AGPL-3.0 か OSMC-PL 1.8）も同じ扱いにする（E18）。FMU には、kirimaspice がリンクする共有ライブラリを、LGPL のものも含めて手を加えずに、ライセンス文書と一緒に入れる。Icarus Verilog は FMU に入れない（E16）。
 8. 利用者が書くのは全体の設定だけにする。自動で決めた接続は、実行の前に両方向で突き合わせ、読める形で残す。
 
 ### やらないこと
@@ -410,7 +410,7 @@ FMU はすべて Co-Simulation 型にします（E13）。kirimaspice は自分�
     - `resources/` に、ネットリスト、生成したファイル、設計のソース、TOML
     - `documentation/licenses/` に、kirimasim-ams、kirimaspice、kirimasim と、同梱するすべてのライブラリのライセンス文書。FMI 3 がそのために決めているディレクトリである。
 5. kirimaspice、kirimasim、ブリッジの診断メッセージは、`logMessage` でインポーターに渡す。失敗したら、診断メッセージをログに出して `fmi3Error` を返す。
-6. テストでは、どの FMU も、独立した 2 つのインポーター FMPy と fmusim（どちらも BSD-2-Clause）で動かす。早期リターンとイベントモードは、それぞれ有効と無効の両方で試す。ブリッジで 2 つの HDL のホストを一致させるのと同じく、2 つのインポーターの結果を一致させる。`modelDescription.xml` は FMI 3.0.2 の XML スキーマで検査する。
+6. テストでは、どの FMU も、独立した 2 つのインポーター FMPy と fmusim（どちらも BSD-2-Clause）で動かす。早期リターンとイベントモードは、それぞれ有効と無効の両方で試す。ブリッジで 2 つの HDL のホストを一致させるのと同じく、2 つのインポーターの結果を一致させる。`modelDescription.xml` は FMI 3.0.2 の XML スキーマで検査する。OpenModelica の OMSimulator でも、3 つ目のインポーターとして同じ場合を動かす。ただし、OpenModelica は FMI 3.0.2 への対応を試験的としているので、結果は記録するだけにして、合否には使わない（E18）。
 
 ### M14・アナログの FMU
 
@@ -429,6 +429,7 @@ M7 で置き換えたモジュールを FMU にします。モジュールのサ
 5. `fmi3Reset` はセッションを終え、インスタンス生成の直後の状態に戻す。
 6. ライブラリを `libkirimaspice_c` とリンクする。FMU には、それと SuiteSparse の共有ライブラリを `binaries/<プラットフォーム>/` に入れ、`$ORIGIN` か `@loader_path` で見つかるようにする（E16）。
 7. FMU の作り方と使い方、変数の規則を、ユーザーマニュアルとリファレンスマニュアルに書く。
+8. OMSimulator を 3 つ目のインポーターとして CI に足す（E18）。pip では入れず、版を固定したアーカイブを証明書の検証を有効にして取ってきて、SHA-256 を確かめてキャッシュする。秘密情報を持たない別のジョブで同じ場合を動かし、結果と FMPy・fmusim との違いを記録する。ビルドは失敗させない。
 
 完了の条件：
 
@@ -439,6 +440,7 @@ M7 で置き換えたモジュールを FMU にします。モジュールのサ
 - FMPy と fmusim が、早期リターンとイベントモードのそれぞれ有効・無効で、同じ時刻に同じ出力を出す。早期リターンが有効なら、A/D の変化はすべてそれぞれの時刻で知らされる。
 - 1 つのインポーターのプロセスの中の 2 つのインスタンスが、別々の入力に別々の応答を出す。
 - SuiteSparse を入れていない CI のランナーで FMU が動く。
+- 同じ場合の OMSimulator の結果が、FMPy・fmusim と一致してもしなくても、版と一緒に記録される。Linux で記録し、macOS では固定した版のアーカイブが出てから記録する（E18）。
 
 ### M15・デジタルの FMU
 
@@ -507,9 +509,9 @@ M3 で使った検証の手順を、すべてのマイルストーンで繰り�
 | 記録・再生 | 協調実行を、単体の kirimaspice と ngspice-47 の実行と比べる | M8 で新設 |
 | 誤用の診断 | 設定の誤りごとに、期待するメッセージを確かめる | 既存の方法 |
 | 性能の記録 | `+ams_stats` の結果を、環境と版を添えて文書に残す | M11 で拡張 |
-| FMU の検査 | `modelDescription.xml` を FMI 3.0.2 のスキーマで検査する。各 FMU を、FMPy と fmusim で、早期リターンとイベントモードのそれぞれ有効・無効で動かし、必要なライブラリを入れていないランナーでも動かす | M14 で新設 |
+| FMU の検査 | `modelDescription.xml` を FMI 3.0.2 のスキーマで検査する。各 FMU を、FMPy と fmusim で、早期リターンとイベントモードのそれぞれ有効・無効で動かし、必要なライブラリを入れていないランナーでも動かす。OMSimulator の結果は記録するだけで、合否には使わない（E18） | M14 で新設 |
 
-CI は今の 2 環境（Ubuntu 24.04 x86-64 と macOS 26 arm64）を保ち、FMU もその 2 つのプラットフォーム（`x86_64-linux` と `aarch64-darwin`）向けに作ります（E17）。CI が固定する kirimasim と kirimaspice のリビジョンはリリースごとに動かし、上流の変化は Nightly で先に検出します。FMPy と fmusim も、同じように版を固定します。
+CI は今の 2 環境（Ubuntu 24.04 x86-64 と macOS 26 arm64）を保ち、FMU もその 2 つのプラットフォーム（`x86_64-linux` と `aarch64-darwin`）向けに作ります（E17）。CI が固定する kirimasim と kirimaspice のリビジョンはリリースごとに動かし、上流の変化は Nightly で先に検出します。FMPy、fmusim、OMSimulator も、同じように版を固定します。
 
 ## リスクと未決事項
 
@@ -534,6 +536,7 @@ CI は今の 2 環境（Ubuntu 24.04 x86-64 と macOS 26 arm64）を保ち、FMU
 | VPI は読み取り専用の領域での書き込みを許さない | 早期リターンした時刻に設定した入力が、1 目盛り遅れて効く | M15 の最初にプローブで両ホストについて確かめ、規則を文書に書く |
 | 子プロセスがインポーターより長く残る | kirimasim のプロセスが取り残される | パイプが閉じたらプラグインが kirimasim を終わらせる。M15 でテストする |
 | 多くのインポーターは Windows で使われる | そこでは FMU を使えない | E17 |
+| OMSimulator の pip のパッケージは、入れるときに毎晩のビルドを、証明書の検証を切ってダウンロードする。2026-12-05 の時点で、macOS 用のディレクトリには 3.0.0.post241 のアーカイブがなく、最新は 2026-10-12 の 3.0.0.post200 だった | CI で改ざんされたバイナリを使う。またはバイナリが手に入らない。macOS では記録できない | 版を固定したアーカイブを、証明書の検証を有効にして自分で取ってきて、SHA-256 を確かめてキャッシュする。秘密情報を持たず、ビルドの合否に関わらないジョブで動かす。Linux で記録し、macOS ではアーカイブが出てから記録する（E18） |
 | FMI の新しいリリース（GitHub では 3.0.3 と 3.1 のマイルストーンが開いている） | FMU を追従させる必要がある | 3.0.x は新機能のない保守リリースで、3.0.2 で作った FMU は 3.0 と 3.0.1 でも有効、その逆も成り立つ。3.0.x には追従し、3.1 は出てから決める（E12） |
 
 ### 決めること
@@ -557,6 +560,7 @@ CI は今の 2 環境（Ubuntu 24.04 x86-64 と macOS 26 arm64）を保ち、FMU
 | E15 | デジタルと混在の FMU で HDL のホストを動かす方法 | 今は VPI プラグインとパイプ。kirimasim の P9 のプロトコル（未承認）。kirimasim がライブラリを書き出せるようになったらプロセス内（P6） | 今はプラグインとパイプにし、プロトコルはこのリポジトリの中だけのものにする。P9 が入ったら移る |
 | E16 | FMU に入れるもの | 必要なライブラリをすべて入れる。またはインポーターのマシンに入っているものを使う | すべて入れ、インポーターだけを入れたマシンで FMU が動くようにする。FMI 3.0.2 は依存先を静的にリンクするよう勧めているが、LGPL のコードを静的にリンクすると義務が増える。そこで KLU と BTF（LGPL-2.1-or-later）は、手を加えずに共有ライブラリのまま、ライセンス文書と一緒に入れる。Icarus Verilog は入れない |
 | E17 | FMU の Windows 用バイナリ | 足す。または今は足さない | 今は足さない（E5）。多くのインポーターは Windows で使われるので、M14 の後に、kirimasim を使わないアナログの FMU から検討する。kirimasim 自体が対応している OS は Linux と macOS |
+| E18 | FMPy と fmusim のほかのインポーター | OMSimulator もそれらと一緒に合否を決める。OMSimulator は結果を記録するだけにする。MATLAB/Simulink | 2026-12-05 に決定：OMSimulator を使い、結果は記録するだけにする。OpenModelica のユーザーズガイドは FMI 3.0.2 を試験的としているので、違いがインポーターから来ることがある。試験的でなくなったら見直す。MATLAB/Simulink は確認に使わない。Home ライセンスは個人の利用に限られるので結果を公開できず、CI でも動かせない。FMU は FMI 3.0.2 に従うので、Simulink の利用者は自分のライセンスで試せる |
 
 ## 次の一手
 
@@ -565,6 +569,7 @@ CI は今の 2 環境（Ubuntu 24.04 x86-64 と macOS 26 arm64）を保ち、FMU
 - [x] この計画を `docs/notes/` に置く（2026-12-05）
 - [x] 設定の書式を TOML にし、信号の結び付けは自動で決めると決める（E2、2026-12-05）
 - [x] アナログ、デジタル、混在のブロックを、FMI 3.0.2 の FMU にすると決める（E12、2026-12-05）
+- [x] OMSimulator を、結果を記録するだけの 3 つ目のインポーターにし、MATLAB/Simulink は確認に使わないと決める（E18、2026-12-05）
 - [ ] E3〜E11 と E13〜E17 を決める
 - [ ] `src/bridge.cpp` を分割し、偽の VPI での単体テストを足す（M6）
 - [ ] 未知の `+ams_` plusarg と `+ams_delta` の倍率を直し、エラーのあとの終了コードを両ホストで調べる（M6）
@@ -574,6 +579,7 @@ CI は今の 2 環境（Ubuntu 24.04 x86-64 と macOS 26 arm64）を保ち、FMU
 - [ ] kirimaspice に、M10 の API 4 件とセッションの可変刻み対応の Issue を立てる
 - [ ] `+ams_stats` に内訳を足し、今の 3 回路で測る（M11 の準備）
 - [ ] Reference FMUs を、両方の CI のプラットフォームで FMPy と fmusim で動かす（M14 の準備）
+- [ ] Reference FMUs を、版を固定した Linux 用のアーカイブの OMSimulator で動かし、FMI 3 の Co-Simulation で早期リターンとイベントモードを使うかを確かめる（M14 の準備）
 - [ ] コールバックの中で止まっていられることと、読み取り専用の領域の後で書いた値がいつ効くかを、VPI プローブで両ホストについて確かめる（M15 の準備）
 
 ## 参照した資料
@@ -585,3 +591,4 @@ CI は今の 2 環境（Ubuntu 24.04 x86-64 と macOS 26 arm64）を保ち、FMU
 - kirimasim（`81e6e9f2`）：[README](https://github.com/kurochan001/kirimasim/blob/main/README.ja.md)、[VPI の実行範囲](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/vpi-execution.ja.md)、[P5 の計画](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p5-plan.ja.md)、[P8 の計画](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p8-design-introspection-plan.ja.md)、[P9 の計画](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p9-simulation-control-plan.ja.md)、[P11 の計画](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p11-checkpoint-triage-plan.ja.md)、[P13 の計画](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p13-waveform-viewer-plan.ja.md)、[THIRD_PARTY_NOTICES](https://github.com/kurochan001/kirimasim/blob/main/THIRD_PARTY_NOTICES.ja.md)
 - M14〜M16 のため：kirimasim-ams（`5dc9757`）の [src/bridge.cpp](../../src/bridge.cpp)。kirimaspice（`60c52d5`）の [transient.h](https://github.com/kurochan001/kirimaspice/blob/main/include/kirimaspice/transient.h) と [CMakeLists.txt](https://github.com/kurochan001/kirimaspice/blob/main/CMakeLists.txt) の SuiteSparse の節。kirimasim（`ea4c35ed`）の [README](https://github.com/kurochan001/kirimasim/blob/main/README.ja.md)、[P9 の計画](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p9-simulation-control-plan.ja.md)、[LIB_EXPORT_SPEC](https://github.com/kurochan001/kirimasim/blob/main/docs/spec/LIB_EXPORT_SPEC.ja.md)、[THIRD_PARTY_NOTICES](https://github.com/kurochan001/kirimasim/blob/main/THIRD_PARTY_NOTICES.ja.md)
 - FMI：[FMI 3.0.2 の仕様](https://fmi-standard.org/docs/3.0.2/)（スキーマと、配布についての 2.5 節）と[リリース](https://github.com/modelica/fmi-standard/releases)（3.0.3 と 3.1 はマイルストーンが開いている段階）、[FMPy](https://github.com/CATIA-Systems/FMPy) 0.3.32、[fmusim](https://github.com/modelica/fmusim) 0.17.0、[Reference FMUs](https://github.com/modelica/Reference-FMUs) 0.0.42、階層化規格の [FMI-LS-BUS](https://github.com/modelica/fmi-ls-bus) 1.0.0、[FMI-LS-XCP](https://github.com/modelica/fmi-ls-xcp) 1.0.0、[FMI-LS-STRUCT](https://github.com/modelica/fmi-ls-struct) 1.0.0
+- OpenModelica（2026-12-05 に読んだ）：[OpenModelica のユーザーズガイドの FMI のページ](https://openmodelica.org/doc/OpenModelicaUsersGuide/latest/fmitlm.html)（3.0.2 を試験的としている）、[OMSimulator](https://github.com/OpenModelica/OMSimulator)、[PyPI の OMSimulator](https://pypi.org/project/OMSimulator/) 3.0.0.post241（2026-12-04。インストールの仕組みとライセンスはソースパッケージで確かめた）、毎晩のビルドの [Linux 用](https://build.openmodelica.org/omsimulator/nightly/linux-amd64/)と [macOS 用](https://build.openmodelica.org/omsimulator/nightly/osx/)のディレクトリ、[OpenModelica Workshop 2026 の OMSimulator の講演](https://openmodelica.org/images/M_images/OpenModelicaWorkshop_2026/Lennart_Arun_OMSimulator_talk_OM_2026.pdf)
