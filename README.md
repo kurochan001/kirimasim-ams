@@ -13,7 +13,7 @@
 
 A VPI bridge between a digital simulator and a kirimaspice transient session. A SystemVerilog signal drives each analog D/A input, and a variable receives each A/D result. The same plugin runs in kirimasim and Icarus Verilog 13.0. This repository implements milestones M3–M5 of the [mixed-signal development plan](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.md): the bridge, one waveform, and real-valued and two-way connections.
 
-[![M1–M5 complete: M1 and M2 in kirimaspice, and M3–M5, the bridge, in this repository, verified on 2026-12-03 with kirimasim 0.4.0 and Icarus Verilog 13.0. All 16 comparison cases passed in both hosts, on Ubuntu 24.04 x86-64 and macOS 26 arm64 in CI, and so did the FST readback test. M6 is next. M7–M16 are planned, including the FMI 3 FMUs of M14–M16.](docs/diagrams/development-progress.svg)](docs/notes/extension-plan.md)
+[![M1–M5 complete: M1 and M2 in kirimaspice, and M3–M5, the bridge, in this repository, verified on 2026-12-03 with kirimasim 0.4.0 and Icarus Verilog 13.0. All 17 comparison cases passed in both hosts, on Ubuntu 24.04 x86-64 and macOS 26 arm64 in CI, and so did the FST readback test. M6 is next. M7–M16 are planned, including the FMI 3 FMUs of M14–M16.](docs/diagrams/development-progress.svg)](docs/notes/extension-plan.md)
 
 ![The digital host, kirimasim or Icarus Verilog, loads kirimasim_ams.vpi. One-bit HDL signals named in the netlist drive dac_bridge inputs and receive adc_bridge outputs. A real variable can drive an independent DC source, and another can receive a node voltage. The host writes the waveforms.](docs/diagrams/bridge-overview.svg)
 
@@ -148,6 +148,7 @@ Use Icarus Verilog 13.0 for the milestone comparison. Each case runs in both hos
 | Early finish | `early_finish.sv`, `sine.cir` | The HDL finishes at 1,777 ps, before the analog stop time |
 | Ambiguous name | `ambiguous.sv`, `sine.cir` | Two variables whose names differ only in case report an error |
 | Zero-time loop | `unsettled.sv`, `unsettled.cir` | Feedback without a stable operating point stops after 64 solves |
+| Misuse | `misuse.sv`, with netlists that `compare.py` writes | Ten misuses each print their error line at the expected tick: no `+ams_netlist`, no `+ams_scope`, a missing scope, a missing signal, a vector as a pin, a net as an A/D output, a NaN real drive at time zero and an infinite one later, and from kirimaspice a netlist without `.tran` and two A/D outputs on one signal |
 
 To check FST contents, point the optional test reader at the libfst already built by kirimasim. The bridge itself uses the host's waveform writer. Use the path to `kirimasim` and the actual libfst build paths from your checkout.
 

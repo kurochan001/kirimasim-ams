@@ -206,6 +206,59 @@ def compare_delta_scales(args):
     print(f"+ams_delta: {len(SCALED_DELTAS)} scaled values read as their decimals in both hosts")
 
 
+MISUSE_DECK = """misuse: {title}
+V1 n1 0 0.5
+R1 n1 0 1k
+{elements}
+.model dac dac_bridge
+.model adc adc_bridge
+{tran}
+.end
+"""
+# Each misuse of misuse.sv: a title, the netlist's boundary elements and
+# .tran, the plusargs, and the tick and message of the error line both hosts
+# must print. The last two messages come from kirimaspice; the bridge prints
+# them as they are.
+MISUSES = [
+    ("no netlist", "", ".tran 1p 20p", ["+ams_scope=top"],
+     "0: supply +ams_netlist=<path> and +ams_scope=<module>"),
+    ("no scope", "", ".tran 1p 20p", ["+ams_netlist"],
+     "0: supply +ams_netlist=<path> and +ams_scope=<module>"),
+    ("missing scope", "", ".tran 1p 20p", ["+ams_netlist", "+ams_scope=top.missing"],
+     "0: module scope not found: top.missing"),
+    ("missing signal", "Adac [missing] [n2] dac\nR2 n2 0 1k", ".tran 1p 20p", ["+ams_netlist", "+ams_scope=top"],
+     "0: no signal top.missing"),
+    ("vector pin", "Adac [bus] [n2] dac\nR2 n2 0 1k", ".tran 1p 20p", ["+ams_netlist", "+ams_scope=top"],
+     "0: bridge pin must be one bit: bus"),
+    ("net as A/D output", "Aadc [n1] [w] adc", ".tran 1p 20p", ["+ams_netlist", "+ams_scope=top"],
+     "0: A/D output must be a writable variable: w"),
+    ("NaN drive at time zero", "", ".tran 1p 20p",
+     ["+ams_netlist", "+ams_scope=top", "+ams_drive=V1:level", "+nan_at_start"],
+     "0: HDL source voltage must be finite"),
+    ("infinite drive later", "", ".tran 1p 20p",
+     ["+ams_netlist", "+ams_scope=top", "+ams_drive=V1:level", "+infinite"],
+     "10: HDL source voltage must be finite"),
+    ("no .tran", "", "", ["+ams_netlist", "+ams_scope=top"],
+     "0: a session requires one .TRAN without a sweep"),
+    ("two A/D drivers", "Aadc1 [n1] [q] adc\nAadc2 [n1] [q] adc", ".tran 1p 20p", ["+ams_netlist", "+ams_scope=top"],
+     "0: multiple A/D drivers for q"),
+]
+
+
+def check_misuses(args):
+    commands = host_commands(args, "misuse")
+    for index, (title, elements, tran, plusargs, message) in enumerate(MISUSES):
+        deck = args.output / f"misuse-{index}.cir"
+        deck.write_text(MISUSE_DECK.format(title=title, elements=elements, tran=tran))
+        options = ["+ams_netlist=" + str(deck) if arg == "+ams_netlist" else arg for arg in plusargs]
+        for host, command in commands.items():
+            log = args.output / f"misuse-{host}-{index}.log"
+            result = execute(command + options, log)
+            assert result.returncode >= 0, (title, log)
+            assert "kirimasim-ams: error at tick " + message in result.stdout.splitlines(), (title, log)
+    print(f"Misuse: both hosts printed each of the {len(MISUSES)} expected error lines")
+
+
 def run_case(args, case):
     deck_name = DECKS.get(case, case)
     deck = TESTS / (deck_name + ".cir")
@@ -405,6 +458,7 @@ def main():
     probe_shell(args)
     compare_real_probes(args)
     compare_delta_scales(args)
+    check_misuses(args)
     compare_io(args)
     compare_grid(args)
     for case in (*CASES, "logic_vars", "early_finish", *DIAGNOSTICS):
