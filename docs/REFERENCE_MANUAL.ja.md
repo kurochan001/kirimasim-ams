@@ -2,7 +2,7 @@
 
 [English](REFERENCE_MANUAL.md) · [文書の案内](README.ja.md) · この文書は英語版を正とします。日本語版はその訳で、両者が食い違う場合は英語版に従います。
 
-VPI プラグイン `kirimasim_ams.vpi` の plusarg、ネットリストと HDL への要件、同期の規則、出力、診断メッセージ、ビルドのオプションのリファレンスです。2026-12-05 に、コミット `df22dc8` のソースを読んで書き、同じ日に、刻みの格子の修正（[issue #1](https://github.com/kurochan001/kirimasim-ams/issues/1)）と ITL5 について改訂しました。境界素子の既定値は kirimaspice `60c52d5` の [NETLIST_CONVENTIONS](https://github.com/kurochan001/kirimaspice/blob/main/docs/spec/NETLIST_CONVENTIONS.ja.md#6-混合信号の境界素子) によります。コードを読んだだけで、テストで確かめていない項目には、そう書いてあります。
+VPI プラグイン `kirimasim_ams.vpi` の plusarg、ネットリストと HDL への要件、同期の規則、出力、診断メッセージ、ビルドのオプションのリファレンスです。2026-12-05 に、コミット `df22dc8` のソースを読んで書き、2026-12-05 と 2026-12-06 に、刻みの格子の修正（[issue #1](https://github.com/kurochan001/kirimasim-ams/issues/1)）、ITL5、`+ams_delta` の倍率、新しい診断、図について改訂し、2026-12-06 にコミット `8a3a80d` のソースと照らし直しました。境界素子の既定値は kirimaspice `60c52d5` の [NETLIST_CONVENTIONS](https://github.com/kurochan001/kirimaspice/blob/main/docs/spec/NETLIST_CONVENTIONS.ja.md#6-混合信号の境界素子) によります。コードを読んだだけで、テストで確かめていない項目には、そう書いてあります。
 
 使い方の手引きは[ユーザーマニュアル](USER_MANUAL.ja.md)に、用語は[用語集](GLOSSARY.ja.md)にあります。
 

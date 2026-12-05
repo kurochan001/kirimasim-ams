@@ -2,7 +2,7 @@
 
 [日本語](USER_MANUAL.ja.md) · [Documentation guide](README.md) · This English version is canonical. The Japanese version is its translation; where they differ, follow this one.
 
-This manual covers building kirimasim-ams, connecting SystemVerilog to a SPICE netlist, running, and reading the results. It was written on 2026-12-05 from the source at commit `df22dc8`, and revised the same day for the step-grid fix ([issue #1](https://github.com/kurochan001/kirimasim-ams/issues/1)), ITL5 and long runs on kirimasim. The outputs shown are those checked by the README's verification of 2026-12-03 and by the CI tests. What was run for the revision is in the [review note](notes/review-2026-12-05.md).
+This manual covers building kirimasim-ams, connecting SystemVerilog to a SPICE netlist, running, and reading the results. It was written on 2026-12-05 from the source at commit `df22dc8`, revised on 2026-12-05 and 2026-12-06 for the step-grid fix ([issue #1](https://github.com/kurochan001/kirimasim-ams/issues/1)), ITL5, long runs on kirimasim, scale factors in `+ams_delta`, coarse ticks and figures, and checked again against the source at commit `8a3a80d` on 2026-12-06. The outputs shown are those checked by the README's verifications of 2026-12-03 and 2026-12-05 and by the CI tests. What was run for the revision is in the [review note](notes/review-2026-12-05.md).
 
 For plusargs, boundary element parameters and diagnostics, see the [reference manual](REFERENCE_MANUAL.md). Terms are in the [glossary](GLOSSARY.md) and common questions in the [FAQ](FAQ.md).
 

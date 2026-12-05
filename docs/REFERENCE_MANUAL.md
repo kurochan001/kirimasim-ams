@@ -2,7 +2,7 @@
 
 [日本語](REFERENCE_MANUAL.ja.md) · [Documentation guide](README.md) · This English version is canonical. The Japanese version is its translation; where they differ, follow this one.
 
-A reference for the VPI plugin `kirimasim_ams.vpi`: its plusargs, its requirements on the netlist and the HDL, its synchronization rules, its output, its diagnostics and its build options. It was written on 2026-12-05 from the source at commit `df22dc8`, and revised the same day for the step-grid fix ([issue #1](https://github.com/kurochan001/kirimasim-ams/issues/1)) and ITL5. Boundary element defaults follow kirimaspice `60c52d5`'s [NETLIST_CONVENTIONS](https://github.com/kurochan001/kirimaspice/blob/main/docs/spec/NETLIST_CONVENTIONS.md#6-mixed-signal-boundary-elements). Items read from the code but not checked by a test say so.
+A reference for the VPI plugin `kirimasim_ams.vpi`: its plusargs, its requirements on the netlist and the HDL, its synchronization rules, its output, its diagnostics and its build options. It was written on 2026-12-05 from the source at commit `df22dc8`, revised on 2026-12-05 and 2026-12-06 for the step-grid fix ([issue #1](https://github.com/kurochan001/kirimasim-ams/issues/1)), ITL5, scale factors in `+ams_delta`, the new diagnostics and figures, and checked again against the source at commit `8a3a80d` on 2026-12-06. Boundary element defaults follow kirimaspice `60c52d5`'s [NETLIST_CONVENTIONS](https://github.com/kurochan001/kirimaspice/blob/main/docs/spec/NETLIST_CONVENTIONS.md#6-mixed-signal-boundary-elements). Items read from the code but not checked by a test say so.
 
 The [user manual](USER_MANUAL.md) is the guide to using the bridge, and the [glossary](GLOSSARY.md) defines its terms.
 

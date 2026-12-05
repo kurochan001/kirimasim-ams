@@ -2,7 +2,7 @@
 
 [English](USER_MANUAL.md) · [文書の案内](README.ja.md) · この文書は英語版を正とします。日本語版はその訳で、両者が食い違う場合は英語版に従います。
 
-このマニュアルでは、kirimasim-ams のビルド、SystemVerilog と SPICE ネットリストのつなぎ方、実行、結果の読み方を説明します。2026-12-05 に、コミット `df22dc8` のソースを読んで書き、同じ日に、刻みの格子の修正（[issue #1](https://github.com/kurochan001/kirimasim-ams/issues/1)）、ITL5、kirimasim での長い実行について改訂しました。示している出力は、README の 2026-12-03 の検証と、CI のテストが確かめているものです。改訂のために実行したことは[レビューの記録](notes/review-2026-12-05.ja.md)にあります。
+このマニュアルでは、kirimasim-ams のビルド、SystemVerilog と SPICE ネットリストのつなぎ方、実行、結果の読み方を説明します。2026-12-05 に、コミット `df22dc8` のソースを読んで書き、2026-12-05 と 2026-12-06 に、刻みの格子の修正（[issue #1](https://github.com/kurochan001/kirimasim-ams/issues/1)）、ITL5、kirimasim での長い実行、`+ams_delta` の倍率、粗い目盛り、図について改訂し、2026-12-06 にコミット `8a3a80d` のソースと照らし直しました。示している出力は、README の 2026-12-03 と 2026-12-05 の検証と、CI のテストが確かめているものです。改訂のために実行したことは[レビューの記録](notes/review-2026-12-05.ja.md)にあります。
 
 plusarg、境界素子のパラメータ、診断メッセージを引くときは[リファレンスマニュアル](REFERENCE_MANUAL.ja.md)を使ってください。用語は[用語集](GLOSSARY.ja.md)に、よくある質問は [FAQ](FAQ.ja.md) にあります。
 

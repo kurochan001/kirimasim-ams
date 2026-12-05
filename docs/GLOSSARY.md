@@ -2,7 +2,7 @@
 
 [日本語](GLOSSARY.ja.md) · [Documentation guide](README.md) · This English version is canonical. The Japanese version is its translation; where they differ, follow this one.
 
-Terms used in kirimasim-ams's [README](../README.md), [user manual](USER_MANUAL.md), [reference manual](REFERENCE_MANUAL.md) and other documents, and what they mean here. Written on 2026-12-05 for commit `df22dc8`. For practical questions, see the [FAQ](FAQ.md).
+Terms used in kirimasim-ams's [README](../README.md), [user manual](USER_MANUAL.md), [reference manual](REFERENCE_MANUAL.md) and other documents, and what they mean here. Written on 2026-12-05 for commit `df22dc8`, and checked again against commit `8a3a80d` on 2026-12-06. For practical questions, see the [FAQ](FAQ.md).
 
 - [Overall structure](#overall-structure) · [Connections](#connections) · [Time and synchronization](#time-and-synchronization) · [Output and verification](#output-and-verification)
 

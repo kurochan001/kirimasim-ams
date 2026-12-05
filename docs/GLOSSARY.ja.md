@@ -2,7 +2,7 @@
 
 [English](GLOSSARY.md) · [文書の案内](README.ja.md) · この文書は英語版を正とします。日本語版はその訳で、両者が食い違う場合は英語版に従います。
 
-kirimasim-ams の [README](../README.ja.md)、[ユーザーマニュアル](USER_MANUAL.ja.md)、[リファレンスマニュアル](REFERENCE_MANUAL.ja.md)などの文書で使う用語と、その意味です。2026-12-05 にコミット `df22dc8` に合わせて書きました。実際的な疑問は [FAQ](FAQ.ja.md) を見てください。
+kirimasim-ams の [README](../README.ja.md)、[ユーザーマニュアル](USER_MANUAL.ja.md)、[リファレンスマニュアル](REFERENCE_MANUAL.ja.md)などの文書で使う用語と、その意味です。2026-12-05 にコミット `df22dc8` に合わせて書き、2026-12-06 にコミット `8a3a80d` と照らし直しました。実際的な疑問は [FAQ](FAQ.ja.md) を見てください。
 
 - [全体の構成](#全体の構成) · [つなぎ方](#つなぎ方) · [時間と同期](#時間と同期) · [出力と検証](#出力と検証)
 
