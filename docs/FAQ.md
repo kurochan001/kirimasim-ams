@@ -36,7 +36,7 @@ Boundary elements use ngspice's `A` element with `dac_bridge` and `adc_bridge` m
 
 ### How do I connect a vector, or a signal deep inside the DUT?
 
-Only one-bit signals directly in the `+ams_scope` module can be connected. Split vectors into one `wire` per bit in the scope, and connect to the DUT through ports or continuous assignments ([user manual](USER_MANUAL.md#prepare-the-hdl)). Direct hierarchical names and vectors are planned in M7 of the extension plan.
+Only one-bit signals directly in the `+ams_scope` module can be connected. Split vectors into one `wire` per bit in the scope, and connect to the DUT through ports or continuous assignments ([user manual](USER_MANUAL.md#prepare-the-hdl)). Replacing a SystemVerilog module with a SPICE subcircuit and connecting its ports automatically from global TOML settings is planned in M7 of the extension plan.
 
 ### How do I pass an A/D result to a net or a DUT input?
 
