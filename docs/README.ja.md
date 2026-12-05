@@ -28,6 +28,13 @@
 - [2026-12-05 のレビュー](notes/review-2026-12-05.ja.md)：指摘、修正したことと確かめ方、提案。
 - kirimaspice の[混在シミュレーションの開発計画](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.ja.md)：M1〜M5 の設計案と完了条件。このリポジトリは M3〜M5 を実装したものです。
 
+## 参加する
+
+- [貢献の手引き](../CONTRIBUTING.ja.md)：受け付けるもの、変更を報告する前に走らせる検査、コミット。
+- [セキュリティポリシー](../SECURITY.ja.md)：脆弱性の報告。
+- [行動規範](../CODE_OF_CONDUCT.ja.md)：Contributor Covenant 2.1。
+- [CLAUDE.md](../CLAUDE.ja.md) と [AGENTS.md](../AGENTS.ja.md)：コーディングエージェントの決まり。人にも同じく当てはまります。
+
 ## 関係するプロジェクト
 
 - [kirimasim](https://github.com/kurochan001/kirimasim)：SystemVerilog シミュレータ。ホストの 1 つ。

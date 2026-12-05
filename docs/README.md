@@ -28,6 +28,13 @@ The documents in [notes/](notes/) are plans, proposals and records.
 - [Review of 2026-12-05](notes/review-2026-12-05.md): findings, what was fixed and how it was checked, and proposals.
 - kirimaspice's [mixed-signal co-simulation plan](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.md): the design and completion criteria of M1–M5. This repository implements M3–M5.
 
+## Taking part
+
+- [Contributing](../CONTRIBUTING.md): what the project accepts, the checks to run before reporting a change, and commits.
+- [Security policy](../SECURITY.md): reporting a vulnerability.
+- [Code of conduct](../CODE_OF_CONDUCT.md): the Contributor Covenant 2.1.
+- [CLAUDE.md](../CLAUDE.md) and [AGENTS.md](../AGENTS.md): the rules for coding agents, which bind people as well.
+
 ## Related projects
 
 - [kirimasim](https://github.com/kurochan001/kirimasim): the SystemVerilog simulator, one of the hosts.

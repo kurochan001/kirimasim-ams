@@ -244,6 +244,7 @@ macOS では、両ホストとも、観測、同期の回数、FST の値が、2
 - [用語集](docs/GLOSSARY.ja.md)：文書で使う用語
 - [FAQ](docs/FAQ.ja.md)：使う前に、つなぎ方、結果と時間、速さについてよくある質問
 - [拡張計画](docs/notes/extension-plan.ja.md)：M6〜M16 のマイルストーンと完了の条件
+- [M7 の準備：殻の目印と real ポートの確認](docs/notes/m7-shell-probe.ja.md)：両ホストで確かめた結果と、再現の手順
 - [2026-12-05 のレビュー](docs/notes/review-2026-12-05.ja.md)：指摘、修正したことと確かめ方、提案
 - [セキュリティポリシー](SECURITY.ja.md)：脆弱性の報告
 - [貢献の手引き](CONTRIBUTING.ja.md)：受け付けるもの、テストと文書、コミット
