@@ -98,6 +98,8 @@ plusarg は `vpi_get_vlog_info` で読みます。macOS では、`vvp` がプラ
 
 1 つのデジタル信号に 2 つの A/D 出力をつなぐと、`multiple A/D drivers for <信号>` で終わります。
 
+![X の受け渡しのケースを 9 ns にわたって示す。D/A の入力 d は X で始まり、1 ns で 0、3 ns で 1、5 ns で X、7 ns で 0 になる。節点は out_undef の 0.5 V から始まり、t_rise または t_fall の 1 ns でフルスイングする傾きで動く。しきい値 0.25 V と 0.75 V の A/D の出力 q は、その間では X になる。0 で X、1.25 ns で 0、3.25 ns で X、3.75 ns で 1、5.25 ns で X、7.25 ns で 0。](diagrams/boundary-x.ja.svg)
+
 ## HDL への要件
 
 ### スコープ

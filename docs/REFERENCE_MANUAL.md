@@ -98,6 +98,8 @@ Inputs are analog nodes and outputs are digital signals.
 
 Two A/D outputs on one digital signal end the run with `multiple A/D drivers for <signal>`.
 
+![The X both ways case over 9 ns. The D/A input d is X, then 0 at 1 ns, 1 at 3 ns, X at 5 ns and 0 at 7 ns. Its node starts at out_undef, 0.5 V, and moves at the slope of a full swing in t_rise or t_fall, 1 ns. The A/D output q, with thresholds 0.25 and 0.75 V, is X between them: X at 0, 0 at 1.25 ns, X at 3.25 ns, 1 at 3.75 ns, X at 5.25 ns and 0 at 7.25 ns.](diagrams/boundary-x.svg)
+
 ## HDL requirements
 
 ### Scope

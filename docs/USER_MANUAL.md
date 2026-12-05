@@ -137,6 +137,8 @@ Acompare [err] [above] adc
 - An `adc_bridge` turns the voltages on the analog nodes in the left brackets into logic values on the digital signals in the right brackets. `in_low`, `in_high`, `rise_delay` and `fall_delay` set the thresholds and delays.
 - Both brackets hold the same number of names, paired in order.
 
+![The X both ways case over 9 ns. The D/A input d is X, then 0 at 1 ns, 1 at 3 ns, X at 5 ns and 0 at 7 ns. Its node starts at out_undef, 0.5 V, and moves at the slope of a full swing in t_rise or t_fall, 1 ns. The A/D output q, with thresholds 0.25 and 0.75 V, is X between them: X at 0, 0 at 1.25 ns, X at 3.25 ns, 1 at 3.75 ns, X at 5.25 ns and 0 at 7.25 ns.](diagrams/boundary-x.svg)
+
 Parameter defaults and the behavior between thresholds are in the [reference manual](REFERENCE_MANUAL.md#boundary-elements).
 
 ### Prepare the HDL

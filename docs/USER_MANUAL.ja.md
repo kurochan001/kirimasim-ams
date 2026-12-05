@@ -137,6 +137,8 @@ Acompare [err] [above] adc
 - `adc_bridge` は、左のアナログ節点の電圧を、右のデジタル信号の論理値にします。しきい値の決め方と遅延は `in_low`、`in_high`、`rise_delay`、`fall_delay` で決めます。
 - 2 つの角かっこの中は同じ数で、書いた順に対応します。
 
+![X の受け渡しのケースを 9 ns にわたって示す。D/A の入力 d は X で始まり、1 ns で 0、3 ns で 1、5 ns で X、7 ns で 0 になる。節点は out_undef の 0.5 V から始まり、t_rise または t_fall の 1 ns でフルスイングする傾きで動く。しきい値 0.25 V と 0.75 V の A/D の出力 q は、その間では X になる。0 で X、1.25 ns で 0、3.25 ns で X、3.75 ns で 1、5.25 ns で X、7.25 ns で 0。](diagrams/boundary-x.ja.svg)
+
 パラメータの既定値と、しきい値の間での振る舞いは[リファレンスマニュアル](REFERENCE_MANUAL.ja.md#境界素子)にあります。
 
 ### HDL 側を用意する

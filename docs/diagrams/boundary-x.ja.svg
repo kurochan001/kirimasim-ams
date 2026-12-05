@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="372" viewBox="0 0 960 372" role="img" aria-labelledby="title desc" xml:lang="ja">
+  <!-- Copyright (c) 2026 The kirimasim-ams Authors -->
+  <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+  <title id="title">X の受け渡しのケースで dac_bridge と adc_bridge を通る X</title>
+  <desc id="desc">3 本の波形が 0〜9 ns の時間軸を共有する。D/A の入力 d は 1 ns まで X、3 ns まで 0、5 ns まで 1、7 ns まで X、その後は 0。アナログの level は out_undef の 0.5 V から始まり、1.5 ns までに 0 V に下がり、3〜4 ns で 1 V に上がり、5.5 ns までに 0.5 V に、7.5 ns までに 0 V に下がる。フルスイングは t_rise または t_fall の 1 ns、半分のスイングはその半分の時間がかかる。しきい値 0.25 V と 0.75 V で遅延のない A/D の出力 q は、時刻 0 から X、1.25 ns から 0、3.25 ns から X、3.75 ns から 1、5.25 ns から X、7.25 ns から 0。</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #243847; }
+    .mono { font-family: ui-monospace, Menlo, Consolas, "Hiragino Sans", monospace; }
+    .title { font-size: 19px; font-weight: 650; }
+    .sub { font-size: 14px; fill: #52616c; }
+    .body { font-size: 16px; }
+    .note { font-size: 13px; fill: #52616c; }
+    .label { font-size: 14px; }
+    .strong { font-weight: 650; }
+    .ok { fill: #137365; }
+    .no { fill: #915328; }
+    .hdl { fill: #145c86; }
+  </style>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5 0 10Z" fill="#145c86"/></marker><marker id="warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5 0 10Z" fill="#915328"/></marker><marker id="grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5 0 10Z" fill="#798b96"/></marker></defs>
+  <rect width="960" height="372" rx="8" fill="#ffffff"/>
+  <path d="M255.6 46V245.6M406.7 46V245.6M557.8 46V245.6M708.9 46V245.6" stroke="#bdcbd0" stroke-dasharray="4 5"/>
+  <path d="M274.4 111.2V300M425.6 111.2V300M463.3 111.2V300M576.7 111.2V300M727.8 111.2V300" stroke="#d9e2e5" stroke-dasharray="2 4"/>
+  <text x="20" y="62" class="body strong mono">d</text>
+  <text x="20" y="80" class="note">D/A の入力</text>
+  <path d="M255.6 75H406.7M406.7 53H557.8M708.9 75H860M406.7 53V75" fill="none" stroke="#145c86" stroke-width="2.5"/>
+  <rect x="180" y="53" width="75.6" height="22" fill="#f9eee6" stroke="#915328"/>
+  <text x="217.8" y="69" class="label strong no" text-anchor="middle">X</text>
+  <rect x="557.8" y="53" width="151.1" height="22" fill="#f9eee6" stroke="#915328"/>
+  <text x="633.3" y="69" class="label strong no" text-anchor="middle">X</text>
+  <text x="20" y="156" class="body strong mono">level</text>
+  <text x="20" y="174" class="note">アナログの節点</text>
+  <text x="170" y="241" class="note" text-anchor="end">0 V</text>
+  <text x="170" y="181" class="note" text-anchor="end">0.5</text>
+  <text x="170" y="121" class="note" text-anchor="end">1 V</text>
+  <path d="M180 206H860M180 146H860" stroke="#915328" stroke-dasharray="6 5"/>
+  <text x="864" y="150" class="note mono">in_high</text>
+  <text x="864" y="210" class="note mono">in_low</text>
+  <path d="M180 176L255.6 176L293.3 236L406.7 236L482.2 116L557.8 116L595.6 176L708.9 176L746.7 236L860 236" fill="none" stroke="#137365" stroke-width="3"/>
+  <text x="217.8" y="166" class="note mono" text-anchor="middle">out_undef</text>
+  <text x="652.2" y="166" class="note mono" text-anchor="middle">out_undef</text>
+  <text x="432.4" y="180" class="note" text-anchor="end">フルスイング：t_rise 1 ns</text>
+  <text x="603.1" y="192.8" class="note">半分：0.5 ns</text>
+  <text x="20" y="270" class="body strong mono">q</text>
+  <text x="20" y="288" class="note">A/D の出力</text>
+  <path d="M274.4 283H425.6M463.3 261H576.7M727.8 283H860" fill="none" stroke="#145c86" stroke-width="2.5"/>
+  <rect x="180" y="261" width="94.4" height="22" fill="#f9eee6" stroke="#915328"/>
+  <text x="227.2" y="277" class="label strong no" text-anchor="middle">X</text>
+  <rect x="425.6" y="261" width="37.8" height="22" fill="#f9eee6" stroke="#915328"/>
+  <text x="444.4" y="277" class="label strong no" text-anchor="middle">X</text>
+  <rect x="576.7" y="261" width="151.1" height="22" fill="#f9eee6" stroke="#915328"/>
+  <text x="652.2" y="277" class="label strong no" text-anchor="middle">X</text>
+  <path d="M180 310H860" stroke="#798b96"/>
+  <path d="M180 310v5" stroke="#798b96"/>
+  <text x="180" y="330" class="note" text-anchor="middle">0</text>
+  <path d="M255.6 310v5" stroke="#798b96"/>
+  <text x="255.6" y="330" class="note" text-anchor="middle">1</text>
+  <path d="M331.1 310v5" stroke="#798b96"/>
+  <text x="331.1" y="330" class="note" text-anchor="middle">2</text>
+  <path d="M406.7 310v5" stroke="#798b96"/>
+  <text x="406.7" y="330" class="note" text-anchor="middle">3</text>
+  <path d="M482.2 310v5" stroke="#798b96"/>
+  <text x="482.2" y="330" class="note" text-anchor="middle">4</text>
+  <path d="M557.8 310v5" stroke="#798b96"/>
+  <text x="557.8" y="330" class="note" text-anchor="middle">5</text>
+  <path d="M633.3 310v5" stroke="#798b96"/>
+  <text x="633.3" y="330" class="note" text-anchor="middle">6</text>
+  <path d="M708.9 310v5" stroke="#798b96"/>
+  <text x="708.9" y="330" class="note" text-anchor="middle">7</text>
+  <path d="M784.4 310v5" stroke="#798b96"/>
+  <text x="784.4" y="330" class="note" text-anchor="middle">8</text>
+  <path d="M860 310v5" stroke="#798b96"/>
+  <text x="860" y="330" class="note" text-anchor="middle">9 ns</text>
+  <text x="20" y="358" class="sub">「X の受け渡し」のケース（tests/unknown.*）。D/A の t_rise と t_fall は 1 ns、A/D は遅延なし。両ホストとも、この時刻から 1 ps 以内。</text>
+</svg>
