@@ -11,6 +11,8 @@
 
 デジタルシミュレータと kirimaspice の過渡解析セッションをつなぐ VPI ブリッジです。アナログ側の各 D/A 入力を SystemVerilog の信号で駆動し、各 A/D の結果を変数で受け取ります。同じプラグインが kirimasim と Icarus Verilog 13.0 の両方で動きます。このリポジトリは、[デジタル・アナログ混在シミュレーションの開発計画](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.ja.md)のうち、VPI のマイルストーンを実装したものです。
 
+![デジタルホスト（kirimasim または Icarus Verilog）が kirimasim_ams.vpi を読み込む。ネットリストで名前を指定した 1 ビットの HDL 信号が dac_bridge の入力を駆動し、adc_bridge の出力を受け取る。real 変数で独立 DC 電源を駆動し、別の real 変数でノード電圧を受け取れる。波形はホストが記録する。](docs/diagrams/bridge-overview.ja.svg)
+
 ## ビルド
 
 kirimaspice を C API 付きでビルドし、`transient-api` コンポーネントをインストールします。ブリッジは [kirimaspice 4160b11](https://github.com/kurochan001/kirimaspice/commit/4160b11) で追加された電圧源の API を使います。VPI の宣言には kirimasim が提供するものを使います。ソースディレクトリが並んでいて kirimaspice がビルド済みの場合は、このリポジトリで次のコマンドを実行します。
@@ -24,7 +26,15 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
 cmake --build build
 ```
 
-ホストの動的ローダーが、SuiteSparse を含め、kirimaspice のビルドが使う共有ライブラリを見つけられる必要があります。CMake のキャッシュ変数 `KIRIMASPICE_INCLUDE_DIR` と `KIRIMASPICE_LIBRARY` で、ヘッダとビルド済みの共有ライブラリを直接指定することもできます。
+ホストの動的ローダーが、SuiteSparse を含め、kirimaspice のビルドが使う共有ライブラリを見つけられる必要があります。CMake はブリッジのビルドに必要なものを次のキャッシュ変数に探します。これらは直接指定することもできます。
+
+| キャッシュ変数 | 指す先 |
+| --- | --- |
+| `KIRIMASPICE_INCLUDE_DIR` | `kirimaspice/transient.h` を含むディレクトリ |
+| `KIRIMASPICE_LIBRARY` | ビルド済みの `kirimaspice_c` 共有ライブラリ |
+| `VPI_INCLUDE_DIR` | `vpi_user.h` を含むディレクトリ |
+
+ブリッジは kirimasim や kirimaspice と同じく C++23 でコンパイルします。次の規格を試すには `-DCMAKE_CXX_STANDARD=26` を指定します。
 
 ## 正弦波比較器を動かす
 
@@ -42,6 +52,30 @@ vvp -Mbuild -mkirimasim_ams build/sine.vvp \
 時刻 0 では、ブリッジはアナログの動作点を解く前に、HDL の実際の駆動値を読みます。A/D の書き込みと、それに続く D/A の変化があれば、同じタイムスロットで解き直します。64 回解いてもまだ変化し続けるフィードバックは、診断メッセージを出して実行を終了します。
 
 過渡解析の間、アナログセッションは仮に先へ進みます。歩調合わせのコールバックにより、デジタルシミュレータは次のアナログ点まで実行を続けます。それより前に D/A が変化すると、そのコールバックを取り消し、アナログの区間をそのデジタル時刻まで解き直します。解き直しは書き込み可能なフェーズで行うので、新たに見つかった A/D の変化もそのスロットで通知できます。D/A はスロットの終わりの落ち着いた値を使います。A/D のイベントは確定後にだけ通知し、伝送遅延で書き込み、通知時刻はデジタルの時間目盛りに切り上げます。アナログの終了時刻に達するか、それより前に HDL が終了すると、実行は終わります。
+
+![HDL の時刻は T₀ から右に進む。cbReadOnlySynch でブリッジは落ち着いた値を与え、アナログセッションを T₁ まで仮に計算する。それより前の Tₓ で D/A 入力が変わると、cbReadWriteSynch が T₁ のコールバックを取り消し、T₀ から Tₓ までを古い駆動値で解き直して確定する。続く Tₓ の cbReadOnlySynch が新しい値を与える。](docs/diagrams/bridge-sync.ja.svg)
+
+ブリッジは次の VPI コールバックの中で処理を行います。
+
+| コールバック | 時点 | ブリッジの処理 |
+| --- | --- | --- |
+| `cbStartOfSimulation` | 時刻 0 より前に 1 回 | plusarg を読み、`+ams_scope` のモジュールを探し、各 `+ams_drive` の変数を監視する |
+| 時刻 0 の `cbReadWriteSynch` | HDL の駆動値が落ち着いた後 | D/A 入力を読んで監視し、動作点を解き、A/D の値を書き込む。駆動値が変われば最大 64 回まで解き直す |
+| `cbReadOnlySynch` | 同期した各スロットの終わり | 落ち着いた D/A と実数の駆動値をアナログセッションに与えて仮に進め、次のアナログ点の時刻に `cbAfterDelay` を登録する |
+| `cbAfterDelay` | その時刻 | アナログの区間を確定し、A/D のイベントを伝送遅延で書き込み、プローブを更新する |
+| `cbValueChange` に続く `cbReadWriteSynch` | その時刻より前に D/A 入力または実数の駆動値が変化したとき | `cbAfterDelay` を取り消して巻き戻し、古い駆動値で現在の時刻まで解き直して確定する |
+| `cbEndOfSimulation` | HDL が終了したとき | 確定していない区間を終了時刻まで確定してプローブに反映し、`+ams_stats` を出力してセッションを閉じる |
+
+## plusarg
+
+| plusarg | 意味 | 詳細 |
+| --- | --- | --- |
+| `+ams_netlist=<パス>` | 必須。固定ステップの `.tran` を 1 つ含む kirimaspice のネットリスト | [正弦波比較器を動かす](#正弦波比較器を動かす) |
+| `+ams_scope=<モジュール>` | 必須。ブリッジがつなぐ信号をすべて含むモジュール。`top` や `top.io` のように指定する | [正弦波比較器を動かす](#正弦波比較器を動かす) |
+| `+ams_probe=<アナログ節点>:<real 変数>` | ノード電圧を `real` 変数に書き込む。プローブごとに指定する | [アナログとデジタルの信号を一緒に記録する](#アナログとデジタルの信号を一緒に記録する) |
+| `+ams_delta=<電圧>` | 前回書き込んだ値からこの値を超えて変化したときだけ、プローブをもう一度書き込む | [アナログとデジタルの信号を一緒に記録する](#アナログとデジタルの信号を一緒に記録する) |
+| `+ams_drive=<電圧源>:<real 変数>` | `real` 変数で独立 DC 電圧源を駆動する。電圧源ごとに指定する | [SystemVerilog から電圧源を駆動する](#systemverilog-から電圧源を駆動する) |
+| `+ams_stats` | シミュレーションの終了時に、同期の回数とコールバックの時間を出力する | [ブリッジを検証する](#ブリッジを検証する) |
 
 ## アナログとデジタルの信号を一緒に記録する
 
@@ -72,6 +106,8 @@ kirimasim --vpi=./build/kirimasim_ams.vpi tests/real_drive.sv \
 
 DUT の `inout` ピンを付属の `kirimasim_ams_gpio` モジュールの `pad` につなぎ、出力イネーブルを与えます。複数のデジタルドライバがバスを共有するときは、いずれかが駆動している間は常にこのイネーブルを立ててください。駆動中の各デジタルドライバには、通常以上の駆動強度が必要です。このヘルパーは、イネーブル中は解決後の pad の値を D/A に渡し、解放すると D/A に Z を渡します。A/D の弱い読み戻しは、切り替えのスロットも含めて常に pad につながっています。これにより、受信側はいつでもアナログの読み戻しを使え、読み戻しが自分自身の D/A 駆動を保ち続けることもありません。
 
+![pad は複数のデジタルドライバが共有する。output_enable が立っている間、ヘルパーは解決後の pad を drive から D/A に渡し、それ以外は Z を渡す。A/D の結果 sense は弱い強度で pad に戻る。例のネットリストでは、D/A の先のアナログのバスに 1 kΩ の直列抵抗、1 kΩ のプルアップ、1 nF の負荷がある。](docs/diagrams/gpio-helper.ja.svg)
+
 ```sh
 kirimasim --top=top --vpi=./build/kirimasim_ams.vpi \
   rtl/kirimasim_ams_gpio.sv tests/gpio.sv \
@@ -88,7 +124,21 @@ python3 tests/compare.py --plugin build/kirimasim_ams.vpi \
   --output build/comparison --repeat 5
 ```
 
-マイルストーンの比較には Icarus Verilog 13.0 を使います。このテストは、ブリッジが使う VPI のスケジューリング操作 6 種を確かめ、観測したすべてのデジタル遷移をホスト間で比べ、RC 発振器と正弦波比較器を解析解と照合し、3 ビット SAR の全 8 コードの中点を変換します。ほかに、HDL の途中終了、曖昧な名前、時間の進まないループも扱います。VPI から終了を要求してもホストが正常終了することがあるため、テストは診断メッセージを調べます。ログは指定した出力ディレクトリに保存されます。
+マイルストーンの比較には Icarus Verilog 13.0 を使います。各ケースを両ホストで実行し、観測結果が一致することを求めます。VPI から終了を要求してもホストが正常終了することがあるため、テストは診断メッセージを調べます。ログは指定した出力ディレクトリに保存されます。
+
+| ケース | `tests/` のファイル | 確かめる内容 |
+| --- | --- | --- |
+| VPI プローブ | `probe.sv`、`probe.c` | ブリッジが使う VPI のコールバックとスケジューリングの操作 6 種 |
+| 電圧プローブ | `wave.sv`、`wave.cir` | 確定した 11 時刻すべてのプローブ値。`+ams_drive` の誤った使い方 3 通りがエラーになること |
+| 実数値の駆動 1 個 | `real_drive.sv`、`real_drive.cir` | HDL から与えた 3 つの電圧に対する RC の応答を指数関数の解析解と照合 |
+| 実数値の駆動 2 個 | `paired_drives.sv`、`paired_drives.cir` | 両方の電圧源が同じスロットで落ち着いた値をとること |
+| 双方向 GPIO | `gpio.sv`、`gpio.cir` | sense の立ち下がりと立ち上がりの時刻を解析解と 10 ps 以内で照合 |
+| 正弦波比較器 | `sine.sv`、`sine.cir` | 1 MHz の正弦波が 0.25 V を横切る 4 回の時刻が、いずれも解析解から 1.1 ps 以内の遅れであること |
+| RC 発振器 | `oscillator.sv`、`oscillator.cir` | シュミット発振器の周期を 2 RC ln(3) と照合 |
+| SAR ADC | `sar.sv`、`sar.cir` | 8 つのコード中点の入力がコード 0〜7 に変換され、解き直しが 1 回以上起きること |
+| 途中終了 | `early_finish.sv`、`sine.cir` | アナログの終了時刻より前の 1,777 ps で HDL が終了すること |
+| 曖昧な名前 | `ambiguous.sv`、`sine.cir` | 大文字小文字だけが違う 2 つの変数がエラーになること |
+| 時間の進まないループ | `unsettled.sv`、`unsettled.cir` | 安定な動作点のないフィードバックが 64 回の求解で止まること |
 
 FST の中身を確かめるには、任意のテスト用リーダーに、kirimasim がビルドした libfst を指定します。ブリッジ自体はホストの波形ライターを使います。`kirimasim` のパスと libfst のビルドパスは、手元のチェックアウトの実際のものを使ってください。
 
@@ -102,23 +152,39 @@ ctest --test-dir build -N
 ctest --test-dir build --no-tests=error --output-on-failure
 ```
 
-両ホストと FST リーダーがそろうと、CTest には `mixed_signal_comparison` と `mixed_signal_fst` が並びます。特定の Icarus のインストールを使うには、その 2 つの実行ファイルのパスを `-DIVERILOG_EXECUTABLE` と `-DVVP_EXECUTABLE` で渡します。
+CMake は、必要なものがすべて見つかった CTest スイートだけを登録します。
 
-GitHub Actions は、Ubuntu 24.04 x86-64（GCC）と macOS 26 arm64（Apple clang）で両方のテストを実行します。Icarus Verilog 13.0 は `v13_0` タグからビルドします。[CI](.github/workflows/ci.yml) は `main` への push と pull request のたびに、下記の OS をまたいだ検証と同じリビジョンの kirimasim と kirimaspice で実行します。[Nightly](.github/workflows/nightly.yml) は両者の最新の `main` を使います。
+| CTest スイート | 実行するもの | 必要なもの |
+| --- | --- | --- |
+| `mixed_signal_comparison` | `tests/compare.py` | Python 3、`KIRIMASIM_EXECUTABLE`、`IVERILOG_EXECUTABLE`、`VVP_EXECUTABLE` |
+| `mixed_signal_fst` | `tests/waveforms.py` | Python 3、`KIRIMASIM_EXECUTABLE`、`FST_INCLUDE_DIR`、`FST_LIBRARY`、zlib |
+
+CMake は `kirimasim`、`iverilog`、`vvp` を `PATH` から探します。特定の Icarus のインストールを使うには、その 2 つの実行ファイルのパスを `-DIVERILOG_EXECUTABLE` と `-DVVP_EXECUTABLE` で渡します。
 
 波形のテストは、FST に記録された double の値をそのまま読み、同じ RC 回路を C API で別に実行した結果と比べます。確定した 11 時刻すべて、予定より早い入力変化 2 回、HDL の途中終了、そして 0.25 V の境界の両側に隣接する浮動小数点値を含む 6 通りのフィルタ設定を確かめます。2026-12-03 に、Surfer 0.7.0 で生成された FST を開き、付属のビューで 3 つの信号すべてを読み込めることを確認しました。
 
 `+ams_stats` は、確定した同期の回数、早い変化による解き直しの回数、遅れた書き込みの回数、時刻 0 で解いた回数、VPI コールバックで費やした時間を報告します。比較テストは、各実行のコールバック時間の合計を同期回数で割った値の中央値を報告します。この時間にはアナログの求解、スケジューリング、初期化が含まれ、コールバックとコールバックの間のホストの実行は含まれません。
 
+### GitHub Actions
+
+どちらのワークフローも Icarus Verilog 13.0 を `v13_0` タグからビルドし、Ubuntu 24.04 x86-64（GCC）と macOS 26 arm64（Apple clang）で両方のテストを実行します。どちらも手動で起動することもできます。
+
+| ワークフロー | 実行のタイミング | kirimasim と kirimaspice |
+| --- | --- | --- |
+| [CI](.github/workflows/ci.yml) | `main` への push と pull request のたび | [OS をまたいだ検証](#2026-12-03-の-os-をまたいだ検証)と同じリビジョン |
+| [Nightly](.github/workflows/nightly.yml) | 毎日 19:47 UTC | それぞれの最新の `main` |
+
 ### 2026-12-03 の結果
 
 macOS arm64 のリリースビルドで、kirimasim 0.4.0（`042c95bf5648`）、安定版の Icarus Verilog 13.0、[コミット 3ba997f](https://github.com/kurochan001/kirimaspice/commit/3ba997fca057feceb1740934079cfe4fc88e4682) の kirimaspice C API を使いました。各ホストで各回路を 5 回ずつ実行しました。すべてのデジタル遷移が 1 ps の刻みで一致しました。
 
-- 1 MHz の正弦波は、1 周期目に目盛り 40,216 と 459,785 で 0.25 V を横切りました。解析解の交差時刻は 40,215.31 ps と 459,784.69 ps です。同期は 504 回でした。同期 1 回あたりの平均コールバック時間（5 回の実行の中央値）は、kirimasim で 11.122 µs、Icarus で 8.669 µs でした。
-- シュミット RC 発振器の周期の実測値は 2,197,226 ps でした。1 kΩ、1 nF、しきい値 0.25 V と 0.75 V では、解析解の周期は 2 RC ln(3)、すなわち 2,197,224.58 ps です。8,007 回の同期の平均は、それぞれ 24.605 µs と 5.807 µs でした。
-- SAR は、順に与えた 8 つのコード中点の入力電圧を、コード 0〜7 に変換しました。確定した同期は 262 回、早い D/A 変化による区間の解き直しは 33 回でした。同期 1 回あたりのコールバック時間は、それぞれ 35.932 µs と 30.801 µs でした。
+| 回路 | 解析解 | 実測 | 同期の回数 | 同期 1 回あたりのコールバック時間（kirimasim / Icarus） |
+| --- | --- | --- | ---: | ---: |
+| 1 MHz の正弦波、しきい値 0.25 V | 1 周期目の交差 40,215.31 ps と 459,784.69 ps | 目盛り 40,216 と 459,785 | 504 | 11.122 / 8.669 µs |
+| シュミット RC 発振器、1 kΩ、1 nF、しきい値 0.25 V と 0.75 V | 周期 2 RC ln(3) = 2,197,224.58 ps | 周期 2,197,226 ps | 8,007 | 24.605 / 5.807 µs |
+| 3 ビット SAR、順に与えた 8 つのコード中点の入力 | コード 0〜7 | コード 0〜7。早い D/A 変化による解き直しは 33 回 | 262 | 35.932 / 30.801 µs |
 
-3 回路すべてで、両ホストとも遅れた書き込みは 0 回でした。時間の値はこの手元での実行のもので、アナログソルバの処理を含みます。
+コールバック時間は同期 1 回あたりの平均で、5 回の実行の中央値です。3 回路すべてで、両ホストとも遅れた書き込みは 0 回でした。時間の値はこの手元での実行のもので、アナログソルバの処理を含みます。
 
 ### 2026-12-03 の OS をまたいだ検証
 

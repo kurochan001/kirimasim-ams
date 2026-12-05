@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="344" viewBox="0 0 960 344" role="img" aria-labelledby="title desc" xml:lang="ja">
+  <!-- Copyright (c) 2026 The kirimasim-ams Authors -->
+  <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+  <title id="title">DUT の端子とアナログの pad をつなぐ GPIO ヘルパー</title>
+  <desc id="desc">pad は複数のデジタルドライバが共有する。output_enable が立っている間、ヘルパーは解決後の pad を drive から D/A に渡し、それ以外は Z を渡す。A/D の結果 sense は弱い強度で pad に戻る。アナログのネットリストでは D/A が pad の回路を駆動し、A/D がそれを読む。例のネットリストは 1 kΩ の直列抵抗、1 V への 1 kΩ のプルアップ、1 nF の負荷を使う。</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #243847; }
+    .mono { font-family: ui-monospace, Menlo, Consolas, "Hiragino Sans", monospace; }
+    .title { font-size: 19px; font-weight: 650; }
+    .sub { font-size: 14px; fill: #52616c; }
+    .body { font-size: 16px; }
+    .note { font-size: 13px; fill: #52616c; }
+    .label { font-size: 14px; }
+    .strong { font-weight: 650; }
+  </style>
+  <defs><marker id="wire" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5 0 10Z" fill="#526872"/></marker></defs>
+  <rect width="960" height="344" rx="8" fill="#ffffff"/>
+  <rect x="290" y="30" width="350" height="270" rx="8" fill="#eff6fa" stroke="#a7bdc9"/>
+  <rect x="656" y="30" width="288" height="270" rx="8" fill="#edf6f3" stroke="#abc9c0"/>
+  <text x="306" y="56" class="label strong mono">kirimasim_ams_gpio</text>
+  <text x="306" y="288" class="note mono">+ams_scope=&lt;インスタンス&gt;</text>
+  <text x="672" y="56" class="label strong">kirimaspice</text>
+  <rect x="20" y="118" width="190" height="64" rx="6" fill="#ffffff" stroke="#a7bdc9"/>
+  <text x="115" y="145" class="body" text-anchor="middle">デジタルドライバ</text>
+  <text x="115" y="167" class="note" text-anchor="middle">通常以上の駆動強度</text>
+  <path d="M210 150H330" stroke="#243847" stroke-width="3"/>
+  <circle cx="330" cy="150" r="5" fill="#243847"/>
+  <text x="250" y="140" class="label strong mono" text-anchor="middle">pad</text>
+  <path d="M330 150V214H396" fill="none" stroke="#526872" stroke-width="2" marker-end="url(#wire)"/>
+  <rect x="400" y="194" width="140" height="40" rx="6" fill="#ffffff" stroke="#7793a5"/>
+  <text x="470" y="219" class="label mono" text-anchor="middle">OE ? pad : Z</text>
+  <path d="M540 214H676" fill="none" stroke="#526872" stroke-width="2" marker-end="url(#wire)"/>
+  <text x="610" y="206" class="label mono" text-anchor="middle">drive</text>
+  <path d="M115 182V264H470V238" fill="none" stroke="#526872" stroke-width="2" marker-end="url(#wire)"/>
+  <text x="140" y="256" class="label mono">output_enable</text>
+  <path d="M680 100H484" fill="none" stroke="#526872" stroke-width="2" marker-end="url(#wire)"/>
+  <text x="580" y="92" class="label mono" text-anchor="middle">sense</text>
+  <path d="M480 82V118L444 100Z" fill="#ffffff" stroke="#526872" stroke-width="2"/>
+  <path d="M444 100H330V146" fill="none" stroke="#526872" stroke-width="2"/>
+  <text x="462" y="136" class="note" text-anchor="middle">弱い強度</text>
+  <rect x="680" y="80" width="90" height="40" rx="6" fill="#ffffff" stroke="#7b9c93"/>
+  <text x="725" y="106" class="body strong" text-anchor="middle">A/D</text>
+  <rect x="680" y="194" width="90" height="40" rx="6" fill="#ffffff" stroke="#7b9c93"/>
+  <text x="725" y="220" class="body strong" text-anchor="middle">D/A</text>
+  <rect x="806" y="80" width="124" height="154" rx="6" fill="#ffffff" stroke="#7b9c93"/>
+  <text x="868" y="134" class="label strong" text-anchor="middle">アナログのバス</text>
+  <text x="868" y="160" class="note" text-anchor="middle">直列 1 kΩ</text>
+  <text x="868" y="180" class="note" text-anchor="middle">プルアップ 1 kΩ</text>
+  <text x="868" y="200" class="note" text-anchor="middle">負荷 1 nF</text>
+  <path d="M770 214H802" fill="none" stroke="#526872" stroke-width="2" marker-end="url(#wire)"/>
+  <path d="M806 100H774" fill="none" stroke="#526872" stroke-width="2" marker-end="url(#wire)"/>
+  <text x="868" y="262" class="note" text-anchor="middle">例: tests/gpio.cir</text>
+  <text x="20" y="330" class="sub">イネーブル中のドライバは弱い読み戻しに勝ちます。解放後も読み戻しは pad に残ります。</text>
+</svg>

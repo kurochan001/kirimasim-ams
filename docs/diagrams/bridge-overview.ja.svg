@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="412" viewBox="0 0 960 412" role="img" aria-labelledby="title desc" xml:lang="ja">
+  <!-- Copyright (c) 2026 The kirimasim-ams Authors -->
+  <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+  <title id="title">デジタルホストと kirimaspice の間の信号の流れ</title>
+  <desc id="desc">デジタルホスト（kirimasim または Icarus Verilog）が kirimasim_ams.vpi を読み込む。ブリッジは、dac_bridge と adc_bridge のデジタル節点名で選んだ 1 ビットの HDL 信号、独立 DC 電源を駆動する real 変数、ノード電圧を受け取る real 変数をつなぐ。論理値と電圧の駆動はアナログセッションへ、A/D のイベントと確定した電圧は HDL へ戻る。波形はホストが記録する。</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #243847; }
+    .mono { font-family: ui-monospace, Menlo, Consolas, "Hiragino Sans", monospace; }
+    .title { font-size: 19px; font-weight: 650; }
+    .sub { font-size: 14px; fill: #52616c; }
+    .body { font-size: 16px; }
+    .note { font-size: 13px; fill: #52616c; }
+    .label { font-size: 14px; }
+    .strong { font-weight: 650; }
+  </style>
+  <defs><marker id="to-spice" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5 0 10Z" fill="#145c86"/></marker><marker id="to-hdl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5 0 10Z" fill="#137365"/></marker></defs>
+  <rect width="960" height="412" rx="8" fill="#ffffff"/>
+  <rect x="16" y="16" width="300" height="340" rx="8" fill="#eff6fa" stroke="#a7bdc9"/>
+  <rect x="336" y="16" width="288" height="340" rx="8" fill="#f6f7f8" stroke="#c0c8cd"/>
+  <rect x="644" y="16" width="300" height="340" rx="8" fill="#edf6f3" stroke="#abc9c0"/>
+  <text x="166" y="50" class="title" text-anchor="middle">デジタルホスト</text>
+  <text x="166" y="74" class="sub" text-anchor="middle">kirimasim または Icarus Verilog</text>
+  <text x="480" y="50" class="title" text-anchor="middle">VPI ブリッジ</text>
+  <text x="480" y="74" class="sub mono" text-anchor="middle">kirimasim_ams.vpi</text>
+  <text x="794" y="50" class="title" text-anchor="middle">kirimaspice</text>
+  <text x="794" y="74" class="sub" text-anchor="middle">過渡解析セッション（C API）</text>
+  <path d="M30 90H302 M350 90H610 M658 90H930" stroke="#c6d1d4"/>
+  <text x="300" y="114" class="note" text-anchor="end">+ams_scope で指定したモジュール内</text>
+  <text x="660" y="114" class="note">+ams_netlist のネットリスト</text>
+  <text x="300" y="152" class="body" text-anchor="end">1 ビットの net または変数</text>
+  <text x="300" y="171" class="note" text-anchor="end">ネットリストで名前を指定</text>
+  <text x="660" y="152" class="body mono">dac_bridge</text>
+  <text x="660" y="171" class="note">D/A のデジタル入力</text>
+  <text x="480" y="139" class="label" text-anchor="middle" style="fill: #145c86">D/A 駆動</text>
+  <path d="M308 147H652" fill="none" stroke="#145c86" stroke-width="3" marker-end="url(#to-spice)"/>
+  <text x="300" y="208" class="body" text-anchor="end">1 ビットの変数</text>
+  <text x="300" y="227" class="note" text-anchor="end">ネットリストで名前を指定</text>
+  <text x="660" y="208" class="body mono">adc_bridge</text>
+  <text x="660" y="227" class="note">A/D のデジタル出力</text>
+  <text x="480" y="195" class="label" text-anchor="middle" style="fill: #137365">A/D イベント</text>
+  <path d="M652 203H308" fill="none" stroke="#137365" stroke-width="3" marker-end="url(#to-hdl)"/>
+  <text x="300" y="264" class="body" text-anchor="end">real 変数</text>
+  <text x="300" y="283" class="note mono" text-anchor="end">+ams_drive=&lt;source&gt;:&lt;variable&gt;</text>
+  <text x="660" y="264" class="body">独立 DC 電源</text>
+  <text x="660" y="283" class="note">ネットリストでは定数</text>
+  <text x="480" y="251" class="label" text-anchor="middle" style="fill: #145c86">電圧の駆動</text>
+  <path d="M308 259H652" fill="none" stroke="#145c86" stroke-width="3" marker-end="url(#to-spice)"/>
+  <text x="300" y="320" class="body" text-anchor="end">real 変数</text>
+  <text x="300" y="339" class="note mono" text-anchor="end">+ams_probe=&lt;node&gt;:&lt;variable&gt;</text>
+  <text x="660" y="320" class="body">ノード電圧</text>
+  <text x="660" y="339" class="note">動作点と確定した各点</text>
+  <text x="480" y="307" class="label" text-anchor="middle" style="fill: #137365">電圧プローブ</text>
+  <path d="M652 315H308" fill="none" stroke="#137365" stroke-width="3" marker-end="url(#to-hdl)"/>
+  <path d="M166 356v18 M794 356v18" stroke="#657e88" stroke-width="2"/>
+  <text x="166" y="394" class="label" text-anchor="middle">ホストが波形を FST・VCD に記録</text>
+  <text x="794" y="394" class="label" text-anchor="middle">仮計算 · 確定 · 巻き戻し</text>
+</svg>

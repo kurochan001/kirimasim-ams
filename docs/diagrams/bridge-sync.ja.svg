@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="336" viewBox="0 0 960 336" role="img" aria-labelledby="title desc" xml:lang="ja">
+  <!-- Copyright (c) 2026 The kirimasim-ams Authors -->
+  <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+  <title id="title">仮計算したアナログ点より前に D/A 入力が変わる</title>
+  <desc id="desc">T0 では両シミュレータが一致している。cbReadOnlySynch でブリッジは落ち着いた D/A の値を与え、アナログセッションを T1 まで仮に進め、T1 に cbAfterDelay を登録する。それより前の Tx で D/A 入力が変わると、cbReadWriteSynch がそのコールバックを取り消し、アナログセッションを T0 に巻き戻して古い駆動値で Tx まで解き直し、確定する。続く Tx の cbReadOnlySynch が新しい値を与える。途中で変化がなければ、T1 の cbAfterDelay が仮計算を確定し、A/D のイベントを通知する。</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #243847; }
+    .mono { font-family: ui-monospace, Menlo, Consolas, "Hiragino Sans", monospace; }
+    .title { font-size: 19px; font-weight: 650; }
+    .sub { font-size: 14px; fill: #52616c; }
+    .body { font-size: 16px; }
+    .note { font-size: 13px; fill: #52616c; }
+    .label { font-size: 14px; }
+    .strong { font-weight: 650; }
+  </style>
+  <defs><marker id="hdl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5 0 10Z" fill="#145c86"/></marker><marker id="next" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5 0 10Z" fill="#137365"/></marker></defs>
+  <rect width="960" height="336" rx="8" fill="#ffffff"/>
+  <path d="M220 46V228 M520 46V228 M800 46V228" stroke="#bdcbd0" stroke-dasharray="4 5"/>
+  <text x="220" y="34" class="title" text-anchor="middle">T₀</text>
+  <text x="520" y="34" class="title" text-anchor="middle">Tₓ</text>
+  <text x="800" y="34" class="title" text-anchor="middle">T₁</text>
+  <text x="20" y="86" class="body">HDL の時刻</text>
+  <text x="20" y="146" class="body">アナログの仮計算</text>
+  <text x="20" y="206" class="body">アナログの解き直し</text>
+  <path d="M220 80H924" fill="none" stroke="#145c86" stroke-width="3" marker-end="url(#hdl)"/>
+  <path d="M520 71l9 9-9 9-9-9Z" fill="#145c86"/>
+  <text x="520" y="63" class="label" text-anchor="middle">D/A 入力が変化</text>
+  <path d="M220 140H800" fill="none" stroke="#798b96" stroke-width="3" stroke-dasharray="7 5"/>
+  <path d="M793 133l14 14m0-14-14 14" stroke="#915328" stroke-width="3"/>
+  <text x="786" y="126" class="label" text-anchor="end"><tspan class="mono">cbAfterDelay</tspan> 取り消し</text>
+  <path d="M220 200H520" fill="none" stroke="#145c86" stroke-width="4"/>
+  <path d="M520 200H922" fill="none" stroke="#137365" stroke-width="3" marker-end="url(#next)"/>
+  <text x="370" y="189" class="label" text-anchor="middle">古い駆動値</text>
+  <text x="722" y="189" class="label" text-anchor="middle" style="fill: #137365">新しい駆動値</text>
+  <g fill="#145c86"><circle cx="220" cy="80" r="5"/><circle cx="220" cy="140" r="5"/><circle cx="220" cy="200" r="5"/><circle cx="520" cy="200" r="6"/></g>
+  <text x="220" y="252" class="label strong mono" text-anchor="middle">cbReadOnlySynch</text>
+  <text x="220" y="273" class="label" text-anchor="middle">駆動 · T₁ まで仮計算</text>
+  <text x="508" y="252" class="label strong mono" text-anchor="end">cbReadWriteSynch</text>
+  <text x="508" y="273" class="label" text-anchor="end">巻き戻し · 解き直し · 確定</text>
+  <text x="532" y="252" class="label strong mono">cbReadOnlySynch</text>
+  <text x="532" y="273" class="label">新しい値で駆動</text>
+  <text x="20" y="316" class="sub">途中で入力が変わらなければ、T₁ の cbAfterDelay が仮計算を確定し、A/D のイベントを通知します。</text>
+</svg>

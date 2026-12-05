@@ -11,6 +11,8 @@
 
 A VPI bridge between a digital simulator and a kirimaspice transient session. A SystemVerilog signal drives each analog D/A input, and a variable receives each A/D result. The same plugin runs in kirimasim and Icarus Verilog 13.0. This repository implements the VPI milestone of the [mixed-signal development plan](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.md).
 
+![The digital host, kirimasim or Icarus Verilog, loads kirimasim_ams.vpi. One-bit HDL signals named in the netlist drive dac_bridge inputs and receive adc_bridge outputs. A real variable can drive an independent DC source, and another can receive a node voltage. The host writes the waveforms.](docs/diagrams/bridge-overview.svg)
+
 ## Build
 
 Build kirimaspice with its C API and install the `transient-api` component. The bridge uses the voltage-source API introduced in [kirimaspice 4160b11](https://github.com/kurochan001/kirimaspice/commit/4160b11). Use the VPI declarations supplied by kirimasim. For sibling source directories and an existing kirimaspice build, run these commands from this repository.
@@ -24,7 +26,15 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
 cmake --build build
 ```
 
-The host's dynamic loader must be able to find the shared libraries used by the kirimaspice build, including SuiteSparse. The CMake cache entries `KIRIMASPICE_INCLUDE_DIR` and `KIRIMASPICE_LIBRARY` can also point directly at the headers and built shared library.
+The host's dynamic loader must be able to find the shared libraries used by the kirimaspice build, including SuiteSparse. CMake looks for the bridge's inputs under these cache entries, which can also be set directly.
+
+| Cache entry | Points to |
+| --- | --- |
+| `KIRIMASPICE_INCLUDE_DIR` | The directory that contains `kirimaspice/transient.h` |
+| `KIRIMASPICE_LIBRARY` | The built `kirimaspice_c` shared library |
+| `VPI_INCLUDE_DIR` | The directory that contains `vpi_user.h` |
+
+The bridge is compiled as C++23, like kirimasim and kirimaspice. Set `-DCMAKE_CXX_STANDARD=26` to try the next standard.
 
 ## Run the sine comparator
 
@@ -42,6 +52,30 @@ The netlist contains one fixed-step `.tran`. The digital node names on its `dac_
 At time zero the bridge reads the actual HDL drives before solving the analog operating point. A/D deposits and subsequent D/A changes repeat the solve in the same time slot. Feedback that still changes after 64 solves ends the run with a diagnostic.
 
 During the transient, the analog session advances tentatively. A pacing callback keeps the digital simulator running through the next analog point. An earlier D/A change cancels that callback and replays the analog interval to the digital tick. Replay runs during a writable phase so a newly found A/D change can still be delivered in that slot. The D/A takes its settled value at the end of the slot. A/D events are published only after commit, with transport delay and delivery rounded up to a digital tick. The analog stop time or an earlier HDL finish ends the experiment.
+
+![HDL time moves forward from T₀. In cbReadOnlySynch the bridge drives the settled values and tries the analog session up to T₁. When a D/A input changes at Tₓ first, cbReadWriteSynch removes the callback at T₁, replays T₀ to Tₓ with the old drive and commits. cbReadOnlySynch at Tₓ then drives the new value.](docs/diagrams/bridge-sync.svg)
+
+The bridge does its work in these VPI callbacks.
+
+| Callback | When | What the bridge does |
+| --- | --- | --- |
+| `cbStartOfSimulation` | Once, before time zero | Reads the plusargs, finds the `+ams_scope` module and watches each `+ams_drive` variable |
+| `cbReadWriteSynch` at time zero | After the HDL drives settle | Reads and watches the D/A inputs, solves the operating point and deposits the A/D values. Solves again when a drive changes, up to 64 times |
+| `cbReadOnlySynch` | At the end of each synchronized slot | Gives the settled D/A and real drives to the analog session, advances it tentatively and schedules `cbAfterDelay` at the tick of the next analog point |
+| `cbAfterDelay` | At that tick | Commits the analog interval, deposits its A/D events with transport delay and updates the probes |
+| `cbValueChange`, then `cbReadWriteSynch` | A D/A input or real drive changes before that tick | Removes `cbAfterDelay`, rolls back, replays to the current tick with the old drives and commits |
+| `cbEndOfSimulation` | The HDL finishes | Commits a pending interval up to the finish time for the probes, prints `+ams_stats` and ends the session |
+
+## Plusargs
+
+| Plusarg | Meaning | Details |
+| --- | --- | --- |
+| `+ams_netlist=<path>` | Required. The kirimaspice netlist, with one fixed-step `.tran` | [Run the sine comparator](#run-the-sine-comparator) |
+| `+ams_scope=<module>` | Required. The module, such as `top` or `top.io`, that holds every signal the bridge connects | [Run the sine comparator](#run-the-sine-comparator) |
+| `+ams_probe=<analog-node>:<real-variable>` | Writes a node voltage to a `real` variable. Repeat it for each probe | [Record analog and digital signals together](#record-analog-and-digital-signals-together) |
+| `+ams_delta=<volts>` | Writes a probe again only after it moves more than this from its last written value | [Record analog and digital signals together](#record-analog-and-digital-signals-together) |
+| `+ams_drive=<voltage-source>:<real-variable>` | Drives an independent DC source from a `real` variable. Repeat it for each source | [Drive a voltage source from SystemVerilog](#drive-a-voltage-source-from-systemverilog) |
+| `+ams_stats` | Prints synchronization counts and callback time when the simulation ends | [Verify the bridge](#verify-the-bridge) |
 
 ## Record analog and digital signals together
 
@@ -72,6 +106,8 @@ The example drives a 1 kΩ, 1 nF low-pass filter with 0.75, −0.25 and 1.5 V. B
 
 Connect the DUT's `inout` pin to `pad` of the supplied `kirimasim_ams_gpio` module and provide its output enable. When several digital drivers share the bus, assert this enable whenever any of them drives. Each active digital driver must have normal or higher drive strength. The helper reads the resolved pad for the D/A while enabled and presents Z to the D/A when released. The A/D's weak readback stays connected to the pad, including the turnaround slot. This keeps analog readback available to receivers and prevents it from sustaining its own D/A drive.
 
+![Digital drivers share the pad. While output_enable is set, the helper passes the resolved pad to the D/A through drive, and Z otherwise. The A/D result, sense, drives the pad back with weak strength. In the example netlist, the D/A reaches an analog bus with a 1 kΩ series resistor, a 1 kΩ pull-up and a 1 nF load.](docs/diagrams/gpio-helper.svg)
+
 ```sh
 kirimasim --top=top --vpi=./build/kirimasim_ams.vpi \
   rtl/kirimasim_ams_gpio.sv tests/gpio.sv \
@@ -88,7 +124,21 @@ python3 tests/compare.py --plugin build/kirimasim_ams.vpi \
   --output build/comparison --repeat 5
 ```
 
-Use Icarus Verilog 13.0 for the milestone comparison. The suite checks the six VPI scheduling operations used by the bridge, compares every observed digital transition across hosts, checks the RC oscillator and sine comparator against their analytic solutions, and converts the midpoints of all eight three-bit SAR codes. Further cases cover early HDL finish, ambiguous names and a zero-time loop. The tests inspect diagnostics because a host can exit successfully after a VPI finish request. Logs are saved under the selected output directory.
+Use Icarus Verilog 13.0 for the milestone comparison. Each case runs in both hosts, and their observations must match. The tests inspect diagnostics because a host can exit successfully after a VPI finish request. Logs are saved under the selected output directory.
+
+| Case | Files in `tests/` | Check |
+| --- | --- | --- |
+| VPI probe | `probe.sv`, `probe.c` | The six VPI callback and scheduling operations that the bridge uses |
+| Voltage probes | `wave.sv`, `wave.cir` | Probe values at all eleven committed times. Three misuses of `+ams_drive` report errors |
+| One real-valued drive | `real_drive.sv`, `real_drive.cir` | The RC response to three HDL voltages against the exponential solution |
+| Two real-valued drives | `paired_drives.sv`, `paired_drives.cir` | Both sources take their settled values in the same slot |
+| Bidirectional GPIO | `gpio.sv`, `gpio.cir` | The falling and rising sense times against the analytic solution, within 10 ps |
+| Sine comparator | `sine.sv`, `sine.cir` | Four 0.25 V crossings of a 1 MHz sine, each no more than 1.1 ps after the analytic time |
+| RC oscillator | `oscillator.sv`, `oscillator.cir` | The Schmitt oscillator's period against 2 RC ln(3) |
+| SAR ADC | `sar.sv`, `sar.cir` | Eight mid-code inputs convert to codes 0 through 7, with at least one replay |
+| Early finish | `early_finish.sv`, `sine.cir` | The HDL finishes at 1,777 ps, before the analog stop time |
+| Ambiguous name | `ambiguous.sv`, `sine.cir` | Two variables whose names differ only in case report an error |
+| Zero-time loop | `unsettled.sv`, `unsettled.cir` | Feedback without a stable operating point stops after 64 solves |
 
 To check FST contents, point the optional test reader at the libfst already built by kirimasim. The bridge itself uses the host's waveform writer. Use the path to `kirimasim` and the actual libfst build paths from your checkout.
 
@@ -102,23 +152,39 @@ ctest --test-dir build -N
 ctest --test-dir build --no-tests=error --output-on-failure
 ```
 
-With both hosts and the FST reader available, CTest lists `mixed_signal_comparison` and `mixed_signal_fst`. To select a specific Icarus installation, pass `-DIVERILOG_EXECUTABLE` and `-DVVP_EXECUTABLE` with the paths to its two executables.
+CMake registers each CTest suite only when it finds everything the suite needs.
 
-GitHub Actions runs both suites on Ubuntu 24.04 x86-64 with GCC and on macOS 26 arm64 with Apple clang, using Icarus Verilog 13.0 built from its `v13_0` tag. [CI](.github/workflows/ci.yml) runs on each push to `main` and each pull request, with kirimasim and kirimaspice at the revisions of the cross-platform verification below. [Nightly](.github/workflows/nightly.yml) uses their current `main` branches.
+| CTest suite | Runs | Needs |
+| --- | --- | --- |
+| `mixed_signal_comparison` | `tests/compare.py` | Python 3, `KIRIMASIM_EXECUTABLE`, `IVERILOG_EXECUTABLE` and `VVP_EXECUTABLE` |
+| `mixed_signal_fst` | `tests/waveforms.py` | Python 3, `KIRIMASIM_EXECUTABLE`, `FST_INCLUDE_DIR`, `FST_LIBRARY` and zlib |
+
+CMake looks for `kirimasim`, `iverilog` and `vvp` on the `PATH`. To select a specific Icarus installation, pass `-DIVERILOG_EXECUTABLE` and `-DVVP_EXECUTABLE` with the paths to its two executables.
 
 The waveform test reads native FST doubles and compares them with an independent C API run of the same RC circuit. It checks all eleven committed times, two early input changes, early HDL termination, and six filter settings including the adjacent floating-point values on either side of the 0.25 V boundary. On 2026-12-03, Surfer 0.7.0 opened the resulting FST and loaded all three signals in the supplied view.
 
 `+ams_stats` reports committed synchronizations, early replays, late deposits, time-zero solves and time spent in VPI callbacks. The comparison reports the median of each run's total callback time divided by its synchronization count. This includes analog solves, scheduling, and initialization. Host execution between callbacks is excluded.
 
+### GitHub Actions
+
+Both workflows build Icarus Verilog 13.0 from its `v13_0` tag and run both suites on Ubuntu 24.04 x86-64 with GCC and on macOS 26 arm64 with Apple clang. Either can also be started by hand.
+
+| Workflow | Runs | kirimasim and kirimaspice |
+| --- | --- | --- |
+| [CI](.github/workflows/ci.yml) | On each push to `main` and each pull request | The revisions of the [cross-platform verification](#cross-platform-verification-on-2026-12-03) |
+| [Nightly](.github/workflows/nightly.yml) | Daily at 19:47 UTC | Their current `main` branches |
+
 ### Results from 2026-12-03
 
 The release build on macOS arm64 used kirimasim 0.4.0 (`042c95bf5648`), stable Icarus Verilog 13.0 and the kirimaspice C API from [commit 3ba997f](https://github.com/kurochan001/kirimaspice/commit/3ba997fca057feceb1740934079cfe4fc88e4682). Each host ran each circuit five times. All digital transitions matched on a 1 ps grid.
 
-- The 1 MHz sine crossed 0.25 V at ticks 40,216 and 459,785 in its first period. The analytic crossings are 40,215.31 and 459,784.69 ps. There were 504 synchronizations. Mean callback time per synchronization, taking the median of five runs, was 11.122 µs in kirimasim and 8.669 µs in Icarus.
-- The Schmitt RC oscillator had a measured period of 2,197,226 ps. With 1 kΩ, 1 nF and thresholds of 0.25 and 0.75 V, the analytic period is 2 RC ln(3), or 2,197,224.58 ps. Its 8,007 synchronizations averaged 24.605 and 5.807 µs respectively.
-- The SAR converted all eight successive mid-code input voltages to codes 0 through 7. It committed 262 synchronizations and replayed 33 intervals after early D/A changes. Callback time per synchronization was 35.932 and 30.801 µs respectively.
+| Circuit | Analytic | Measured | Synchronizations | Callback time per synchronization, kirimasim / Icarus |
+| --- | --- | --- | ---: | ---: |
+| 1 MHz sine, 0.25 V threshold | First-period crossings at 40,215.31 and 459,784.69 ps | Ticks 40,216 and 459,785 | 504 | 11.122 / 8.669 µs |
+| Schmitt RC oscillator, 1 kΩ, 1 nF, thresholds 0.25 and 0.75 V | Period 2 RC ln(3) = 2,197,224.58 ps | Period 2,197,226 ps | 8,007 | 24.605 / 5.807 µs |
+| Three-bit SAR, eight successive mid-code inputs | Codes 0 through 7 | Codes 0 through 7, with 33 replays after early D/A changes | 262 | 35.932 / 30.801 µs |
 
-Both hosts reported zero late deposits in all three circuits. Timing values describe these local runs and include analog solver work.
+Callback time is the mean per synchronization, taking the median of five runs. Both hosts reported zero late deposits in all three circuits. Timing values describe these local runs and include analog solver work.
 
 ### Cross-platform verification on 2026-12-03
 
