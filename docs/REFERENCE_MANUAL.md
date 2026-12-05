@@ -166,6 +166,8 @@ In the writable phase at time zero (`cbReadWriteSynch`), the bridge reads the HD
 
 A change that returns to its old value within the same slot causes no re-solve.
 
+![HDL time moves forward from T₀. In cbReadOnlySynch the bridge drives the settled values and tries the analog session up to T₁. When a D/A input changes at Tₓ first, cbReadWriteSynch removes the callback at T₁, replays T₀ to Tₓ with the old drive and commits. cbReadOnlySynch at Tₓ then drives the new value.](diagrams/bridge-sync.svg)
+
 ### A/D events
 
 A/D changes are found during the tentative computation and written at commit. The analog side narrows the crossing time to `cross_tol` and ends its step there. The event's tick is the crossing time plus `rise_delay` or `fall_delay`, rounded up to a tick. A change located within rounding after the tick whose slot has just settled is due at the next tick.

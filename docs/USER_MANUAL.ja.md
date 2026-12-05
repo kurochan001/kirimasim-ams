@@ -35,6 +35,8 @@ kirimasim-ams は、HDL シミュレータに読み込む VPI プラグイン `k
 
 波形ファイルを書くのはホストです。アナログの電圧を `real` 変数に書き込めば、デジタルの信号と同じ波形ファイルに入ります。
 
+![デジタルホスト（kirimasim または Icarus Verilog）が kirimasim_ams.vpi を読み込む。ネットリストで名前を指定した 1 ビットの HDL 信号が dac_bridge の入力を駆動し、adc_bridge の出力を受け取る。real 変数で独立 DC 電源を駆動し、別の real 変数でノード電圧を受け取れる。波形はホストが記録する。](diagrams/bridge-overview.ja.svg)
+
 ## 必要なもの
 
 - C++23 のコンパイラと、kirimaspice と同じ CMake 3.25 以上。CI は Ubuntu 24.04 の GCC と macOS 26 の Apple clang を使っています。
@@ -222,6 +224,8 @@ kirimasim --vpi=./build/kirimasim_ams.vpi tests/real_drive.sv \
 
 `rtl/kirimasim_ams_gpio.sv` のモジュールを使うと、DUT の `inout` ピンをアナログのバスにつなげます。DUT のピンをモジュールの `pad` に、出力イネーブルを `output_enable` につなぎ、`+ams_scope` にこのモジュールのインスタンスを指定します。
 
+![pad は複数のデジタルドライバが共有する。output_enable が立っている間、ヘルパーは解決後の pad を drive から D/A に渡し、それ以外は Z を渡す。A/D の結果 sense は弱い強度で pad に戻る。例のネットリストでは、D/A の先のアナログのバスに 1 kΩ の直列抵抗、1 kΩ のプルアップ、1 nF の負荷がある。](diagrams/gpio-helper.ja.svg)
+
 ```systemverilog
 tri pad;
 reg enable, data;
@@ -259,6 +263,8 @@ kirimasim --top=top --vpi=./build/kirimasim_ams.vpi \
 - HDL が先に終わったときは、その時刻までアナログ側を確定し、プローブに書いてから終わります。
 
 同期の手順は README の[タイミング図](../README.ja.md#正弦波比較器を動かす)と、[リファレンスマニュアル](REFERENCE_MANUAL.ja.md#時間と同期の規則)にあります。
+
+![HDL の時刻は T₀ から右に進む。cbReadOnlySynch でブリッジは落ち着いた値を与え、アナログセッションを T₁ まで仮に計算する。それより前の Tₓ で D/A 入力が変わると、cbReadWriteSynch が T₁ のコールバックを取り消し、T₀ から Tₓ までを古い駆動値で解き直して確定する。続く Tₓ の cbReadOnlySynch が新しい値を与える。](diagrams/bridge-sync.ja.svg)
 
 ## 速さを見る
 

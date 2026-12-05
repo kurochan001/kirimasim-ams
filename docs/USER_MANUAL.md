@@ -35,6 +35,8 @@ The plugin links kirimaspice's shared library and advances a netlist's transient
 
 The host writes the waveform files. Analog voltages written into `real` variables go into the same waveform file as the digital signals.
 
+![The digital host, kirimasim or Icarus Verilog, loads kirimasim_ams.vpi. One-bit HDL signals named in the netlist drive dac_bridge inputs and receive adc_bridge outputs. A real variable can drive an independent DC source, and another can receive a node voltage. The host writes the waveforms.](diagrams/bridge-overview.svg)
+
 ## Requirements
 
 - A C++23 compiler and CMake 3.25 or later, as kirimaspice needs. CI uses GCC on Ubuntu 24.04 and Apple clang on macOS 26.
@@ -222,6 +224,8 @@ kirimasim --vpi=./build/kirimasim_ams.vpi tests/real_drive.sv \
 
 The module in `rtl/kirimasim_ams_gpio.sv` connects a DUT's `inout` pin to an analog bus. Connect the DUT's pin to the module's `pad` and the output enable to `output_enable`, and give this module's instance as `+ams_scope`.
 
+![Digital drivers share the pad. While output_enable is set, the helper passes the resolved pad to the D/A through drive, and Z otherwise. The A/D result, sense, drives the pad back with weak strength. In the example netlist, the D/A reaches an analog bus with a 1 kΩ series resistor, a 1 kΩ pull-up and a 1 nF load.](diagrams/gpio-helper.svg)
+
 ```systemverilog
 tri pad;
 reg enable, data;
@@ -259,6 +263,8 @@ In this example, the released `pad` charges through the pull-up and becomes 1 at
 - When the HDL ends first, the bridge commits the analog side up to that time and writes the probes before ending.
 
 The synchronization procedure is in the README's [timing diagram](../README.md#run-the-sine-comparator) and in the [reference manual](REFERENCE_MANUAL.md#time-and-synchronization-rules).
+
+![HDL time moves forward from T₀. In cbReadOnlySynch the bridge drives the settled values and tries the analog session up to T₁. When a D/A input changes at Tₓ first, cbReadWriteSynch removes the callback at T₁, replays T₀ to Tₓ with the old drive and commits. cbReadOnlySynch at Tₓ then drives the new value.](diagrams/bridge-sync.svg)
 
 ## Look at speed
 

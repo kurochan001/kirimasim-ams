@@ -166,6 +166,8 @@ module kirimasim_ams_gpio(inout wire pad, input wire output_enable);
 
 同じスロットの中で元の値に戻った変化は、解き直しを起こしません。
 
+![HDL の時刻は T₀ から右に進む。cbReadOnlySynch でブリッジは落ち着いた値を与え、アナログセッションを T₁ まで仮に計算する。それより前の Tₓ で D/A 入力が変わると、cbReadWriteSynch が T₁ のコールバックを取り消し、T₀ から Tₓ までを古い駆動値で解き直して確定する。続く Tₓ の cbReadOnlySynch が新しい値を与える。](diagrams/bridge-sync.ja.svg)
+
 ### A/D のイベント
 
 A/D の変化は、仮の計算の中で見つけ、確定したときに書きます。アナログ側は交差の時刻を `cross_tol` の幅まで絞り込み、そこでステップを終えます。書く目盛りは、交差時刻に `rise_delay` か `fall_delay` を足して目盛りに切り上げたものです。スロットが落ち着いたばかりの目盛りの後ろ、丸めの範囲に見つかった変化は、次の目盛りで書きます。
