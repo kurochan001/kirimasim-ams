@@ -48,6 +48,10 @@ jobs:
         # of a job name the machine that ran it.
         os: [ubuntu-24.04, macos-26]
     runs-on: ${{ matrix.os }}
+    # Nightly builds everything without a cache: 25 and 28 minutes on
+    # 2026-12-04. A cached run takes about a minute. A hung test then stops
+    # after an hour, not GitHub's six.
+    timeout-minutes: 60
     steps:
       - name: Check out kirimasim-ams
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
