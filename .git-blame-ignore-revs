@@ -1,0 +1,3 @@
+# Commits that only reformat, for git blame --ignore-revs-file and GitHub's blame view.
+# Format the C and C++ sources with the repository's .clang-format (2026-12-06)
+f7efc41d26fed34ed9a7b282232a60f28642c282
