@@ -39,7 +39,7 @@ kirimasim-ams is a VPI bridge to kirimaspice's transient sessions. Its body is t
 | Node voltage → `real` | `+ams_probe=<node>:<variable>` and `+ams_delta` | FST values equal the C API's at the operating point and all ten committed times |
 | Bidirectional GPIO | [`rtl/kirimasim_ams_gpio.sv`](../../rtl/kirimasim_ams_gpio.sv) | Rising edge at 2,687,008 ps (analytic 2,687,006.74 ps) |
 
-The tests are the 19 cases of [`tests/compare.py`](../../tests/compare.py) and the FST readback. CI builds and runs them on Ubuntu 24.04 x86-64 and macOS 26 arm64 at pinned revisions (kirimasim 0.5.0 `0b725ee0` and kirimaspice `60c52d5`), and checks the documents' links and the formatting of the C and C++ sources (clang-format 23.1.5). Nightly follows the current `main` of kirimasim and kirimaspice.
+The tests are the 19 cases of [`tests/compare.py`](../../tests/compare.py) and the FST readback. CI builds and runs them on Ubuntu 24.04 x86-64 and macOS 26 arm64 at pinned revisions (kirimasim `0b725ee0`, 0.5.0 on `main`, and kirimaspice `60c52d5`), and checks the documents' links and the formatting of the C and C++ sources (clang-format 23.1.5). Nightly follows the current `main` of kirimasim and kirimaspice.
 
 ### Current limits
 

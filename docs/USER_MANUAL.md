@@ -285,7 +285,7 @@ With `+ams_stats`, the number of synchronizations and the callback time are prin
 - kirimaspice stops a transient after ITL5 analog steps, 100,000 by default. A run with more points than that needs `.options itl5=<n>` in the netlist, with `n` at least the `.tran` stop time divided by the step, plus the points that D/A changes and A/D crossings add. Reaching the limit ends the run with `transient step failed; rollback before retry` ([troubleshooting](#troubleshooting)).
 - On kirimasim, a probe write takes longer the longer the run has gone on ([kirimasim#198](https://github.com/kurochan001/kirimasim/issues/198)), so a long run with probes is much slower than on Icarus Verilog, as the table below shows. Until that issue is fixed, use `+ams_delta` or fewer probes for long runs on kirimasim.
 
-Wall time of one run of 80,000 synchronizations, an RC behind a D/A that toggles every 10 ns, on Ubuntu 24.04.5 x86-64: the median of three runs ([measurement](notes/review-2026-12-05.md#long-runs-on-kirimasim)).
+Wall time of one run of 80,000 synchronizations, an RC behind a D/A that toggles every 10 ns, on Ubuntu 24.04.5 x86-64, with kirimasim 0.5.0 on `main` (`0b725ee0`): the median of three runs ([measurement](notes/review-2026-12-05.md#long-runs-on-kirimasim)).
 
 | Run | kirimasim 0.5.0 | Icarus Verilog 13.0 |
 | --- | ---: | ---: |

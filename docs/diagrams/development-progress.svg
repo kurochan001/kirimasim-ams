@@ -2,7 +2,7 @@
   <!-- Copyright (c) 2026 The kirimasim-ams Authors -->
   <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
   <title id="title">kirimasim-ams · Development progress</title>
-  <desc id="desc">M1–M5 complete: M1 and M2 in kirimaspice, and M3–M5, the bridge, in this repository, verified on 2026-12-05 with kirimasim 0.5.0 and Icarus Verilog 13.0. All 19 comparison cases passed in both hosts, on Ubuntu 24.04 x86-64 and macOS 26 arm64 in CI, and so did the FST readback test. M6 is next. M7–M16 are planned, including the FMI 3 FMUs of M14–M16.</desc>
+  <desc id="desc">M1–M5 complete: M1 and M2 in kirimaspice, and M3–M5, the bridge, in this repository, verified on 2026-12-05 with kirimasim 0.5.0 on main (0b725ee0) and Icarus Verilog 13.0. All 19 comparison cases passed in both hosts, on Ubuntu 24.04 x86-64 and macOS 26 arm64 in CI, and so did the FST readback test. M6 is next. M7–M16 are planned, including the FMI 3 FMUs of M14–M16.</desc>
   <style>
     text { font-family: Inter, -apple-system, "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #172c37; }
     .title { font-size: 28px; font-weight: 700; }
@@ -32,7 +32,7 @@
   <text x="655" y="150" class="section active" text-anchor="end">Complete</text>
   <rect x="25" y="161" width="630" height="7" rx="3.5" fill="#dce9e5"/>
   <rect x="25" y="161" width="630" height="7" rx="3.5" fill="#007461"/>
-  <text x="25" y="190" class="status">Verified on 2026-12-05 with kirimasim 0.5.0 and Icarus Verilog 13.0.</text>
+  <text x="25" y="190" class="status">Verified on 2026-12-05 with kirimasim 0b725ee0 (0.5.0 on main) and Icarus 13.0.</text>
   <text x="25" y="230" class="section">Milestones</text>
   <path d="M24 243h632" stroke="#bdccce"/>
   <text x="26" y="269" class="id">M1–M2</text>

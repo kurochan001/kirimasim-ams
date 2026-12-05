@@ -2,7 +2,7 @@
   <!-- Copyright (c) 2026 The kirimasim-ams Authors -->
   <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
   <title id="title">kirimasim-ams · 開発の進捗</title>
-  <desc id="desc">M1〜M5 は完了。M1 と M2 は kirimaspice、ブリッジの M3〜M5 はこのリポジトリで、2026-12-05 に kirimasim 0.5.0 と Icarus Verilog 13.0 で検証。CI の Ubuntu 24.04 x86-64 と macOS 26 arm64 で、比較の19ケースすべてが両ホストで合格し、FST の読み戻しテストも合格。次は M6。M14〜M16 の FMI 3 の FMU を含む M7〜M16 は計画段階。</desc>
+  <desc id="desc">M1〜M5 は完了。M1 と M2 は kirimaspice、ブリッジの M3〜M5 はこのリポジトリで、2026-12-05 に main の kirimasim 0.5.0（0b725ee0）と Icarus Verilog 13.0 で検証。CI の Ubuntu 24.04 x86-64 と macOS 26 arm64 で、比較の19ケースすべてが両ホストで合格し、FST の読み戻しテストも合格。次は M6。M14〜M16 の FMI 3 の FMU を含む M7〜M16 は計画段階。</desc>
   <style>
     text { font-family: Inter, -apple-system, "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #172c37; }
     .title { font-size: 28px; font-weight: 700; }
@@ -32,7 +32,7 @@
   <text x="655" y="150" class="section active" text-anchor="end">完了</text>
   <rect x="25" y="161" width="630" height="7" rx="3.5" fill="#dce9e5"/>
   <rect x="25" y="161" width="630" height="7" rx="3.5" fill="#007461"/>
-  <text x="25" y="190" class="status">2026-12-05 に kirimasim 0.5.0 と Icarus Verilog 13.0 で検証</text>
+  <text x="25" y="190" class="status">2026-12-05 に kirimasim 0b725ee0（main の 0.5.0）と Icarus 13.0 で検証</text>
   <text x="25" y="230" class="section">マイルストーン</text>
   <path d="M24 243h632" stroke="#bdccce"/>
   <text x="26" y="269" class="id">M1–M2</text>

@@ -285,7 +285,7 @@ kirimasim --top=top --vpi=./build/kirimasim_ams.vpi \
 - kirimaspice は、過渡解析のアナログのステップが ITL5 回（既定は 100,000 回）に達すると止まります。点がそれより多い実行では、ネットリストに `.options itl5=<n>` を書きます。`n` は、`.tran` の終了時刻を刻みで割った数に、D/A の変化と A/D の交差で加わる点を足した数以上にします。上限に達すると、`transient step failed; rollback before retry` で終わります（[困ったとき](#困ったとき)）。
 - kirimasim では、実行が進むほどプローブの書き込み 1 回が遅くなります（[kirimasim#198](https://github.com/kurochan001/kirimasim/issues/198)）。そのため、下の表のとおり、プローブのある長い実行は Icarus Verilog よりずっと遅くなります。この issue が直るまで、kirimasim で長く実行するときは `+ams_delta` を使うか、プローブを減らしてください。
 
-同期 80,000 回の実行 1 回にかかった実時間です。10 ns ごとに切り替わる D/A の先に RC がある回路を、Ubuntu 24.04.5 x86-64 で 3 回実行した中央値です（[測定](notes/review-2026-12-05.ja.md#kirimasim-での長い実行)）。
+同期 80,000 回の実行 1 回にかかった実時間です。10 ns ごとに切り替わる D/A の先に RC がある回路を、Ubuntu 24.04.5 x86-64 と `main` の kirimasim 0.5.0（`0b725ee0`）で 3 回実行した中央値です（[測定](notes/review-2026-12-05.ja.md#kirimasim-での長い実行)）。
 
 | 実行 | kirimasim 0.5.0 | Icarus Verilog 13.0 |
 | --- | ---: | ---: |
