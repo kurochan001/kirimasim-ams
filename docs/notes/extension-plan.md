@@ -27,7 +27,7 @@ kirimasim-ams grows from a bridge that connects one block of ideal elements one 
 
 ## Where the bridge stands
 
-kirimasim-ams is a VPI bridge to kirimaspice's transient sessions. Its body is the 612 lines of [`src/bridge.cpp`](../../src/bridge.cpp). It implements M3–M5 of the kirimaspice plan and was verified with kirimasim 0.4.0 and Icarus Verilog 13.0 on 2026-12-03.
+kirimasim-ams is a VPI bridge to kirimaspice's transient sessions. Its body is the 612 lines of [`src/bridge.cpp`](../../src/bridge.cpp). It implements M3–M5 of the kirimaspice plan and was verified with kirimasim 0.5.0 and Icarus Verilog 13.0 on 2026-12-05.
 
 ### What works today
 

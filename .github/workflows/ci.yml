@@ -18,14 +18,14 @@ concurrency:
 
 jobs:
   # kirimasim and kirimaspice at the revisions of the README's cross-platform
-  # verification (2026-12-03). Move them together with a new verification;
-  # the Nightly workflow follows their main branches.
+  # verification (2026-12-05: kirimasim 0.5.0). Move them together with a new
+  # verification; the Nightly workflow follows their main branches.
   pinned:
     name: pinned
     uses: ./.github/workflows/build-test.yml
     with:
-      kirimasim-ref: e8812898f6c5c79d6980780c5b34fc8a03e0989f
-      kirimaspice-ref: 9b1e2595dd03f95deba0005839f45b2773d34fa6
+      kirimasim-ref: 0b725ee0ae5bbf85cc5a61676ce665e2e4d56cdd
+      kirimaspice-ref: 60c52d5b50278968d958542f331b2bdb36983efd
 
   # The documents' links and anchors, and the line counts of their
   # translations. Only Python's standard library is needed; Nightly does not

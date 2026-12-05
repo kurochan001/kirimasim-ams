@@ -13,7 +13,7 @@
 
 デジタルシミュレータと kirimaspice の過渡解析セッションをつなぐ VPI ブリッジです。アナログ側の各 D/A 入力を SystemVerilog の信号で駆動し、各 A/D の結果を変数で受け取ります。同じプラグインが kirimasim と Icarus Verilog 13.0 の両方で動きます。このリポジトリは、[デジタル・アナログ混在シミュレーションの開発計画](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.ja.md)のうち、M3〜M5（ブリッジ、一つの波形、実数値と双方向の接続）を実装したものです。
 
-[![M1〜M5 は完了。M1 と M2 は kirimaspice、ブリッジの M3〜M5 はこのリポジトリで、2026-12-03 に kirimasim 0.4.0 と Icarus Verilog 13.0 で検証。CI の Ubuntu 24.04 x86-64 と macOS 26 arm64 で、比較の19ケースすべてが両ホストで合格し、FST の読み戻しテストも合格。次は M6。M14〜M16 の FMI 3 の FMU を含む M7〜M16 は計画段階。](docs/diagrams/development-progress.ja.svg)](docs/notes/extension-plan.ja.md)
+[![M1〜M5 は完了。M1 と M2 は kirimaspice、ブリッジの M3〜M5 はこのリポジトリで、2026-12-05 に kirimasim 0.5.0 と Icarus Verilog 13.0 で検証。CI の Ubuntu 24.04 x86-64 と macOS 26 arm64 で、比較の19ケースすべてが両ホストで合格し、FST の読み戻しテストも合格。次は M6。M14〜M16 の FMI 3 の FMU を含む M7〜M16 は計画段階。](docs/diagrams/development-progress.ja.svg)](docs/notes/extension-plan.ja.md)
 
 ![デジタルホスト（kirimasim または Icarus Verilog）が kirimasim_ams.vpi を読み込む。ネットリストで名前を指定した 1 ビットの HDL 信号が dac_bridge の入力を駆動し、adc_bridge の出力を受け取る。real 変数で独立 DC 電源を駆動し、別の real 変数でノード電圧を受け取れる。波形はホストが記録する。](docs/diagrams/bridge-overview.ja.svg)
 
@@ -104,7 +104,7 @@ kirimasim --vpi=./build/kirimasim_ams.vpi tests/real_drive.sv \
   +ams_drive=Vbias:stimulus +ams_probe=cap:cap +ams_probe=src:source
 ```
 
-この例では、1 kΩ・1 nF のローパスフィルタを 0.75 V、−0.25 V、1.5 V で駆動します。両シミュレータは同じ 322 個の HDL 観測値を出しました。5 ns のアナログステップで、指数応答に対する最大絶対誤差は 3.51 µV でした。
+この例では、1 kΩ・1 nF のローパスフィルタを 0.75 V、−0.25 V、1.5 V で駆動します。両シミュレータは同じ HDL 観測値を出しました。arm64 では 322 個、x86-64 では 321 個です（[理由](#2026-12-05-の-os-をまたいだ検証)）。5 ns のアナログステップで、指数応答に対する最大絶対誤差は 3.51 µV でした。
 
 ## 双方向 GPIO をつなぐ
 
@@ -183,7 +183,7 @@ CMake は `kirimasim`、`iverilog`、`vvp` を `PATH` から探します。特�
 
 | ワークフロー | 実行のタイミング | kirimasim と kirimaspice |
 | --- | --- | --- |
-| [CI](.github/workflows/ci.yml) | `main` への push と pull request のたび | [OS をまたいだ検証](#2026-12-03-の-os-をまたいだ検証)と同じリビジョン |
+| [CI](.github/workflows/ci.yml) | `main` への push と pull request のたび | [OS をまたいだ検証](#2026-12-05-の-os-をまたいだ検証)と同じリビジョン |
 | [Nightly](.github/workflows/nightly.yml) | 毎日 19:47 UTC | それぞれの最新の `main` |
 
 ### 2026-12-03 の結果
@@ -220,6 +220,20 @@ macOS 27.2.1 arm64 と Ubuntu 24.04.5 aarch64 で、両方の CTest スイート
 - コールバック時間は、上の表のマシンでは測り直していません。
 
 測定は[レビューの記録](docs/notes/review-2026-12-05.ja.md)にあります。
+
+### 2026-12-05 の OS をまたいだ検証
+
+kirimasim 0.5.0（`0b725ee0ae5b`）、安定版の Icarus Verilog 13.0、[kirimaspice `60c52d5`](https://github.com/kurochan001/kirimaspice/commit/60c52d5b50278968d958542f331b2bdb36983efd) で、両方の CTest スイートが通りました。macOS 27.2.1 arm64 では Apple clang 21.0.0 とブリッジの `9a78af7` を使いました。Linux x86-64 はメンテナーの実行で、ディストリビューション、コンパイラ、ブリッジのコミットはここには記録していません。CI はこのリビジョンを Ubuntu 24.04 x86-64 と macOS 26 arm64 で実行します。
+
+| 回路 | ホストごとの観測数 | macOS arm64 での結果 |
+| --- | ---: | --- |
+| 実数値の電圧源 1 個の RC | arm64 で 322、x86-64 で 321 | 指数応答に対するコンデンサ電圧の最大誤差は 3.51 µV |
+| 実数値の電圧源 2 個の RC | 300 | 両方の電圧源が同じスロットで落ち着いた値をとった。コンデンサ電圧の最大誤差は 6.14 µV |
+| 双方向 GPIO | pad と sense の遷移が各 3 回 | 解放した pad が 2,687,008 ps で立ち上がりのしきい値を横切った |
+
+macOS では、両ホストとも、観測、同期の回数、FST の値が、2026-12-03 のリビジョンである kirimasim 0.4.0 と kirimaspice `9b1e259` のときと同じでした。違うのはファイルのパスとコールバック時間だけです。x86-64 の実行については、両方のスイートが通ったことと上の観測数だけを受け取ったので、値はここでは比べていません。
+
+電圧源 1 個の RC のケースでは、12,345 ps の最初の入力変化まで、コンデンサは動作点の 0.75 V にとどまります。arm64 では 10,000 ps の解が 1 ulp 低い 0.74999999999999989 V になり、HDL はこれを変化として観測します。x86-64 では 0.75 V のままです。同期はどちらも 322 回です。macOS で kirimaspice `9b1e259` とブリッジを `-ffp-contract=off` でビルドすると 321 行になるので、この差は arm64 のビルドが標準で使う積和演算（FMA）によるものです。
 
 ## 文書
 

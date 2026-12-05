@@ -13,7 +13,7 @@
 
 A VPI bridge between a digital simulator and a kirimaspice transient session. A SystemVerilog signal drives each analog D/A input, and a variable receives each A/D result. The same plugin runs in kirimasim and Icarus Verilog 13.0. This repository implements milestones M3–M5 of the [mixed-signal development plan](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.md): the bridge, one waveform, and real-valued and two-way connections.
 
-[![M1–M5 complete: M1 and M2 in kirimaspice, and M3–M5, the bridge, in this repository, verified on 2026-12-03 with kirimasim 0.4.0 and Icarus Verilog 13.0. All 19 comparison cases passed in both hosts, on Ubuntu 24.04 x86-64 and macOS 26 arm64 in CI, and so did the FST readback test. M6 is next. M7–M16 are planned, including the FMI 3 FMUs of M14–M16.](docs/diagrams/development-progress.svg)](docs/notes/extension-plan.md)
+[![M1–M5 complete: M1 and M2 in kirimaspice, and M3–M5, the bridge, in this repository, verified on 2026-12-05 with kirimasim 0.5.0 and Icarus Verilog 13.0. All 19 comparison cases passed in both hosts, on Ubuntu 24.04 x86-64 and macOS 26 arm64 in CI, and so did the FST readback test. M6 is next. M7–M16 are planned, including the FMI 3 FMUs of M14–M16.](docs/diagrams/development-progress.svg)](docs/notes/extension-plan.md)
 
 ![The digital host, kirimasim or Icarus Verilog, loads kirimasim_ams.vpi. One-bit HDL signals named in the netlist drive dac_bridge inputs and receive adc_bridge outputs. A real variable can drive an independent DC source, and another can receive a node voltage. The host writes the waveforms.](docs/diagrams/bridge-overview.svg)
 
@@ -104,7 +104,7 @@ kirimasim --vpi=./build/kirimasim_ams.vpi tests/real_drive.sv \
   +ams_drive=Vbias:stimulus +ams_probe=cap:cap +ams_probe=src:source
 ```
 
-The example drives a 1 kΩ, 1 nF low-pass filter with 0.75, −0.25 and 1.5 V. Both simulators produced the same 322 HDL observations. The maximum absolute error against the exponential response was 3.51 µV for a 5 ns analog step.
+The example drives a 1 kΩ, 1 nF low-pass filter with 0.75, −0.25 and 1.5 V. Both simulators produced the same HDL observations: 322 on arm64 and 321 on x86-64 ([why](#cross-platform-verification-on-2026-12-05)). The maximum absolute error against the exponential response was 3.51 µV for a 5 ns analog step.
 
 ## Connect a bidirectional GPIO
 
@@ -183,7 +183,7 @@ Both workflows build Icarus Verilog 13.0 from its `v13_0` tag and run both suite
 
 | Workflow | Runs | kirimasim and kirimaspice |
 | --- | --- | --- |
-| [CI](.github/workflows/ci.yml) | On each push to `main` and each pull request | The revisions of the [cross-platform verification](#cross-platform-verification-on-2026-12-03) |
+| [CI](.github/workflows/ci.yml) | On each push to `main` and each pull request | The revisions of the [cross-platform verification](#cross-platform-verification-on-2026-12-05) |
 | [Nightly](.github/workflows/nightly.yml) | Daily at 19:47 UTC | Their current `main` branches |
 
 ### Results from 2026-12-03
@@ -220,6 +220,20 @@ The records above predate the fix for [issue #1](https://github.com/kurochan001/
 - Callback times were not measured again on the machine of the tables above.
 
 The [review note](docs/notes/review-2026-12-05.md) has the measurements.
+
+### Cross-platform verification on 2026-12-05
+
+Both CTest suites passed with kirimasim 0.5.0 at `0b725ee0ae5b`, stable Icarus Verilog 13.0 and [kirimaspice `60c52d5`](https://github.com/kurochan001/kirimaspice/commit/60c52d5b50278968d958542f331b2bdb36983efd): on macOS 27.2.1 arm64 with Apple clang 21.0.0 and the bridge at `9a78af7`, and on Linux x86-64 in the maintainer's run, whose distribution, compiler and bridge commit are not recorded here. CI runs these revisions on Ubuntu 24.04 x86-64 and macOS 26 arm64.
+
+| Circuit | Observations per host | Result on macOS arm64 |
+| --- | ---: | --- |
+| RC with one real-valued source | 322 on arm64, 321 on x86-64 | Maximum capacitor voltage error of 3.51 µV against the exponential response |
+| RC with two real-valued sources | 300 | Both sources took their settled values in the same slot. Maximum capacitor voltage error of 6.14 µV |
+| Bidirectional GPIO | 3 pad and 3 sense transitions | The released pad crossed the rising threshold at 2,687,008 ps |
+
+On macOS, both hosts gave the same observations, synchronization counts and FST values as with kirimasim 0.4.0 and kirimaspice `9b1e259`, the revisions of 2026-12-03; only file paths and callback times differ. Of the x86-64 run, only that both suites passed and the count above were reported, so its values were not compared here.
+
+The one-drive RC case holds its operating point of 0.75 V until the first input change at 12,345 ps. On arm64, the solve at 10,000 ps gives 0.74999999999999989 V, one ulp lower, and the HDL observes it as a change. On x86-64 the value stays 0.75 V. Both report 322 synchronizations. Built on macOS with `-ffp-contract=off`, kirimaspice `9b1e259` and the bridge print 321 lines too, so the difference comes from the fused multiply-adds that the arm64 builds use by default.
 
 ## Documentation
 
