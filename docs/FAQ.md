@@ -90,7 +90,7 @@ No. The netlist's `sense` connects to the HDL's `Sense`. If two names in the sco
 
 ### How are the results checked?
 
-Circuits with a closed-form answer are compared with it, and the FST test compares probe values with a direct run of kirimaspice's C API. The remaining cases check the diagnostics, statistics and VPI behaviour they expect. In every case kirimasim and Icarus Verilog 13.0 must give identical observations. For example, the sine comparator test checks that each crossing is reported no more than 1.1 ps after the analytic time. Results are in the README under [results from 2026-12-03](../README.md#results-from-2026-12-03). No test has transistors yet.
+Circuits with a closed-form answer are compared with it, and the FST test compares probe values with a direct run of kirimaspice's C API. The remaining cases check the diagnostics, statistics and VPI behaviour they expect. In every case kirimasim and Icarus Verilog 13.0 must give identical observations. For example, the sine comparator test checks that each crossing is reported no more than 1.1 ps after the analytic time. Results are in the README, from the [results from 2026-12-03](../README.md#results-from-2026-12-03) to the [cross-platform verification on 2026-12-05](../README.md#cross-platform-verification-on-2026-12-05). No test has transistors yet.
 
 ### Why does an A/D change appear slightly after the crossing?
 
@@ -133,7 +133,7 @@ At time zero, an A/D output changes a D/A input through the HDL, that D/A change
 
 ### Does the same input always give the same result?
 
-Yes. The bridge runs in one thread and does not use wall-clock time. Only `callback_us` in `+ams_stats` is wall time and varies between runs.
+Yes, for one build on one kind of CPU. The bridge runs in one thread and does not use wall-clock time. Only `callback_us` in `+ams_stats` is wall time and varies between runs. Builds for different CPUs can differ in the last bit of a solve: the one-drive RC case prints one more line on arm64 than on x86-64, because the arm64 builds fuse multiplies and adds ([README](../README.md#cross-platform-verification-on-2026-12-05)).
 
 ### Why is the host's exit status 0 after an error?
 
