@@ -76,5 +76,5 @@ kirimasim-ams の [README](../README.ja.md)、[ユーザーマニュアル](USER
 | <a id="analytic-solution"></a>解析解 | 式で求めた正しい答え。テストはシミュレーションの結果をこれと比べる |
 | <a id="host-comparison"></a>ホスト間の比較 | 同じプラグインを kirimasim と Icarus Verilog で動かし、観測が完全に一致するかを見るテスト（`tests/compare.py`） |
 | <a id="vpi-probe"></a>VPI プローブ | ブリッジが使う VPI の操作を、ホストが期待どおりに行うかを確かめる小さなプラグイン（`tests/probe.c`。M7 の殻が頼る操作は `tests/shell_probe.c`） |
-| CI、Nightly | GitHub Actions のワークフロー。CI は固定したリビジョンの kirimasim と kirimaspice で、Nightly はそれぞれの最新の `main` で、両方のテストを走らせる |
+| CI、Nightly | GitHub Actions のワークフロー。CI は固定したリビジョンの kirimasim と kirimaspice で両方のテストを走らせ、文書と C と C++ のソースの整形も確かめる。Nightly はそれぞれの最新の `main` でテストを走らせる |
 | <a id="milestone"></a>マイルストーン | 開発の区切り。M1〜M5 は kirimaspice の[混在シミュレーションの計画](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.ja.md)、M6〜M16 はこのリポジトリの[拡張計画](notes/extension-plan.ja.md) |

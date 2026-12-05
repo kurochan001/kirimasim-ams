@@ -42,7 +42,7 @@ The host writes the waveform files. Analog voltages written into `real` variable
 - A C++23 compiler and CMake 3.25 or later, as kirimaspice needs. CI uses GCC on Ubuntu 24.04 and Apple clang on macOS 26.
 - kirimaspice's C API (the `transient-api` component). The bridge uses the voltage source API, so kirimaspice commit `4160b11` or later is needed. kirimaspice uses SuiteSparse, which the loader must find at run time.
 - The VPI header `vpi_user.h`, from kirimasim's `src/kernel/include`.
-- kirimasim or Icarus Verilog 13.0 as the host. Ubuntu 24.04 packages Icarus Verilog 12.0, so CI builds the commit of tag `v13_0` ([CI definition](../.github/workflows/build-test.yml)).
+- kirimasim or Icarus Verilog 13.0 as the host. Ubuntu 24.04 packages Icarus Verilog 12.0 and Homebrew's formula moves to new releases, so CI builds the commit of tag `v13_0` on both runners, with the later upstream include that the macOS 27 SDK needs ([CI definition](../.github/workflows/build-test.yml)).
 - The tests need Python 3. The host comparison needs both kirimasim and Icarus Verilog 13.0, and the FST test needs zlib and the libfst that kirimasim builds.
 
 ## Build
@@ -316,7 +316,7 @@ ctest --test-dir build --no-tests=error --output-on-failure
 
 Use the paths of your own checkout. The cases are listed in the README under [Verify the bridge](../README.md#verify-the-bridge).
 
-`python3 tools/check_docs.py` checks the documents: that relative links and anchors exist, ignoring code, and that each Japanese translation has as many lines as its English document. It needs only Python 3, and CI runs it after `--self-test`, which plants known faults.
+`python3 tools/check_docs.py` checks the documents: that relative links, links to this repository's `main` on GitHub and anchors exist, ignoring code; that each Japanese translation has as many lines as its English document, or for the license's reading copy the same headings; and that English documents link no Japanese one. It needs only Python 3, and CI runs it after `--self-test`, which plants known faults.
 
 ## Troubleshooting
 

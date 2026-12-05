@@ -179,7 +179,7 @@ The waveform test reads native FST doubles and compares them with an independent
 
 ### GitHub Actions
 
-Both workflows build Icarus Verilog 13.0 from its `v13_0` tag and run both suites on Ubuntu 24.04 x86-64 with GCC and on macOS 26 arm64 with Apple clang. Either can also be started by hand.
+Both workflows build Icarus Verilog 13.0 from its `v13_0` tag, with the later upstream include that the macOS 27 SDK needs, and run both suites on Ubuntu 24.04 x86-64 with GCC and on macOS 26 arm64 with Apple clang. CI also checks, on Ubuntu, the documents' links and translations (`tools/check_docs.py`) and the formatting of the C and C++ sources (clang-format 23.1.5); Nightly does not, since neither depends on kirimasim or kirimaspice. Either workflow can also be started by hand.
 
 | Workflow | Runs | kirimasim and kirimaspice |
 | --- | --- | --- |

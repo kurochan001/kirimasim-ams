@@ -42,7 +42,7 @@ kirimasim-ams は、HDL シミュレータに読み込む VPI プラグイン `k
 - C++23 のコンパイラと、kirimaspice と同じ CMake 3.25 以上。CI は Ubuntu 24.04 の GCC と macOS 26 の Apple clang を使っています。
 - kirimaspice の C API（`transient-api` コンポーネント）。電圧源の API を使うので、kirimaspice のコミット `4160b11` 以降が必要です。kirimaspice は SuiteSparse を使うので、実行時にローダーがそれを見つけられる必要があります。
 - VPI のヘッダー `vpi_user.h`。kirimasim の `src/kernel/include` にあるものを使います。
-- ホストとして kirimasim か Icarus Verilog 13.0。Ubuntu 24.04 のパッケージは Icarus Verilog 12.0 なので、CI はタグ `v13_0` のコミットからビルドしています（[CI の定義](../.github/workflows/build-test.yml)）。
+- ホストとして kirimasim か Icarus Verilog 13.0。Ubuntu 24.04 のパッケージは Icarus Verilog 12.0 で、Homebrew の formula は新しいリリースに移るので、CI はどちらのランナーでもタグ `v13_0` のコミットから、macOS 27 の SDK が必要とする上流のあとの include を加えてビルドしています（[CI の定義](../.github/workflows/build-test.yml)）。
 - テストには Python 3 が要ります。ホスト間の比較には kirimasim と Icarus Verilog 13.0 の両方、FST のテストには zlib と kirimasim がビルドする libfst が要ります。
 
 ## ビルド
@@ -316,7 +316,7 @@ ctest --test-dir build --no-tests=error --output-on-failure
 
 パスは手元のチェックアウトのものに置き換えてください。ケースの一覧は README の[ブリッジを検証する](../README.ja.md#ブリッジを検証する)にあります。
 
-`python3 tools/check_docs.py` は文書を確かめます。相対リンクとアンカーが実在すること（コードの中は除く）と、日本語訳の行数が英語の文書と同じことです。Python 3 だけで動き、CI は既知の誤りを仕込んで確かめる `--self-test` のあとで実行します。
+`python3 tools/check_docs.py` は文書を確かめます。相対リンク、GitHub のこのリポジトリの `main` へのリンク、アンカーが実在すること（コードの中は除く）、日本語訳の行数が英語の文書と同じこと（ライセンスの読むための写しは見出しが同じこと）、英語の文書が日本語の文書にリンクしないことです。Python 3 だけで動き、CI は既知の誤りを仕込んで確かめる `--self-test` のあとで実行します。
 
 ## 困ったとき
 

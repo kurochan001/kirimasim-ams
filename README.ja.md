@@ -179,7 +179,7 @@ CMake は `kirimasim`、`iverilog`、`vvp` を `PATH` から探します。特�
 
 ### GitHub Actions
 
-どちらのワークフローも Icarus Verilog 13.0 を `v13_0` タグからビルドし、Ubuntu 24.04 x86-64（GCC）と macOS 26 arm64（Apple clang）で両方のテストを実行します。どちらも手動で起動することもできます。
+どちらのワークフローも Icarus Verilog 13.0 を `v13_0` タグから、macOS 27 の SDK が必要とする上流のあとの include を加えてビルドし、Ubuntu 24.04 x86-64（GCC）と macOS 26 arm64（Apple clang）で両方のテストを実行します。CI は Ubuntu で、文書のリンクと訳（`tools/check_docs.py`）と、C と C++ のソースの整形（clang-format 23.1.5）も確かめます。どちらも kirimasim と kirimaspice に左右されないので、Nightly では確かめません。どちらのワークフローも手動で起動できます。
 
 | ワークフロー | 実行のタイミング | kirimasim と kirimaspice |
 | --- | --- | --- |
