@@ -39,7 +39,7 @@ kirimasim-ams は、kirimaspice の過渡解析セッションを VPI でつな�
 | 節点電圧 → `real` | `+ams_probe=<節点>:<変数>` と `+ams_delta` | FST の値が C API と、動作点と 10 個の確定時刻すべてで一致 |
 | 双方向 GPIO | [`rtl/kirimasim_ams_gpio.sv`](../../rtl/kirimasim_ams_gpio.sv) | 立ち上がり 2,687,008 ps（解析解 2,687,006.74 ps） |
 
-テストは [`tests/compare.py`](../../tests/compare.py) の 19 ケースと FST の読み戻しです。CI は、固定したリビジョン（kirimasim `0b725ee0`（`main` の 0.5.0）と kirimaspice `60c52d5`）で、Ubuntu 24.04 x86-64 と macOS 26 arm64 でビルドしてテストし、文書のリンクと、C と C++ のソースの整形（clang-format 23.1.5）も確かめます。Nightly が kirimasim と kirimaspice の最新 `main` を追います。
+テストは [`tests/compare.py`](../../tests/compare.py) の 19 ケースと FST の読み戻しです。CI は、固定したリビジョン（kirimasim `v0.5.0`（`ec31382c`）と kirimaspice `60c52d5`）で、Ubuntu 24.04 x86-64 と macOS 26 arm64 でビルドしてテストし、文書のリンクと、C と C++ のソースの整形（clang-format 23.1.5）も確かめます。Nightly が kirimasim と kirimaspice の最新 `main` を追います。
 
 ### いまの制約
 

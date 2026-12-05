@@ -18,14 +18,14 @@ concurrency:
 
 jobs:
   # kirimasim and kirimaspice at the revisions of the README's cross-platform
-  # verification (2026-12-05: kirimasim 0.5.0 on main, before the v0.5.0 tag).
+  # verification (2026-12-05; kirimasim moved on 2026-12-06 to its v0.5.0 tag).
   # Move them together with a new verification; the Nightly workflow follows
   # their main branches.
   pinned:
     name: pinned
     uses: ./.github/workflows/build-test.yml
     with:
-      kirimasim-ref: 0b725ee0ae5bbf85cc5a61676ce665e2e4d56cdd
+      kirimasim-ref: ec31382c3253be586413bf3f967879817bf0669e
       kirimaspice-ref: 60c52d5b50278968d958542f331b2bdb36983efd
 
   # The documents' links and anchors, and the line counts of their

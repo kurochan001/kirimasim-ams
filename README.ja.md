@@ -13,7 +13,7 @@
 
 デジタルシミュレータと kirimaspice の過渡解析セッションをつなぐ VPI ブリッジです。アナログ側の各 D/A 入力を SystemVerilog の信号で駆動し、各 A/D の結果を変数で受け取ります。同じプラグインが kirimasim と Icarus Verilog 13.0 の両方で動きます。このリポジトリは、[デジタル・アナログ混在シミュレーションの開発計画](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.ja.md)のうち、M3〜M5（ブリッジ、一つの波形、実数値と双方向の接続）を実装したものです。
 
-[![M1〜M5 は完了。M1 と M2 は kirimaspice、ブリッジの M3〜M5 はこのリポジトリで、2026-12-05 に main の kirimasim 0.5.0（0b725ee0）と Icarus Verilog 13.0 で検証。CI の Ubuntu 24.04 x86-64 と macOS 26 arm64 で、比較の 19 ケースすべてが両ホストで合格し、FST の読み戻しテストも合格。M6 は進行中で、作業 10 件のうち 1 件が完了。M14〜M16 の FMI 3 の FMU を含む M7〜M16 は計画段階。](docs/diagrams/development-progress.ja.svg)](docs/notes/extension-plan.ja.md)
+[![M1〜M5 は完了。M1 と M2 は kirimaspice、ブリッジの M3〜M5 はこのリポジトリで、kirimasim 0.5.0（タグ v0.5.0、ec31382c）と Icarus Verilog 13.0 で検証。CI の Ubuntu 24.04 x86-64 と macOS 26 arm64 で、比較の 19 ケースすべてが両ホストで合格し、FST の読み戻しテストも合格。M6 は進行中で、作業 10 件のうち 1 件が完了。M14〜M16 の FMI 3 の FMU を含む M7〜M16 は計画段階。](docs/diagrams/development-progress.ja.svg)](docs/notes/extension-plan.ja.md)
 
 ![デジタルホスト（kirimasim または Icarus Verilog）が kirimasim_ams.vpi を読み込む。ネットリストで名前を指定した 1 ビットの HDL 信号が dac_bridge の入力を駆動し、adc_bridge の出力を受け取る。real 変数で独立 DC 電源を駆動し、別の real 変数でノード電圧を受け取れる。波形はホストが記録する。](docs/diagrams/bridge-overview.ja.svg)
 
@@ -223,7 +223,7 @@ macOS 27.2.1 arm64 と Ubuntu 24.04.5 aarch64 で、両方の CTest スイート
 
 ### 2026-12-05 の OS をまたいだ検証
 
-kirimasim の `0b725ee0ae5b`（版 0.5.0 を宣言する `main` のコミット）、安定版の Icarus Verilog 13.0、[kirimaspice `60c52d5`](https://github.com/kurochan001/kirimaspice/commit/60c52d5b50278968d958542f331b2bdb36983efd) で、両方の CTest スイートが通りました。macOS 27.2.1 arm64 では Apple clang 21.0.0 とブリッジの `9a78af7` を使いました。Linux x86-64 はメンテナーの実行で、ディストリビューション、コンパイラ、ブリッジのコミットはここには記録していません。CI はこのリビジョンを Ubuntu 24.04 x86-64 と macOS 26 arm64 で実行します。kirimasim の `v0.5.0` のリリースは、同じ日のあとにリリース用のブランチの `ec31382c` にタグが付けられました。これには `0b725ee0ae5b` にないコミットが 3 つあり、ブリッジとはまだ試していません。
+kirimasim の `0b725ee0ae5b`（版 0.5.0 を宣言する `main` のコミット）、安定版の Icarus Verilog 13.0、[kirimaspice `60c52d5`](https://github.com/kurochan001/kirimaspice/commit/60c52d5b50278968d958542f331b2bdb36983efd) で、両方の CTest スイートが通りました。macOS 27.2.1 arm64 では Apple clang 21.0.0 とブリッジの `9a78af7` を使いました。Linux x86-64 はメンテナーの実行で、ディストリビューション、コンパイラ、ブリッジのコミットはここには記録していません。kirimasim の `v0.5.0` のリリースは、同じ日のあとにリリース用のブランチの `ec31382c3253` にタグが付けられました。これには `0b725ee0ae5b` にないコミットが 3 つあります。2026-12-06 に macOS 27.2.1 arm64、Apple clang 21.0.0、ブリッジの `a525d2c` で、タグでも両方のスイートが通り、ログと FST の波形はファイルのパス、日付、時間を除いて `0b725ee0ae5b` の実行とすべて一致しました。CI は今、このタグと kirimaspice `60c52d5` を Ubuntu 24.04 x86-64 と macOS 26 arm64 で実行します。CI のほかの Linux x86-64 で実行したのは `0b725ee0ae5b` だけです。
 
 | 回路 | ホストごとの観測数 | macOS arm64 での結果 |
 | --- | ---: | --- |
