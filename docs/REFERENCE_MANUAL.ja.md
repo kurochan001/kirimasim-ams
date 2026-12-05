@@ -286,6 +286,7 @@ kirimaspice が返したメッセージは、そのまま出ます。ネット�
 | `KIRIMASPICE_LIBRARY` | 探す（必須） | `kirimaspice_c` の共有ライブラリ |
 | `VPI_INCLUDE_DIR` | 探す（必須） | `vpi_user.h` を含むディレクトリ |
 | `CMAKE_CXX_STANDARD` | 23 | 23 か 26。ほかの値はエラー |
+| `KIRIMASIM_AMS_WERROR` | OFF | このリポジトリのコードで、`-Wall -Wextra -Wpedantic` の警告をエラーにする。CI はこれを指定する。kirimaspice とホストのヘッダはシステムヘッダとして読む |
 | `BUILD_TESTING` | ON | テスト用の `probe.vpi`、`shell_probe.vpi` などを作り、CTest のスイートを登録する |
 | `KIRIMASIM_EXECUTABLE` | `PATH` から探す | テストで使う kirimasim |
 | `IVERILOG_EXECUTABLE`、`VVP_EXECUTABLE` | `PATH` から探す | テストで使う Icarus Verilog |

@@ -38,7 +38,7 @@ cmake --build build
 | `KIRIMASPICE_LIBRARY` | ビルド済みの `kirimaspice_c` 共有ライブラリ |
 | `VPI_INCLUDE_DIR` | `vpi_user.h` を含むディレクトリ |
 
-ブリッジは kirimasim や kirimaspice と同じく C++23 でコンパイルします。次の規格を試すには `-DCMAKE_CXX_STANDARD=26` を指定します。
+ブリッジは kirimasim や kirimaspice と同じく C++23 でコンパイルします。次の規格を試すには `-DCMAKE_CXX_STANDARD=26` を指定します。ビルドは `-Wall -Wextra -Wpedantic` で警告を出し、`-DKIRIMASIM_AMS_WERROR=ON` を指定すると、CI と同じく警告をエラーにします。
 
 ## 正弦波比較器を動かす
 

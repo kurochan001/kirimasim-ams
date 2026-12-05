@@ -38,7 +38,7 @@ The host's dynamic loader must be able to find the shared libraries used by the 
 | `KIRIMASPICE_LIBRARY` | The built `kirimaspice_c` shared library |
 | `VPI_INCLUDE_DIR` | The directory that contains `vpi_user.h` |
 
-The bridge is compiled as C++23, like kirimasim and kirimaspice. Set `-DCMAKE_CXX_STANDARD=26` to try the next standard.
+The bridge is compiled as C++23, like kirimasim and kirimaspice. Set `-DCMAKE_CXX_STANDARD=26` to try the next standard. The build warns with `-Wall -Wextra -Wpedantic`, and `-DKIRIMASIM_AMS_WERROR=ON` makes the warnings errors, as in CI.
 
 ## Run the sine comparator
 

@@ -286,6 +286,7 @@ These messages indicate a defect in the host or the bridge. Please report them w
 | `KIRIMASPICE_LIBRARY` | Searched (required) | The `kirimaspice_c` shared library |
 | `VPI_INCLUDE_DIR` | Searched (required) | Directory containing `vpi_user.h` |
 | `CMAKE_CXX_STANDARD` | 23 | 23 or 26; other values are an error |
+| `KIRIMASIM_AMS_WERROR` | OFF | Makes the warnings of `-Wall -Wextra -Wpedantic` errors in this repository's code, as CI does. The headers of kirimaspice and of the host are included as system headers |
 | `BUILD_TESTING` | ON | Builds `probe.vpi`, `shell_probe.vpi` and the other test programs and registers the CTest suites |
 | `KIRIMASIM_EXECUTABLE` | Searched on `PATH` | kirimasim for the tests |
 | `IVERILOG_EXECUTABLE`, `VVP_EXECUTABLE` | Searched on `PATH` | Icarus Verilog for the tests |
