@@ -110,7 +110,7 @@ No. The netlist's `sense` connects to the HDL's `Sense`. If two names in the sco
 
 ### How are the results checked?
 
-Circuits with a closed-form answer are compared with it, and the FST test compares probe values with a direct run of kirimaspice's C API. The remaining cases check the diagnostics, statistics and VPI behaviour they expect. In every case kirimasim and Icarus Verilog 13.0 must give identical observations. For example, the sine comparator test checks that each crossing is reported no more than 1.1 ps after the analytic time. Results are in the README, from the [results from 2026-12-03](../README.md#results-from-2026-12-03) to the [cross-platform verification on 2026-12-05](../README.md#cross-platform-verification-on-2026-12-05). No test has transistors yet.
+Circuits with a closed-form answer are compared with it, and the FST test compares probe values with a direct run of kirimaspice's C API. The remaining cases check the diagnostics, statistics and VPI behaviour they expect. In every case kirimasim and Icarus Verilog 13.0 must give identical observations. For example, the sine comparator test checks that each crossing is reported no more than 1.1 ps after the analytic time. Results are in the README, from the [results from 2026-12-03](../README.md#results-from-2026-12-03) to the [speed on 2026-12-06](../README.md#speed-on-2026-12-06). No test has transistors yet.
 
 ### Why does an A/D change appear slightly after the crossing?
 
@@ -167,7 +167,7 @@ kirimaspice stops a transient after ITL5 analog steps, 100,000 by default, and p
 
 ### How fast is it?
 
-The bridge synchronizes with the host at every analog step, or once per tick where the time precision is coarser than the step. In the 2026-12-03 measurements, callback time per synchronization was 5.8–35.9 µs. For the same RC oscillator it was 24.6 µs in kirimasim and 5.8 µs in Icarus Verilog; the cause of the difference has not been measured yet. The conditions are in the README under [results from 2026-12-03](../README.md#results-from-2026-12-03).
+The bridge synchronizes with the host at every analog step, or once per tick where the time precision is coarser than the step. In the 2026-12-06 measurements at CI's revisions, callback time per synchronization was 1.4–8.4 µs on macOS arm64 and 3.0–11.6 µs on Linux x86-64, and kirimasim was not slower than Icarus Verilog: for the RC oscillator, 1.39 µs against 1.95 µs on macOS. The 2026-12-03 measurements, at older revisions, had 24.6 µs against 5.8 µs for the same circuit; what caused that gap is not confirmed. The conditions are in the README under [speed on 2026-12-06](../README.md#speed-on-2026-12-06).
 
 ### How do I make it faster?
 

@@ -53,7 +53,7 @@ These limits were confirmed by reading `src/bridge.cpp`, the README and kirimasp
 | 4 | Only node voltages can be observed | The C API returns `branch_currents`, which the bridge does not use |
 | 5 | Only constant independent voltage sources can be driven from a real, and changes are steps | The only API the bridge drives a source from a `real` with is `kirimaspice_transient_drive_voltage`; `kirimaspice_transient_drive` sets the D/A inputs |
 | 6 | `+ams_delta` is one absolute value shared by all probes | There is one `delta` member |
-| 7 | The analog side uses fixed steps and synchronizes with the HDL at every step | The README measured 262–8,007 syncs at 5.8–35.9 µs each |
+| 7 | The analog side uses fixed steps and synchronizes with the HDL at every step | The README measured 262–8,007 syncs at 1.4–8.4 µs each on macOS arm64 and 3.0–11.6 µs on Linux x86-64 (2026-12-06) |
 | 8 | Plusargs are the only configuration | The command line grows with every connection |
 | 9 | Only R, C and ideal elements have been verified | `tests/*.cir` has no transistors or diodes |
 | 10 | No install step, version number or release tag | `CMakeLists.txt` has no `install()` or `VERSION`, and the remote has no tags |
@@ -322,7 +322,7 @@ One piece of work does not wait for the API. Add the system functions `$ams_v("n
 
 ### M11: Fewer synchronizations
 
-Measure the breakdown first, then work in order of effect. In the README's measurements, the same RC oscillator spends 24.6 µs of callback time per sync in kirimasim and 5.8 µs in Icarus, about four times as much. The analog solve is the same in both, so the difference is thought to be on the VPI side; this is a guess and has not been measured.
+Measure the breakdown first, then work in order of effect. On 2026-12-03 the README measured 24.6 µs of callback time per sync in kirimasim and 5.8 µs in Icarus for the same RC oscillator. Measured again on 2026-12-06 at CI's revisions, it took 1.39 µs and 1.95 µs on macOS arm64 and 3.15 µs and 3.02 µs on Linux x86-64, so neither host is much slower now. On the same Mac, kirimasim 0.4.0 took about as long as 0.5.0, so the gap of 2026-12-03 did not come from the change between them; its cause is not confirmed. How the time divides between the analog solve and the VPI calls has not been measured.
 
 Work:
 

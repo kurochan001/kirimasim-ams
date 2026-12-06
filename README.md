@@ -217,7 +217,7 @@ The records above predate the fix for [issue #1](https://github.com/kurochan001/
 - Every digital transition time is unchanged in both hosts, and so are the synchronization counts and the maximum RC errors, 3.51 µV and 6.14 µV.
 - The two RC cases each had 21 observations 1 ps after the 5 ns step grid. All are on the grid now.
 - The SAR ADC reports 31 replays in place of 33.
-- Callback times were not measured again on the machine of the tables above.
+- Callback times were measured again on 2026-12-06, at later revisions ([speed on 2026-12-06](#speed-on-2026-12-06)).
 
 The [review note](docs/notes/review-2026-12-05.md) has the measurements.
 
@@ -234,6 +234,20 @@ Both CTest suites passed with kirimasim at `0b725ee0ae5b`, a commit of its `main
 On macOS, both hosts gave the same observations, synchronization counts and FST values as with kirimasim 0.4.0 and kirimaspice `9b1e259`, the revisions of 2026-12-03; only file paths and callback times differ. Of the x86-64 run, only that both suites passed and the count above were reported, so its values were not compared here.
 
 The one-drive RC case holds its operating point of 0.75 V until the first input change at 12,345 ps. On arm64, the solve at 10,000 ps gives 0.74999999999999989 V, one ulp lower, and the HDL observes it as a change. On x86-64 the value stays 0.75 V. Both report 322 synchronizations. Built on macOS with `-ffp-contract=off`, kirimaspice `9b1e259` and the bridge print 321 lines too, so the difference comes from the fused multiply-adds that the arm64 builds use by default.
+
+### Speed on 2026-12-06
+
+The callback times of the 2026-12-03 table were measured again at CI's revisions: kirimasim v0.5.0 (`ec31382c3253`, release preset), kirimaspice `60c52d5` (Release), stable Icarus Verilog 13.0 and the bridge at `a9a52f8`. Each time is the median of seven runs of `compare.py --repeat 5`, which prints the median of five runs. The counts are those of the macOS runs, the same in every run and in both hosts.
+
+| Circuit | Synchronizations | Replays | macOS 27.2.1 arm64, kirimasim / Icarus | Ubuntu 24.04.5 x86-64, kirimasim / Icarus |
+| --- | ---: | ---: | ---: | ---: |
+| 1 MHz sine, 0.25 V threshold | 504 | 0 | 2.065 / 3.144 µs | 3.81 / 4.17 µs |
+| Schmitt RC oscillator | 8,007 | 0 | 1.390 / 1.948 µs | 3.15 / 3.02 µs |
+| Three-bit SAR | 262 | 31 | 5.941 / 8.420 µs | 11.12 / 11.61 µs |
+
+- kirimasim is no longer slower than Icarus Verilog in these circuits. On 2026-12-03 the oscillator took 24.605 µs per synchronization in kirimasim and 5.807 µs in Icarus Verilog.
+- In the same macOS runs, the release build of kirimasim 0.4.0 (`042c95bf5648`), with the same kirimaspice, bridge and Icarus Verilog, took 2.032, 1.486 and 5.901 µs, about the same as 0.5.0. So the change from 0.4.0 to 0.5.0 does not explain the gap of 2026-12-03, and what does is not confirmed; kirimaspice and the bridge have changed since. The Debug build of 0.4.0 (`dev` preset) took 4.040, 3.245 and 10.039 µs. Which build of kirimasim the 2026-12-03 table used was not recorded.
+- macOS: Apple M5 Max, Apple clang 21.0.0, kirimasim's release preset with its default options, and Icarus Verilog 13.0 from Homebrew (`v13_0`). Linux: the maintainer's run in a cloud Linux workspace with 2 cores and 7 GiB, GCC 13.3.0, kirimasim's release preset with `-DKIRIMASIM_WITH_Z3=OFF -DKIRIMASIM_WITH_DPI=OFF`, kirimaspice with SuiteSparse 7.6.1, Icarus Verilog 13.0 built from `v13_0` with CI's patch, and the bridge at `77851a1`.
 
 ## Documentation
 
