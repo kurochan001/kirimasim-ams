@@ -54,7 +54,7 @@ plusarg は `vpi_get_vlog_info` で読みます。macOS では、`vvp` がプラ
 ネットリストは kirimaspice が読み、過渡解析のセッションとして開きます。
 
 - 固定ステップの `.tran` が 1 つ必要です。`.tran` がない、`.STEP` のスイープがある、温度が複数あるときは、`a session requires one .TRAN without a sweep` で終わります。
-- 刻みが可変になる設定では、`a session requires fixed-step integration` で終わります。
+- kirimaspice の可変刻みが有効なら、`a session requires fixed-step integration` で終わります。有効にできるのは kirimaspice の C++ API だけです。kirimaspice `60c52d5` と `9d2218c` では、ネットリストの文やオプションでは有効にならないため、ブリッジに渡すネットリストはこのメッセージに届きません。
 - アナログのステップは `.tran` の刻みです。D/A の変化、D/A のランプの終わり、A/D の交差、電源のブレークポイント、ホストの目盛りに合わせるために、それより短いステップが入ることがあります。
 - kirimaspice が 1 回の実行で進めるアナログのステップは ITL5 回までです。既定は 100,000 回で、`.options itl5=<n>` で変えられます。上の短いステップも 1 回に数えます。巻き戻したステップは数えません。上限に達すると、`transient step failed; rollback before retry` で終わります。
 - `uic` は使えます（`tests/oscillator.cir`）。開始時刻を指定した `.tran` はテストにありません。
@@ -259,7 +259,7 @@ kirimaspice が返したメッセージは、そのまま出ます。ネット�
 | メッセージ | 原因 |
 | --- | --- |
 | `a session requires one .TRAN without a sweep` | `.tran` がない、`.STEP` がある、温度が複数ある |
-| `a session requires fixed-step integration` | 刻みが可変になる設定がある（テストなし） |
+| `a session requires fixed-step integration` | kirimaspice の可変刻みが有効になっている。有効にできるのは C++ API だけで、ネットリストはこのメッセージに届かない（テストなし） |
 | `transient step failed; rollback before retry` | kirimaspice がステップを進められなかった。ITL5 に達したときは、直前に kirimaspice の `[error] Transient analysis exceeded ITL5 limit (max_timesteps=<n>)` の行が出る |
 | `a constant independent voltage source is required: <電圧源>` | `+ams_drive` の電圧源がないか、過渡解析の波形を持つ |
 | `Error parsing device '<素子>': Undefined bridge model: <モデル>` | `A` 素子のモデルが定義されていない |

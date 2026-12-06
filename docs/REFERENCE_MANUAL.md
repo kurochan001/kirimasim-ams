@@ -54,7 +54,7 @@ Plusargs are read with `vpi_get_vlog_info`. On macOS, thread-local destructors r
 kirimaspice reads the netlist and opens it as a transient session.
 
 - One fixed-step `.tran` is required. A missing `.tran`, a `.STEP` sweep or several temperatures end the run with `a session requires one .TRAN without a sweep`.
-- A setting that makes the step variable ends the run with `a session requires fixed-step integration`.
+- kirimaspice's adaptive stepping would end the run with `a session requires fixed-step integration`. Only kirimaspice's C++ API turns it on: in kirimaspice `60c52d5` and `9d2218c` no netlist statement or option does, so a netlist given to the bridge does not reach this message.
 - The analog step is the `.tran` step. Shorter steps can occur at D/A changes, the ends of D/A ramps, A/D crossings, source breakpoints and to land on the host's ticks.
 - kirimaspice allows ITL5 analog steps in one run, 100,000 by default, and `.options itl5=<n>` changes that. Every step counts, the shorter ones above included. A step that is rolled back does not. A run that reaches the limit ends with `transient step failed; rollback before retry`.
 - `uic` can be used (`tests/oscillator.cir`). No test uses a `.tran` with a start time.
@@ -259,7 +259,7 @@ Messages returned by kirimaspice are printed as they are. An error in one netlis
 | Message | Cause |
 | --- | --- |
 | `a session requires one .TRAN without a sweep` | No `.tran`, a `.STEP`, or several temperatures |
-| `a session requires fixed-step integration` | A setting makes the step variable (no test) |
+| `a session requires fixed-step integration` | kirimaspice's adaptive stepping is on. Only its C++ API turns it on, so no netlist reaches this message (no test) |
 | `transient step failed; rollback before retry` | kirimaspice could not take a step. When ITL5 was reached, kirimaspice's own line `[error] Transient analysis exceeded ITL5 limit (max_timesteps=<n>)` comes just before it |
 | `a constant independent voltage source is required: <source>` | The `+ams_drive` source does not exist or has a transient waveform |
 | `Error parsing device '<element>': Undefined bridge model: <model>` | An `A` element's model is not defined |
