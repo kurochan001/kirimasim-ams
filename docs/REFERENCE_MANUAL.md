@@ -2,7 +2,7 @@
 
 [日本語](REFERENCE_MANUAL.ja.md) · [Documentation guide](README.md) · This English version is canonical. The Japanese version is its translation; where they differ, follow this one.
 
-A reference for the VPI plugin `kirimasim_ams.vpi`: its plusargs, its requirements on the netlist and the HDL, its synchronization rules, its output, its diagnostics and its build options. It was written on 2026-12-05 from the source at commit `df22dc8`, revised on 2026-12-05 and 2026-12-06 for the step-grid fix ([issue #1](https://github.com/kurochan001/kirimasim-ams/issues/1)), ITL5, scale factors in `+ams_delta`, the new diagnostics and figures, and checked again against the source at commit `8a3a80d` on 2026-12-06. Boundary element defaults follow kirimaspice `60c52d5`'s [NETLIST_CONVENTIONS](https://github.com/kurochan001/kirimaspice/blob/main/docs/spec/NETLIST_CONVENTIONS.md#6-mixed-signal-boundary-elements). Items read from the code but not checked by a test say so.
+A reference for the VPI plugin `kirimasim_ams.vpi`: its plusargs, its requirements on the netlist and the HDL, its synchronization rules, its output, its diagnostics and its build options. It was written on 2026-12-05 from the source at commit `df22dc8`, revised on 2026-12-05 and 2026-12-06 for the step-grid fix ([issue #1](https://github.com/kurochan001/kirimasim-ams/issues/1)), ITL5, scale factors in `+ams_delta`, the new diagnostics, their tests and the figures, and checked again against the source at commit `8a3a80d` on 2026-12-06. Boundary element defaults follow kirimaspice `60c52d5`'s [NETLIST_CONVENTIONS](https://github.com/kurochan001/kirimaspice/blob/main/docs/spec/NETLIST_CONVENTIONS.md#6-mixed-signal-boundary-elements). Items read from the code but not checked by a test say so.
 
 The [user manual](USER_MANUAL.md) is the guide to using the bridge, and the [glossary](GLOSSARY.md) defines its terms.
 
@@ -232,7 +232,7 @@ Every bridge error has the form `kirimasim-ams: error at tick <tick>: <message>`
 | --- | --- |
 | `supply +ams_netlist=<path> and +ams_scope=<module>` | One of the two plusargs is missing |
 | `supply +ams_probe=<analog-node>:<real-variable>` | No `:`, or an empty side |
-| `supply +ams_drive=<voltage-source>:<real-variable>` | Likewise (no test) |
+| `supply +ams_drive=<voltage-source>:<real-variable>` | Likewise |
 | `multiple real drives for <source>` | Two `+ams_drive` for one source (ignoring case) |
 | `+ams_delta requires a finite nonnegative voltage` | Not starting with a number, followed by anything but letters, negative, or not finite |
 
@@ -246,8 +246,8 @@ Every bridge error has the form `kirimasim-ams: error at tick <tick>: <message>`
 | `bridge pin must be one bit: <name>` | A boundary element's signal is `real` or not one bit wide |
 | `A/D output must be a writable variable: <name>` | An A/D output is not a `vpiReg` |
 | `voltage drive requires a real variable: <variable>` | A `+ams_drive` variable is not `real` |
-| `voltage probe requires a real variable: <variable>` | A `+ams_probe` variable is not `real` (no test) |
-| `multiple voltage probes drive <variable>` | Two probes write one variable (no test) |
+| `voltage probe requires a real variable: <variable>` | A `+ams_probe` variable is not `real` |
+| `multiple voltage probes drive <variable>` | Two probes write one variable |
 | `voltage probe writes a real drive variable: <variable>` | A probe would write a `+ams_drive` variable and overwrite the value the drive reads |
 | `unknown analog probe node: <node>` | The netlist has no such node |
 | `HDL source voltage must be finite` | A real drive is NaN or infinite |
@@ -260,15 +260,15 @@ Messages returned by kirimaspice are printed as they are. An error in one netlis
 | --- | --- |
 | `a session requires one .TRAN without a sweep` | No `.tran`, a `.STEP`, or several temperatures |
 | `a session requires fixed-step integration` | A setting makes the step variable (no test) |
-| `transient step failed; rollback before retry` | kirimaspice could not take a step. When ITL5 was reached, kirimaspice's own line `[error] Transient analysis exceeded ITL5 limit (max_timesteps=<n>)` comes just before it (no test) |
+| `transient step failed; rollback before retry` | kirimaspice could not take a step. When ITL5 was reached, kirimaspice's own line `[error] Transient analysis exceeded ITL5 limit (max_timesteps=<n>)` comes just before it |
 | `a constant independent voltage source is required: <source>` | The `+ams_drive` source does not exist or has a transient waveform |
-| `Error parsing device '<element>': Undefined bridge model: <model>` | An `A` element's model is not defined (no test) |
-| `Error parsing device '<element>': Expected Aname [inputs] [outputs] model` | An `A` element's brackets are missing or empty, or its input and output lists differ in length (no test) |
-| `Error parsing device '<element>': <element>: expected matching input and output vectors and a bridge model` | An `A` element's model is not `dac_bridge` or `adc_bridge` (no test) |
-| `Error parsing device '<element>': <element>: duplicate bridge` | Two boundary elements have the same name, ignoring case (no test) |
+| `Error parsing device '<element>': Undefined bridge model: <model>` | An `A` element's model is not defined |
+| `Error parsing device '<element>': Expected Aname [inputs] [outputs] model` | An `A` element's brackets are missing or empty, or its input and output lists differ in length |
+| `Error parsing device '<element>': <element>: expected matching input and output vectors and a bridge model` | An `A` element's model is not `dac_bridge` or `adc_bridge` |
+| `Error parsing device '<element>': <element>: duplicate bridge` | Two boundary elements have the same name, ignoring case |
 | `multiple A/D drivers for <signal>` | Two A/D outputs drive one digital signal |
 | `mixed-signal operating point did not settle in 64 iterations` | D/A–A/D feedback does not settle at time zero (a bridge message) |
-| `time exceeds the range of distinguishable analog ticks` | An analog time exceeds 2<sup>52</sup> ticks (a bridge message) (no test) |
+| `time exceeds the range of distinguishable analog ticks` | An analog time exceeds 2<sup>52</sup> ticks (a bridge message) |
 
 ### Internal inconsistencies
 

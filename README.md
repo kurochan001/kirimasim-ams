@@ -150,7 +150,7 @@ Use Icarus Verilog 13.0 for the milestone comparison. Each case runs in both hos
 | Early finish | `early_finish.sv`, `sine.cir` | The HDL finishes at 1,777 ps, before the analog stop time |
 | Ambiguous name | `ambiguous.sv`, `sine.cir` | Two variables whose names differ only in case report an error |
 | Zero-time loop | `unsettled.sv`, `unsettled.cir` | Feedback without a stable operating point stops after 64 solves |
-| Misuse | `misuse.sv`, with netlists that `compare.py` writes | Ten misuses each print their error line at the expected tick: no `+ams_netlist`, no `+ams_scope`, a missing scope, a missing signal, a vector as a pin, a net as an A/D output, a NaN real drive at time zero and an infinite one later, and from kirimaspice a netlist without `.tran` and two A/D outputs on one signal |
+| Misuse | `misuse.sv`, with netlists that `compare.py` writes | Twenty misuses each print their error line at the expected tick: no `+ams_netlist`, no `+ams_scope`, a missing scope, a missing signal, a vector as a pin, a net as an A/D output, a NaN real drive at time zero and an infinite one later, `+ams_drive` without `:`, a probe into a `reg`, two probes into one variable, and an end time beyond the distinguishable ticks; and from kirimaspice a netlist without `.tran`, two A/D outputs on one signal, ITL5 reached, an undefined model, an `A` element without brackets or with unequal input and output lists, a model that is not a bridge, and two boundary elements of one name |
 
 To check FST contents, point the optional test reader at the libfst already built by kirimasim. The bridge itself uses the host's waveform writer. Use the path to `kirimasim` and the actual libfst build paths from your checkout.
 

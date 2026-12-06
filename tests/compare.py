@@ -217,8 +217,8 @@ R1 n1 0 1k
 """
 # Each misuse of misuse.sv: a title, the netlist's boundary elements and
 # .tran, the plusargs, and the tick and message of the error line both hosts
-# must print. The last two messages come from kirimaspice; the bridge prints
-# them as they are.
+# must print. The messages from "no .tran" on come from kirimaspice; the
+# bridge prints them as they are.
 MISUSES = [
     ("no netlist", "", ".tran 1p 20p", ["+ams_scope=top"],
      "0: supply +ams_netlist=<path> and +ams_scope=<module>"),
@@ -238,10 +238,35 @@ MISUSES = [
     ("infinite drive later", "", ".tran 1p 20p",
      ["+ams_netlist", "+ams_scope=top", "+ams_drive=V1:level", "+infinite"],
      "10: HDL source voltage must be finite"),
+    ("drive without a colon", "", ".tran 1p 20p", ["+ams_netlist", "+ams_scope=top", "+ams_drive=V1"],
+     "0: supply +ams_drive=<voltage-source>:<real-variable>"),
+    ("probe of a reg", "", ".tran 1p 20p", ["+ams_netlist", "+ams_scope=top", "+ams_probe=n1:d"],
+     "0: voltage probe requires a real variable: d"),
+    ("two probes of one variable", "", ".tran 1p 20p",
+     ["+ams_netlist", "+ams_scope=top", "+ams_probe=n1:level", "+ams_probe=0:LEVEL"],
+     "0: multiple voltage probes drive LEVEL"),
+    # 5000 s is 5e15 ticks of 1 ps, past the 2^52 that doubles tell apart.
+    ("end beyond the ticks", "", ".tran 1 5000", ["+ams_netlist", "+ams_scope=top"],
+     "0: time exceeds the range of distinguishable analog ticks"),
     ("no .tran", "", "", ["+ams_netlist", "+ams_scope=top"],
      "0: a session requires one .TRAN without a sweep"),
     ("two A/D drivers", "Aadc1 [n1] [q] adc\nAadc2 [n1] [q] adc", ".tran 1p 20p", ["+ams_netlist", "+ams_scope=top"],
      "0: multiple A/D drivers for q"),
+    ("ITL5 reached", "", ".options itl5=5\n.tran 1p 20p", ["+ams_netlist", "+ams_scope=top"],
+     "5: transient step failed; rollback before retry"),
+    ("undefined model", "Adac [d] [n2] nomodel\nR2 n2 0 1k", ".tran 1p 20p", ["+ams_netlist", "+ams_scope=top"],
+     "0: Error parsing device 'Adac': Undefined bridge model: nomodel"),
+    ("A element without brackets", "Adac d n2 dac\nR2 n2 0 1k", ".tran 1p 20p", ["+ams_netlist", "+ams_scope=top"],
+     "0: Error parsing device 'Adac': Expected Aname [inputs] [outputs] model"),
+    ("unequal inputs and outputs", "Adac [d d] [n2] dac\nR2 n2 0 1k", ".tran 1p 20p",
+     ["+ams_netlist", "+ams_scope=top"],
+     "0: Error parsing device 'Adac': Expected Aname [inputs] [outputs] model"),
+    ("model not a bridge", "Adac [d] [n2] dmod\nR2 n2 0 1k\n.model dmod d", ".tran 1p 20p",
+     ["+ams_netlist", "+ams_scope=top"],
+     "0: Error parsing device 'Adac': Adac: expected matching input and output vectors and a bridge model"),
+    ("bridges of one name", "Adac [d] [n2] dac\nADAC [d] [n3] dac\nR2 n2 0 1k\nR3 n3 0 1k", ".tran 1p 20p",
+     ["+ams_netlist", "+ams_scope=top"],
+     "0: Error parsing device 'ADAC': ADAC: duplicate bridge"),
 ]
 
 
