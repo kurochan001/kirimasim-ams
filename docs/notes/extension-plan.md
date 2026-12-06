@@ -2,7 +2,7 @@
 
 [日本語](extension-plan.ja.md) · This English version is canonical. The Japanese version is its translation; where they differ, follow this one.
 
-This plan was written on 2026-12-05 from kirimasim-ams `2376826`, kirimaspice `60c52d5` and kirimasim `81e6e9f2`. The FMI milestones M14–M16 were added the same day from kirimasim-ams `5dc9757`, kirimaspice `60c52d5` and kirimasim `ea4c35ed`. Limit 17, M11's work item 6, M12's work item 4 and E19 were added on 2026-12-06 from kirimasim-ams `a727dac` and kirimaspice `60c52d5`. Milestones are numbered from M6, continuing M1–M5 of kirimaspice's [mixed-signal co-simulation plan](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.md).
+This plan was written on 2026-12-05 from kirimasim-ams `2376826`, kirimaspice `60c52d5` and kirimasim `81e6e9f2`. The FMI milestones M14–M16 were added the same day from kirimasim-ams `5dc9757`, kirimaspice `60c52d5` and kirimasim `ea4c35ed`. Limit 17, M11's work item 6, M12's work item 4 and E19 were added on 2026-12-06 from kirimasim-ams `a727dac` and kirimaspice `60c52d5`. The items on kirimasim-fmi, the series' importer, were added on 2026-12-06 from kirimasim-ams `bb9722b`. Milestones are numbered from M6, continuing M1–M5 of kirimaspice's [mixed-signal co-simulation plan](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.md).
 
 ## Contents
 
@@ -76,7 +76,7 @@ The goal is to connect real mixed-signal circuits without rewriting the testbenc
 - Quantities: currents, differential voltages and threshold crossings available to the HDL (limits 4–6).
 - Speed: fewer synchronizations, with targets set only after measuring (limit 7).
 - Operation: installable, versioned, reporting misuse and failures reliably, and connected to regression and debugging tools (limits 10, 12–15, 17).
-- Other tools: run an analog block, a digital design or a mixed-signal block from any tool that imports FMI 3 Co-Simulation FMUs (limit 16).
+- Other tools: run an analog block, a digital design or a mixed-signal block from any tool that imports FMI 3 Co-Simulation FMUs (limit 16). kirimasim-fmi, the importer of the kirimasim series, is to run the FMUs of M14–M16 together with other FMUs.
 
 ### Principles kept
 
@@ -99,6 +99,7 @@ The extensions keep the existing design and verification practice.
 - Connecting analog blocks to each other as circuits. Blocks exchange values through HDL signals.
 - FMI Model Exchange, Scheduled Execution, clocks, FMI 2, FMI's layered standards (FMI-LS-BUS, FMI-LS-XCP, FMI-LS-STRUCT and so on), and loading FMUs into an HDL run (E12, E13).
   - Reconsider FMI-LS-STRUCT when an FMU is to expose parameters shaped as tables. Two examples: kirimaspice gains an element characterized by a table, or M10's parameter overrides become FMU parameters that an importer can tune. Its 1.0.0 (2026-11-24) defines only sampled maps (lookup tables).
+- Running FMUs in other processes or on other machines, and coupling several FMUs. That is the work of importers, such as kirimasim-fmi, not of this repository.
 
 ## Roadmap
 
@@ -384,6 +385,11 @@ Every FMU is a Co-Simulation FMU (E13). kirimaspice integrates on its own and th
 | Digital | kirimasim, with a VPI plugin of this repository | The ports of the design's top module | A child process | M15 |
 | Mixed-signal | kirimasim, with that plugin, the bridge and kirimaspice | The ports of the top module, with modules inside it replaced as in M7 | A child process | M16 |
 
+kirimasim-fmi, the importer of the kirimasim series, is to run these FMUs together with other FMUs. Two points follow for this repository:
+
+- Whether an FMU passes is decided with FMPy and fmusim (part 6 below), never with kirimasim-fmi: tools by the same author checking each other would not be an independent check.
+- These FMUs declare `canGetAndSetFMUState="false"` (part 3 below), so an importer that couples several FMUs cannot roll them back to align their events exactly. When two or more of the coupled FMUs might return early, an event can reach another FMU up to one communication step late (E20).
+
 The three share the following parts. They are built in M14 and reused in M15 and M16.
 
 1. An `[fmu]` section in the TOML, and a generator command that writes `modelDescription.xml` and the FMU archive.
@@ -435,6 +441,9 @@ Work:
 6. Link the library with `libkirimaspice_c`. The FMU carries it and SuiteSparse's shared libraries in `binaries/<platform>/`, where they are found through `$ORIGIN` or `@loader_path` (E16).
 7. Add to the user manual and the reference manual how to make and use the FMU, and its variable rules.
 8. Add OMSimulator to CI as a third importer (E18). Do not install it through pip: fetch its pinned archive with certificate checks on, check the archive's SHA-256 and cache it. Run the same cases in a separate job that holds no secrets, and record the results and any differences from FMPy and fmusim without failing the build.
+9. Make the FMUs that CI builds usable outside this repository:
+    - Keep the FMUs built by CI on `main` as workflow artifacts, one per platform, and attach them to the release of each tag. Give each a SHA-256.
+    - Write the commits or versions of kirimasim-ams, kirimaspice and kirimasim that went into an FMU in `generationTool` and `version` of its `modelDescription.xml`, or in its `documentation/`.
 
 Done when:
 
@@ -445,6 +454,7 @@ Done when:
 - FMPy and fmusim give the same outputs at the same times, with early return and Event Mode each on and off. With early return on, every A/D change is reported at its own time.
 - Two instances in one importer process give separate responses to separate inputs.
 - The FMU runs on a CI runner where SuiteSparse is not installed.
+- An FMU taken from CI's artifacts runs in FMPy and fmusim.
 - OMSimulator's results for the same cases are recorded with its version, whether or not they agree with FMPy and fmusim: on Linux, and on macOS once an archive of the pinned version exists for it (E18).
 
 ### M15: Digital FMU
@@ -493,6 +503,8 @@ Work:
 2. Check with a VPI probe on both hosts that M15's plugin and the bridge, loaded together, do not disturb each other's callbacks at the same time.
 3. Make the analog stop time end the FMU's run with `terminateSimulation` (limit 12). With `[run] stop = "hold"`, the HDL continues instead (E3).
 4. After M9, allow several replaced modules and instances in one FMU.
+5. Add a comparison case built from the same sources as M14 and M15. Split today's SAR ADC (`tests/sar.sv`, `tests/sar.cir`) into its digital part, a module whose ports are the interface to the analog side; the analog module, which M7 replaces with a subcircuit; and a top that connects the two. Make the three FMUs of M14, M15 and M16 from those sources. Today's `sar.sv` has the SAR logic and its stimulus in one `initial` block of `top`, and the input voltage is a PWL source in the netlist, so splitting it in place would change the existing case: add the split design as a new test and keep `sar` as it is.
+6. Write in the reference manual, in English and Japanese, rules for where and how the results of M14 and M15 coupled by an importer can differ from those of M16. For example, M15 rounds communication points up to ticks of the time precision; an input set at an early-return time may take effect one tick later, by the rule that M15's work item 1 fixes; and inside M16 the bridge keeps its timing. An importer's comparison explains its differences by these rules and by the delays that the importer recorded. This comparison does not decide whether kirimasim-ams passes: its tests run each FMU alone in FMPy and fmusim, so comparisons that couple several FMUs are made on the importer's side.
 
 Done when:
 
@@ -544,6 +556,8 @@ The largest risk is that M10, M11 and M13 stall while waiting for other reposito
 | Many importers are used on Windows | The FMUs cannot be used there | E17 |
 | OMSimulator's pip package downloads a nightly build when installed, with certificate checks turned off. On 2026-12-05 the macOS directory had no archive for 3.0.0.post241, and its newest was 3.0.0.post200 of 2026-10-12 | Tampered or missing binaries in CI, and no records on macOS | Fetch the pinned archive ourselves with certificate checks on, check its SHA-256 and cache it. Run it in a job that holds no secrets and does not decide the build. Record on Linux, and on macOS once an archive exists (E18) |
 | A new FMI release (3.0.3 and 3.1 are open milestones on GitHub) | The FMUs must follow it | 3.0.x releases are maintenance releases with no new features. FMUs made by 3.0.2 are valid by 3.0 and 3.0.1, and the other way round. Follow them, and decide on 3.1 when it is released (E12) |
+| Importers that couple several FMUs cannot roll these FMUs back | Events between two or more FMUs that might return early can be seen up to one communication step late | Document it in the reference manual, and add state saving under E20 |
+| Changes to the variable rules or the capability flags | Importers' configurations break, such as kirimasim-fmi's connections written by variable name | Treat the variable rules and the capability flags as an interface, and record every change in the CHANGELOG |
 
 ### Decisions
 
@@ -568,6 +582,7 @@ The largest risk is that M10, M11 and M13 stall while waiting for other reposito
 | E17 | Windows binaries in FMUs | Add them, or not now | Not now (E5). Many importers are used on Windows, so after M14, consider the analog FMU first, because it does not need kirimasim. kirimasim itself supports Linux and macOS |
 | E18 | Importers besides FMPy and fmusim | OMSimulator deciding pass or fail with them; OMSimulator with its results only recorded; MATLAB/Simulink | Decided 2026-12-05: OMSimulator, with its results only recorded. OpenModelica's User's Guide lists FMI 3.0.2 as experimental, so a difference may come from the importer. Reconsider when it is no longer experimental. MATLAB/Simulink is not used for checks: a Home license is for personal use only, so its results would not be published, and it cannot run in CI. The FMUs follow FMI 3.0.2, so Simulink users can try them with their own licenses |
 | E19 | A chattering A/D (M12) | A warning, or an error; the count N | A warning, because a circuit may change an A/D at every point on purpose. N can be set by a plusarg and in M7's TOML. Choose its default after running the existing cases |
+| E20 | FMU state saving (`canGetAndSetFMUState`, `canSerializeFMUState`) | Keep `false`; add it to the analog FMU once kirimaspice offers a session snapshot API; add it to the digital and mixed-signal FMUs once kirimasim's P11 lands | Ask kirimaspice for a session snapshot API in one issue, as E6 does, and add state saving to the analog FMU first, because it does not need kirimasim. Add it to M15 and M16 after P11 lands. Until then, importers that couple several FMUs, such as kirimasim-fmi, run them without rollback |
 
 ## Next steps
 
@@ -593,15 +608,20 @@ The first checkpoint is M6 done and v0.1.0 tagged. In parallel, finish the probe
 - [ ] Run the Reference FMUs in FMPy and fmusim on both CI platforms (preparing M14)
 - [ ] Run the Reference FMUs in OMSimulator from its pinned Linux archive, and check whether it uses early return and Event Mode in FMI 3 Co-Simulation (preparing M14)
 - [ ] Check, with a VPI probe on both hosts, blocking in a callback, and when a write made after the read-only region takes effect (preparing M15)
+- [ ] Decide E20
+- [ ] Open a kirimaspice issue for a session snapshot API (E20)
+- [ ] Keep CI-built FMUs as artifacts and release assets (M14)
+- [ ] Link to kirimasim-fmi's plan once that repository is public
 
 ## Sources
 
-The `main` branches of the three repositories were read on 2026-12-05. The commit read is in parentheses. For M14–M16 they were read again the same day, and the FMI sources below were read on GitHub. For limit 17 and E19, kirimasim-ams and kirimaspice were read again on 2026-12-06.
+The `main` branches of the three repositories were read on 2026-12-05. The commit read is in parentheses. For M14–M16 they were read again the same day, and the FMI sources below were read on GitHub. For limit 17 and E19, kirimasim-ams and kirimaspice were read again on 2026-12-06. For the items on kirimasim-fmi, kirimasim-ams and the FMI 3.0.2 specification were read on 2026-12-06.
 
 - kirimasim-ams (`2376826`): [README](../../README.md), [src/bridge.cpp](../../src/bridge.cpp), [tests/compare.py](../../tests/compare.py), [CI definition](../../.github/workflows/build-test.yml)
 - kirimaspice (`60c52d5`): [mixed-signal co-simulation plan](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.md), [MIXED_SIGNAL](https://github.com/kurochan001/kirimaspice/blob/main/docs/MIXED_SIGNAL.md), [transient.h](https://github.com/kurochan001/kirimaspice/blob/main/include/kirimaspice/transient.h), [TODO](https://github.com/kurochan001/kirimaspice/blob/main/TODO.md)
 - kirimasim (`81e6e9f2`): [README](https://github.com/kurochan001/kirimasim/blob/main/README.md), [VPI execution scope](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/vpi-execution.md), [P5 plan](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p5-plan.md), [P8 plan](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p8-design-introspection-plan.md), [P9 plan](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p9-simulation-control-plan.md), [P11 plan](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p11-checkpoint-triage-plan.md), [P13 plan](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p13-waveform-viewer-plan.md), [THIRD_PARTY_NOTICES](https://github.com/kurochan001/kirimasim/blob/main/THIRD_PARTY_NOTICES.md)
 - For M14–M16: kirimasim-ams (`5dc9757`) [src/bridge.cpp](../../src/bridge.cpp); kirimaspice (`60c52d5`) [transient.h](https://github.com/kurochan001/kirimaspice/blob/main/include/kirimaspice/transient.h) and the SuiteSparse section of [CMakeLists.txt](https://github.com/kurochan001/kirimaspice/blob/main/CMakeLists.txt); kirimasim (`ea4c35ed`) [README](https://github.com/kurochan001/kirimasim/blob/main/README.md), [P9 plan](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p9-simulation-control-plan.md), [LIB_EXPORT_SPEC](https://github.com/kurochan001/kirimasim/blob/main/docs/spec/LIB_EXPORT_SPEC.md), [THIRD_PARTY_NOTICES](https://github.com/kurochan001/kirimasim/blob/main/THIRD_PARTY_NOTICES.md)
 - For limit 17, M11's work item 6, M12's work item 4 and E19: kirimasim-ams (`a727dac`) [src/bridge.cpp](../../src/bridge.cpp); kirimaspice (`60c52d5`) `locate_crossing` in `src/solvers/transient_session.cpp`
+- For the items on kirimasim-fmi: kirimasim-ams (`bb9722b`) [tests/sar.sv](../../tests/sar.sv) and [tests/sar.cir](../../tests/sar.cir); the [FMI 3.0.2 specification](https://fmi-standard.org/docs/3.0.2/), section 2.2.1 on threads and processes, and section 4.2.1 on `fmi3DoStep`, early return and `lastSuccessfulTime`
 - FMI: the [FMI 3.0.2 specification](https://fmi-standard.org/docs/3.0.2/) (its schema and section 2.5 on distribution) and [releases](https://github.com/modelica/fmi-standard/releases), where 3.0.3 and 3.1 are open milestones; [FMPy](https://github.com/CATIA-Systems/FMPy) 0.3.32; [fmusim](https://github.com/modelica/fmusim) 0.17.0; [Reference FMUs](https://github.com/modelica/Reference-FMUs) 0.0.42; the layered standards [FMI-LS-BUS](https://github.com/modelica/fmi-ls-bus) 1.0.0, [FMI-LS-XCP](https://github.com/modelica/fmi-ls-xcp) 1.0.0 and [FMI-LS-STRUCT](https://github.com/modelica/fmi-ls-struct) 1.0.0
 - OpenModelica, read on 2026-12-05: the [FMI page of the OpenModelica User's Guide](https://openmodelica.org/doc/OpenModelicaUsersGuide/latest/fmitlm.html), which lists 3.0.2 as experimental; [OMSimulator](https://github.com/OpenModelica/OMSimulator); [OMSimulator on PyPI](https://pypi.org/project/OMSimulator/) 3.0.0.post241 (2026-12-04), whose source package was read for how it installs and for its license; the nightly builds for [Linux](https://build.openmodelica.org/omsimulator/nightly/linux-amd64/) and [macOS](https://build.openmodelica.org/omsimulator/nightly/osx/); the [OMSimulator talk at the OpenModelica Workshop 2026](https://openmodelica.org/images/M_images/OpenModelicaWorkshop_2026/Lennart_Arun_OMSimulator_talk_OM_2026.pdf)

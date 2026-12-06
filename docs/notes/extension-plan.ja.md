@@ -2,7 +2,7 @@
 
 [English](extension-plan.md) · この文書は英語版を正とします。日本語版はその訳で、両者が食い違う場合は英語版に従います。
 
-この計画は 2026-12-05 に、kirimasim-ams `2376826`、kirimaspice `60c52d5`、kirimasim `81e6e9f2` を読んで作成しました。FMI のマイルストーン M14〜M16 は同じ日に、kirimasim-ams `5dc9757`、kirimaspice `60c52d5`、kirimasim `ea4c35ed` を読んで足しました。制約 17、M11 の作業 6、M12 の作業 4、E19 は 2026-12-06 に、kirimasim-ams `a727dac` と kirimaspice `60c52d5` を読んで足しました。マイルストーンの番号は、kirimaspice の[デジタル・アナログ混在シミュレーションの開発計画](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.ja.md)の M1〜M5 に続けて M6 からとします。
+この計画は 2026-12-05 に、kirimasim-ams `2376826`、kirimaspice `60c52d5`、kirimasim `81e6e9f2` を読んで作成しました。FMI のマイルストーン M14〜M16 は同じ日に、kirimasim-ams `5dc9757`、kirimaspice `60c52d5`、kirimasim `ea4c35ed` を読んで足しました。制約 17、M11 の作業 6、M12 の作業 4、E19 は 2026-12-06 に、kirimasim-ams `a727dac` と kirimaspice `60c52d5` を読んで足しました。シリーズのインポーター kirimasim-fmi に関する項目は 2026-12-06 に、kirimasim-ams `bb9722b` を読んで足しました。マイルストーンの番号は、kirimaspice の[デジタル・アナログ混在シミュレーションの開発計画](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.ja.md)の M1〜M5 に続けて M6 からとします。
 
 ## 目次
 
@@ -76,7 +76,7 @@ kirimasim-ams は、kirimaspice の過渡解析セッションを VPI でつな�
 - 量：電流、差動電圧、しきい値の交差を HDL から扱う（制約 4〜6）。
 - 速さ：同期の回数を減らす。目標値は測ってから置く（制約 7）。
 - 運用：インストールでき、版があり、誤った使い方と失敗を確実に知らせ、回帰テストとデバッグの道具につながる（制約 10、12〜15、17）。
-- ほかのツール：アナログのブロック、デジタルの設計、混在のブロックを、FMI 3 の Co-Simulation 型の FMU を読み込めるツールなら、どれからでも動かせる（制約 16）。
+- ほかのツール：アナログのブロック、デジタルの設計、混在のブロックを、FMI 3 の Co-Simulation 型の FMU を読み込めるツールなら、どれからでも動かせる（制約 16）。kirimasim シリーズのインポーター kirimasim-fmi は、M14〜M16 の FMU をほかの FMU と組み合わせて動かす。
 
 ### 守る原則
 
@@ -99,6 +99,7 @@ kirimasim-ams は、kirimaspice の過渡解析セッションを VPI でつな�
 - アナログブロックどうしを回路として直接つなぐこと。ブロック間のやり取りは HDL の信号を通す。
 - FMI の Model Exchange、Scheduled Execution、クロック、FMI 2、FMI の階層化規格（FMI-LS-BUS、FMI-LS-XCP、FMI-LS-STRUCT など）、FMU を HDL の実行に読み込むこと（E12、E13）。
   - FMI-LS-STRUCT は、表の形をしたパラメータを FMU から見せることになったら見直す。たとえば、kirimaspice に表で特性を与える素子が入ったときや、M10 のパラメータの上書きを、インポーターが調整できる FMU のパラメータにするときである。1.0.0（2026-11-24）が定めているのは、サンプリングしたマップ（ルックアップテーブル）だけである。
+- FMU を別プロセスや別マシンで動かすこと、複数の FMU をつなぐこと。これはインポーター（kirimasim-fmi など）の役目で、このリポジトリでは扱わない。
 
 ## ロードマップ
 
@@ -384,6 +385,11 @@ FMU はすべて Co-Simulation 型にします（E13）。kirimaspice は自分�
 | デジタル | kirimasim（このリポジトリの VPI プラグイン付き） | 設計のトップモジュールのポート | 子プロセス | M15 |
 | 混在 | kirimasim（同じプラグイン、ブリッジ、kirimaspice 付き） | トップモジュールのポート。中のモジュールは M7 と同じく置き換える | 子プロセス | M16 |
 
+kirimasim シリーズのインポーター kirimasim-fmi は、これらの FMU をほかの FMU と組み合わせて動かします。このリポジトリには、次の 2 点が関係します。
+
+- FMU の合否は FMPy と fmusim で判定し（下の 6）、kirimasim-fmi は使いません。同じ作者のツールどうしで確かめ合っても、独立した確認にならないためです。
+- これらの FMU は `canGetAndSetFMUState="false"` を宣言する（下の 3）ので、複数の FMU をつなぐインポーターは、巻き戻してイベントを厳密に合わせることができません。つないだ FMU のうち早期リターンしうるものが 2 つ以上あると、イベントがほかの FMU に、最大で通信ステップ 1 つ分遅れて届くことがあります（E20）。
+
 次の部分は 3 種類で共通です。M14 で作り、M15 と M16 で使い回します。
 
 1. TOML の `[fmu]` 節と、`modelDescription.xml` と FMU のアーカイブを書く生成ツールのコマンド。
@@ -435,6 +441,9 @@ M7 で置き換えたモジュールを FMU にします。モジュールのサ
 6. ライブラリを `libkirimaspice_c` とリンクする。FMU には、それと SuiteSparse の共有ライブラリを `binaries/<プラットフォーム>/` に入れ、`$ORIGIN` か `@loader_path` で見つかるようにする（E16）。
 7. FMU の作り方と使い方、変数の規則を、ユーザーマニュアルとリファレンスマニュアルに書く。
 8. OMSimulator を 3 つ目のインポーターとして CI に足す（E18）。pip では入れず、版を固定したアーカイブを証明書の検証を有効にして取ってきて、SHA-256 を確かめてキャッシュする。秘密情報を持たない別のジョブで同じ場合を動かし、結果と FMPy・fmusim との違いを記録する。ビルドは失敗させない。
+9. CI で作った FMU を、このリポジトリの外から使えるようにする。
+    - `main` の CI で作った FMU を、プラットフォームごとにワークフローの成果物として残し、タグではリリースの添付ファイルにする。それぞれに SHA-256 を付ける。
+    - FMU に入れた kirimasim-ams、kirimaspice、kirimasim のコミットか版を、その `modelDescription.xml` の `generationTool` と `version`、または FMU の `documentation/` に書く。
 
 完了の条件：
 
@@ -445,6 +454,7 @@ M7 で置き換えたモジュールを FMU にします。モジュールのサ
 - FMPy と fmusim が、早期リターンとイベントモードのそれぞれ有効・無効で、同じ時刻に同じ出力を出す。早期リターンが有効なら、A/D の変化はすべてそれぞれの時刻で知らされる。
 - 1 つのインポーターのプロセスの中の 2 つのインスタンスが、別々の入力に別々の応答を出す。
 - SuiteSparse を入れていない CI のランナーで FMU が動く。
+- CI の成果物から取り出した FMU が、FMPy と fmusim で動く。
 - 同じ場合の OMSimulator の結果が、FMPy・fmusim と一致してもしなくても、版と一緒に記録される。Linux で記録し、macOS では固定した版のアーカイブが出てから記録する（E18）。
 
 ### M15・デジタルの FMU
@@ -493,6 +503,8 @@ FMU の中の D/A と A/D は、巻き戻しも含めて、ブリッジの時刻
 2. M15 のプラグインとブリッジを一緒に読み込んでも、同じ時刻のコールバックが互いを乱さないことを、VPI プローブで両ホストについて確かめる。
 3. アナログの終了時刻で、FMU の実行を `terminateSimulation` で終える（制約 12）。`[run] stop = "hold"` のときは、代わりに HDL を続ける（E3）。
 4. M9 の後で、1 つの FMU の中に、置き換えたモジュールとインスタンスを複数置けるようにする。
+5. M14・M15 と同じソースから作る比較用のケースを足す。今の SAR ADC（`tests/sar.sv`、`tests/sar.cir`）を、デジタル部分（ポートがアナログとのインターフェースになるモジュール）、M7 でサブサーキットに置き換えるアナログのモジュール、両者をつなぐトップに分け、同じソースから M14・M15・M16 の 3 つの FMU を作る。今の `sar.sv` は、SAR の論理と入力の与え方を `top` の 1 つの `initial` に持ち、入力電圧はネットリストの PWL 電源なので、その場で分けると既存のケースが変わる。そこで、分けた設計は新しいテストとして足し、`sar` はそのまま残す。
+6. インポーターでつないだ M14 と M15 の結果が、M16 の結果とどこでどう違いうるかを、規則としてリファレンスマニュアル（英日）に書く。たとえば、M15 は通信点を時間精度の目盛りに切り上げる。早期リターンした時刻に設定した入力は、M15 の作業 1 で決める規則により、1 目盛り遅れて効くことがある。M16 の中では、ブリッジがタイミングを保つ。インポーター側の比較は、この規則と、インポーターが記録した遅れで差を説明する。この比較は kirimasim-ams の合否には使わない。kirimasim-ams のテストは FMPy と fmusim で FMU を 1 つずつ動かすので、複数の FMU をつなぐ比較はインポーター側で行う。
 
 完了の条件：
 
@@ -544,6 +556,8 @@ CI は今の 2 環境（Ubuntu 24.04 x86-64 と macOS 26 arm64）を保ち、FMU
 | 多くのインポーターは Windows で使われる | そこでは FMU を使えない | E17 |
 | OMSimulator の pip のパッケージは、入れるときに毎晩のビルドを、証明書の検証を切ってダウンロードする。2026-12-05 の時点で、macOS 用のディレクトリには 3.0.0.post241 のアーカイブがなく、最新は 2026-10-12 の 3.0.0.post200 だった | CI で改ざんされたバイナリを使う。またはバイナリが手に入らない。macOS では記録できない | 版を固定したアーカイブを、証明書の検証を有効にして自分で取ってきて、SHA-256 を確かめてキャッシュする。秘密情報を持たず、ビルドの合否に関わらないジョブで動かす。Linux で記録し、macOS ではアーカイブが出てから記録する（E18） |
 | FMI の新しいリリース（GitHub では 3.0.3 と 3.1 のマイルストーンが開いている） | FMU を追従させる必要がある | 3.0.x は新機能のない保守リリースで、3.0.2 で作った FMU は 3.0 と 3.0.1 でも有効、その逆も成り立つ。3.0.x には追従し、3.1 は出てから決める（E12） |
+| 複数の FMU をつなぐインポーターは、これらの FMU を巻き戻せない | 早期リターンしうる 2 つ以上の FMU の間のイベントが、最大で通信ステップ 1 つ分遅れて伝わることがある | リファレンスマニュアルに書き、E20 で状態の保存を足す |
+| 変数の規則や能力フラグの変更 | 変数名で書いた kirimasim-fmi の接続など、インポーターの設定が壊れる | 変数の規則と能力フラグをインターフェースとして扱い、変更はすべて CHANGELOG に記録する |
 
 ### 決めること
 
@@ -568,6 +582,7 @@ CI は今の 2 環境（Ubuntu 24.04 x86-64 と macOS 26 arm64）を保ち、FMU
 | E17 | FMU の Windows 用バイナリ | 足す。または今は足さない | 今は足さない（E5）。多くのインポーターは Windows で使われるので、M14 の後に、kirimasim を使わないアナログの FMU から検討する。kirimasim 自体が対応している OS は Linux と macOS |
 | E18 | FMPy と fmusim のほかのインポーター | OMSimulator もそれらと一緒に合否を決める。OMSimulator は結果を記録するだけにする。MATLAB/Simulink | 2026-12-05 に決定：OMSimulator を使い、結果は記録するだけにする。OpenModelica のユーザーズガイドは FMI 3.0.2 を試験的としているので、違いがインポーターから来ることがある。試験的でなくなったら見直す。MATLAB/Simulink は確認に使わない。Home ライセンスは個人の利用に限られるので結果を公開できず、CI でも動かせない。FMU は FMI 3.0.2 に従うので、Simulink の利用者は自分のライセンスで試せる |
 | E19 | チャタリングする A/D（M12） | 警告にするか、エラーにするか。回数 N | 警告。回路がわざと点ごとに A/D を変えることもあるため。N は plusarg と M7 の TOML で設定できるようにする。既定値は既存のケースで試してから決める |
+| E20 | FMU の状態の保存（`canGetAndSetFMUState`、`canSerializeFMUState`） | `false` のままにする。kirimaspice がセッションのスナップショットの API を持ったら、アナログの FMU に足す。kirimasim の P11 が入ったら、デジタルと混在の FMU に足す | kirimaspice にセッションのスナップショットの API を、E6 のとおり 1 つの issue で依頼し、kirimasim を使わないアナログの FMU から状態の保存を足す。M15 と M16 には P11 が入ってから足す。それまでは、複数の FMU をつなぐインポーター（kirimasim-fmi など）は、巻き戻さずに動かす |
 
 ## 次の一手
 
@@ -593,15 +608,20 @@ CI は今の 2 環境（Ubuntu 24.04 x86-64 と macOS 26 arm64）を保ち、FMU
 - [ ] Reference FMUs を、両方の CI のプラットフォームで FMPy と fmusim で動かす（M14 の準備）
 - [ ] Reference FMUs を、版を固定した Linux 用のアーカイブの OMSimulator で動かし、FMI 3 の Co-Simulation で早期リターンとイベントモードを使うかを確かめる（M14 の準備）
 - [ ] コールバックの中で止まっていられることと、読み取り専用の領域の後で書いた値がいつ効くかを、VPI プローブで両ホストについて確かめる（M15 の準備）
+- [ ] E20 を決める
+- [ ] セッションのスナップショットの API を依頼する kirimaspice の issue を立てる（E20）
+- [ ] CI で作った FMU を、成果物とリリースの添付ファイルとして残す（M14）
+- [ ] kirimasim-fmi のリポジトリが公開されたら、その計画書へのリンクを張る
 
 ## 参照した資料
 
-3 つのリポジトリの `main` を 2026-12-05 に読みました。括弧内は読んだ時点のコミットです。M14〜M16 のために同じ日に読み直し、下の FMI の資料は GitHub で読みました。制約 17 と E19 のために、2026-12-06 に kirimasim-ams と kirimaspice を読み直しました。
+3 つのリポジトリの `main` を 2026-12-05 に読みました。括弧内は読んだ時点のコミットです。M14〜M16 のために同じ日に読み直し、下の FMI の資料は GitHub で読みました。制約 17 と E19 のために、2026-12-06 に kirimasim-ams と kirimaspice を読み直しました。kirimasim-fmi に関する項目のために、2026-12-06 に kirimasim-ams と FMI 3.0.2 の仕様を読みました。
 
 - kirimasim-ams（`2376826`）：[README](../../README.ja.md)、[src/bridge.cpp](../../src/bridge.cpp)、[tests/compare.py](../../tests/compare.py)、[CI の定義](../../.github/workflows/build-test.yml)
 - kirimaspice（`60c52d5`）：[混在シミュレーションの開発計画](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.ja.md)、[MIXED_SIGNAL](https://github.com/kurochan001/kirimaspice/blob/main/docs/MIXED_SIGNAL.ja.md)、[transient.h](https://github.com/kurochan001/kirimaspice/blob/main/include/kirimaspice/transient.h)、[TODO](https://github.com/kurochan001/kirimaspice/blob/main/TODO.ja.md)
 - kirimasim（`81e6e9f2`）：[README](https://github.com/kurochan001/kirimasim/blob/main/README.ja.md)、[VPI の実行範囲](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/vpi-execution.ja.md)、[P5 の計画](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p5-plan.ja.md)、[P8 の計画](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p8-design-introspection-plan.ja.md)、[P9 の計画](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p9-simulation-control-plan.ja.md)、[P11 の計画](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p11-checkpoint-triage-plan.ja.md)、[P13 の計画](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p13-waveform-viewer-plan.ja.md)、[THIRD_PARTY_NOTICES](https://github.com/kurochan001/kirimasim/blob/main/THIRD_PARTY_NOTICES.ja.md)
 - M14〜M16 のため：kirimasim-ams（`5dc9757`）の [src/bridge.cpp](../../src/bridge.cpp)。kirimaspice（`60c52d5`）の [transient.h](https://github.com/kurochan001/kirimaspice/blob/main/include/kirimaspice/transient.h) と [CMakeLists.txt](https://github.com/kurochan001/kirimaspice/blob/main/CMakeLists.txt) の SuiteSparse の節。kirimasim（`ea4c35ed`）の [README](https://github.com/kurochan001/kirimasim/blob/main/README.ja.md)、[P9 の計画](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p9-simulation-control-plan.ja.md)、[LIB_EXPORT_SPEC](https://github.com/kurochan001/kirimasim/blob/main/docs/spec/LIB_EXPORT_SPEC.ja.md)、[THIRD_PARTY_NOTICES](https://github.com/kurochan001/kirimasim/blob/main/THIRD_PARTY_NOTICES.ja.md)
 - 制約 17、M11 の作業 6、M12 の作業 4、E19 のため：kirimasim-ams（`a727dac`）の [src/bridge.cpp](../../src/bridge.cpp)、kirimaspice（`60c52d5`）の `src/solvers/transient_session.cpp` の `locate_crossing`
+- kirimasim-fmi に関する項目のため：kirimasim-ams（`bb9722b`）の [tests/sar.sv](../../tests/sar.sv) と [tests/sar.cir](../../tests/sar.cir)。[FMI 3.0.2 の仕様](https://fmi-standard.org/docs/3.0.2/)の、スレッドとプロセスについての 2.2.1 節と、`fmi3DoStep`、早期リターン、`lastSuccessfulTime` についての 4.2.1 節
 - FMI：[FMI 3.0.2 の仕様](https://fmi-standard.org/docs/3.0.2/)（スキーマと、配布についての 2.5 節）と[リリース](https://github.com/modelica/fmi-standard/releases)（3.0.3 と 3.1 はマイルストーンが開いている段階）、[FMPy](https://github.com/CATIA-Systems/FMPy) 0.3.32、[fmusim](https://github.com/modelica/fmusim) 0.17.0、[Reference FMUs](https://github.com/modelica/Reference-FMUs) 0.0.42、階層化規格の [FMI-LS-BUS](https://github.com/modelica/fmi-ls-bus) 1.0.0、[FMI-LS-XCP](https://github.com/modelica/fmi-ls-xcp) 1.0.0、[FMI-LS-STRUCT](https://github.com/modelica/fmi-ls-struct) 1.0.0
 - OpenModelica（2026-12-05 に読んだ）：[OpenModelica のユーザーズガイドの FMI のページ](https://openmodelica.org/doc/OpenModelicaUsersGuide/latest/fmitlm.html)（3.0.2 を試験的としている）、[OMSimulator](https://github.com/OpenModelica/OMSimulator)、[PyPI の OMSimulator](https://pypi.org/project/OMSimulator/) 3.0.0.post241（2026-12-04。インストールの仕組みとライセンスはソースパッケージで確かめた）、毎晩のビルドの [Linux 用](https://build.openmodelica.org/omsimulator/nightly/linux-amd64/)と [macOS 用](https://build.openmodelica.org/omsimulator/nightly/osx/)のディレクトリ、[OpenModelica Workshop 2026 の OMSimulator の講演](https://openmodelica.org/images/M_images/OpenModelicaWorkshop_2026/Lennart_Arun_OMSimulator_talk_OM_2026.pdf)
