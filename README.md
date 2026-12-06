@@ -223,7 +223,7 @@ The [review note](docs/notes/review-2026-12-05.md) has the measurements.
 
 ### Cross-platform verification on 2026-12-05
 
-Both CTest suites passed with kirimasim at `0b725ee0ae5b`, a commit of its `main` that declares version 0.5.0, stable Icarus Verilog 13.0 and [kirimaspice `60c52d5`](https://github.com/kurochan001/kirimaspice/commit/60c52d5b50278968d958542f331b2bdb36983efd): on macOS 27.2.1 arm64 with Apple clang 21.0.0 and the bridge at `9a78af7`, and on Linux x86-64 in the maintainer's run, whose distribution, compiler and bridge commit are not recorded here. kirimasim's `v0.5.0` release was tagged later that day on a release branch, at `ec31382c3253`, which has three commits that `0b725ee0ae5b` lacks. On 2026-12-06, on macOS 27.2.1 arm64 with Apple clang 21.0.0 and the bridge at `a525d2c`, both suites passed with the tag, and every log and FST trace matched the run with `0b725ee0ae5b` apart from file paths, dates and times. CI now runs the tag and kirimaspice `60c52d5` on Ubuntu 24.04 x86-64 and macOS 26 arm64; on Linux x86-64 outside CI, only `0b725ee0ae5b` was run.
+Both CTest suites passed with kirimasim at `0b725ee0ae5b`, a commit of its `main` that declares version 0.5.0, stable Icarus Verilog 13.0 and [kirimaspice `60c52d5`](https://github.com/kurochan001/kirimaspice/commit/60c52d5b50278968d958542f331b2bdb36983efd): on macOS 27.2.1 arm64 with Apple clang 21.0.0 and the bridge at `9a78af7`, and on Linux x86-64 in the maintainer's run, whose distribution, compiler and bridge commit are not recorded here. kirimasim's `v0.5.0` release was tagged later that day on a release branch, at `ec31382c3253`, which has three commits that `0b725ee0ae5b` lacks. On 2026-12-06, on macOS 27.2.1 arm64 with Apple clang 21.0.0 and the bridge at `a525d2c`, both suites passed with the tag, and every log and FST trace matched the run with `0b725ee0ae5b` apart from file paths, dates and times. CI now runs the tag and kirimaspice `60c52d5` on Ubuntu 24.04 x86-64 and macOS 26 arm64, and on 2026-12-06 the maintainer ran them on Linux x86-64 too ([below](#linux-x86-64-verification-on-2026-12-06)).
 
 | Circuit | Observations per host | Result on macOS arm64 |
 | --- | ---: | --- |
@@ -234,6 +234,18 @@ Both CTest suites passed with kirimasim at `0b725ee0ae5b`, a commit of its `main
 On macOS, both hosts gave the same observations, synchronization counts and FST values as with kirimasim 0.4.0 and kirimaspice `9b1e259`, the revisions of 2026-12-03; only file paths and callback times differ. Of the x86-64 run, only that both suites passed and the count above were reported, so its values were not compared here.
 
 The one-drive RC case holds its operating point of 0.75 V until the first input change at 12,345 ps. On arm64, the solve at 10,000 ps gives 0.74999999999999989 V, one ulp lower, and the HDL observes it as a change. On x86-64 the value stays 0.75 V. Both report 322 synchronizations. Built on macOS with `-ffp-contract=off`, kirimaspice `9b1e259` and the bridge print 321 lines too, so the difference comes from the fused multiply-adds that the arm64 builds use by default.
+
+### Linux x86-64 verification on 2026-12-06
+
+On 2026-12-06 the maintainer ran the bridge at `77851a1` on Ubuntu 24.04.5 LTS x86-64 in a cloud Linux workspace (2 cores, 7 GiB), with GCC 13.3.0, CMake 3.28.3, kirimasim v0.5.0 (`ec31382c3253`, release preset with `-DKIRIMASIM_WITH_Z3=OFF -DKIRIMASIM_WITH_DPI=OFF`), kirimaspice `60c52d5` (Release, SuiteSparse 7.6.1) and Icarus Verilog 13.0 built from `v13_0` with CI's patch. Both CTest suites passed, and each of the 19 cases gave the same observations in both hosts.
+
+| Circuit | Observations per host | Synchronizations | Result |
+| --- | ---: | ---: | --- |
+| RC with one real-valued source | 321 | 322 | Maximum capacitor voltage error of 3.51 µV against the exponential response |
+| RC with two real-valued sources | 300 | 302 | Maximum capacitor voltage error of 6.14 µV |
+| Bidirectional GPIO | 3 pad and 3 sense transitions | 2,504 | The released pad crossed the rising threshold at 2,687,008 ps |
+
+On macOS 27.2.1 arm64 at the same revisions, with the bridge at `a9a52f8`, both hosts gave the same counts, errors and crossing time, apart from the one-drive RC case's 322 observations explained above. With kirimasim 0.4.1 (`81e6e9f21cc4`) in place of v0.5.0, the Linux run's kirimasim logs were the same apart from the banner line.
 
 ### Speed on 2026-12-06
 

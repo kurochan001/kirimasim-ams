@@ -61,6 +61,7 @@ Linux and macOS. The table gives where both test suites passed, and how.
 | macOS 27.2.1 arm64 | By hand on 2026-12-03, and on 2026-12-05 with Apple clang 21.0.0 |
 | Ubuntu 24.04.5 aarch64 | By hand on 2026-12-03 |
 | Ubuntu 24.04.5 x86-64 | By hand on 2026-12-05 with GCC 13.3.0 ([review note](notes/review-2026-12-05.md#environment)) |
+| Ubuntu 24.04.5 x86-64 | By hand on 2026-12-06 with GCC 13.3.0, at CI's revisions ([README](../README.md#linux-x86-64-verification-on-2026-12-06)) |
 | Windows | Not tried |
 
 ### Can I use an ngspice netlist?
