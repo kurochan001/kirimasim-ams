@@ -76,7 +76,7 @@ The goal is to connect real mixed-signal circuits without rewriting the testbenc
 - Quantities: currents, differential voltages and threshold crossings available to the HDL (limits 4–6).
 - Speed: fewer synchronizations, with targets set only after measuring (limit 7).
 - Operation: installable, versioned, reporting misuse and failures reliably, and connected to regression and debugging tools (limits 10, 12–15, 17).
-- Other tools: run an analog block, a digital design or a mixed-signal block from any tool that imports FMI 3 Co-Simulation FMUs (limit 16). kirimasim-fmi, the importer of the kirimasim series, is to run the FMUs of M14–M16 together with other FMUs.
+- Other tools: run an analog block, a digital design or a mixed-signal block from any tool that imports FMI 3 Co-Simulation FMUs (limit 16). [kirimasim-fmi](https://github.com/kurochan001/kirimasim-fmi), the importer of the kirimasim series, is to run the FMUs of M14–M16 together with other FMUs.
 
 ### Principles kept
 
@@ -385,7 +385,7 @@ Every FMU is a Co-Simulation FMU (E13). kirimaspice integrates on its own and th
 | Digital | kirimasim, with a VPI plugin of this repository | The ports of the design's top module | A child process | M15 |
 | Mixed-signal | kirimasim, with that plugin, the bridge and kirimaspice | The ports of the top module, with modules inside it replaced as in M7 | A child process | M16 |
 
-kirimasim-fmi, the importer of the kirimasim series, is to run these FMUs together with other FMUs. Two points follow for this repository:
+kirimasim-fmi, the importer of the kirimasim series, is to run these FMUs together with other FMUs; its [plan](https://github.com/kurochan001/kirimasim-fmi/blob/main/docs/notes/plan.md) gives the milestones. Two points follow for this repository:
 
 - Whether an FMU passes is decided with FMPy and fmusim (part 6 below), never with kirimasim-fmi: tools by the same author checking each other would not be an independent check.
 - These FMUs declare `canGetAndSetFMUState="false"` (part 3 below), so an importer that couples several FMUs cannot roll them back to align their events exactly. When two or more of the coupled FMUs might return early, an event can reach another FMU up to one communication step late (E20).
@@ -611,7 +611,7 @@ The first checkpoint is M6 done and v0.1.0 tagged. In parallel, finish the probe
 - [ ] Decide E20
 - [ ] Open a kirimaspice issue for a session snapshot API (E20)
 - [ ] Keep CI-built FMUs as artifacts and release assets (M14)
-- [ ] Link to kirimasim-fmi's plan once that repository is public
+- [x] Link to kirimasim-fmi's plan once that repository is public (2026-12-06)
 
 ## Sources
 

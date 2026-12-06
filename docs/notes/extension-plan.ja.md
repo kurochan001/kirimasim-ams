@@ -76,7 +76,7 @@ kirimasim-ams は、kirimaspice の過渡解析セッションを VPI でつな�
 - 量：電流、差動電圧、しきい値の交差を HDL から扱う（制約 4〜6）。
 - 速さ：同期の回数を減らす。目標値は測ってから置く（制約 7）。
 - 運用：インストールでき、版があり、誤った使い方と失敗を確実に知らせ、回帰テストとデバッグの道具につながる（制約 10、12〜15、17）。
-- ほかのツール：アナログのブロック、デジタルの設計、混在のブロックを、FMI 3 の Co-Simulation 型の FMU を読み込めるツールなら、どれからでも動かせる（制約 16）。kirimasim シリーズのインポーター kirimasim-fmi は、M14〜M16 の FMU をほかの FMU と組み合わせて動かす。
+- ほかのツール：アナログのブロック、デジタルの設計、混在のブロックを、FMI 3 の Co-Simulation 型の FMU を読み込めるツールなら、どれからでも動かせる（制約 16）。kirimasim シリーズのインポーター [kirimasim-fmi](https://github.com/kurochan001/kirimasim-fmi) は、M14〜M16 の FMU をほかの FMU と組み合わせて動かす。
 
 ### 守る原則
 
@@ -385,7 +385,7 @@ FMU はすべて Co-Simulation 型にします（E13）。kirimaspice は自分�
 | デジタル | kirimasim（このリポジトリの VPI プラグイン付き） | 設計のトップモジュールのポート | 子プロセス | M15 |
 | 混在 | kirimasim（同じプラグイン、ブリッジ、kirimaspice 付き） | トップモジュールのポート。中のモジュールは M7 と同じく置き換える | 子プロセス | M16 |
 
-kirimasim シリーズのインポーター kirimasim-fmi は、これらの FMU をほかの FMU と組み合わせて動かします。このリポジトリには、次の 2 点が関係します。
+kirimasim シリーズのインポーター kirimasim-fmi は、これらの FMU をほかの FMU と組み合わせて動かします。マイルストーンは kirimasim-fmi の[計画書](https://github.com/kurochan001/kirimasim-fmi/blob/main/docs/notes/plan.ja.md)にあります。このリポジトリには、次の 2 点が関係します。
 
 - FMU の合否は FMPy と fmusim で判定し（下の 6）、kirimasim-fmi は使いません。同じ作者のツールどうしで確かめ合っても、独立した確認にならないためです。
 - これらの FMU は `canGetAndSetFMUState="false"` を宣言する（下の 3）ので、複数の FMU をつなぐインポーターは、巻き戻してイベントを厳密に合わせることができません。つないだ FMU のうち早期リターンしうるものが 2 つ以上あると、イベントがほかの FMU に、最大で通信ステップ 1 つ分遅れて届くことがあります（E20）。
@@ -611,7 +611,7 @@ CI は今の 2 環境（Ubuntu 24.04 x86-64 と macOS 26 arm64）を保ち、FMU
 - [ ] E20 を決める
 - [ ] セッションのスナップショットの API を依頼する kirimaspice の issue を立てる（E20）
 - [ ] CI で作った FMU を、成果物とリリースの添付ファイルとして残す（M14）
-- [ ] kirimasim-fmi のリポジトリが公開されたら、その計画書へのリンクを張る
+- [x] kirimasim-fmi のリポジトリが公開されたら、その計画書へのリンクを張る（2026-12-06）
 
 ## 参照した資料
 
