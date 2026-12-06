@@ -30,6 +30,8 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
 cmake --build build
 ```
 
+![kirimaspice、kirimasim-ams、kirimasim を並べて置く。kirimaspice で kirimaspice_c をビルドし、transient-api コンポーネントを kirimasim-ams/build/spice にインストールする。CMake はそれを CMAKE_PREFIX_PATH で、kirimasim の vpi_user.h を VPI_INCLUDE_DIR で見つけ、build/kirimasim_ams.vpi をビルドする。実行時には kirimasim か vvp がプラグインを読み込み、プラグインが libkirimaspice_c と SuiteSparse を読み込む。](docs/diagrams/build-layout.ja.svg)
+
 ホストの動的ローダーが、SuiteSparse を含め、kirimaspice のビルドが使う共有ライブラリを見つけられる必要があります。CMake はブリッジのビルドに必要なものを次のキャッシュ変数に探します。これらは直接指定することもできます。
 
 | キャッシュ変数 | 指す先 |
@@ -94,6 +96,8 @@ surfer build/rc.fst --command-file tests/wave.sucl
 
 駆動電圧、コンデンサ電圧、デジタルのマーカーが 1 つの時間軸に並んで表示されます。`+ams_delta=0.25` を加えると、プローブの電圧が前回書き込んだ値から 0.25 V を**超えて**変化したときだけ、もう一度書き込みます。差がちょうど 0.25 V のときは前の値を保ちます。前回の値はプローブごとに管理します。プローブを読む HDL には、更新と更新の間は保持された電圧が見えます。VCD で出力するには、`--wave` のファイルの拡張子を `.vcd` にします。
 
+![電圧プローブのケースで、コンデンサのプローブは確定したアナログの点（1 s の刻みごとと、2.5 s と 6.5 s の D/A の変化）の値を受け取り、次の点まで保つので、PWL の電源の下で階段になる。+ams_delta=0.25 では、書き込みは 0 s と 3 s の 2 回だけになる。](docs/diagrams/probe-writes.ja.svg)
+
 ## SystemVerilog から電圧源を駆動する
 
 `+ams_drive=<電圧源>:<real 変数>` オプションは、名前で指定した独立 DC 電圧源に V 単位の電圧を与えます。初期値は動作点に反映されます。その後の変更では、そのスロットで落ち着いた HDL の値を使い、その時刻から積分をやり直します。1 つの電圧源を駆動できるホスト側の変数は 1 つだけです。駆動する電圧源には、ネットリストで定数の電源を選んでください。
@@ -105,6 +109,8 @@ kirimasim --vpi=./build/kirimasim_ams.vpi tests/real_drive.sv \
 ```
 
 この例では、1 kΩ・1 nF のローパスフィルタを 0.75 V、−0.25 V、1.5 V で駆動します。両シミュレータは同じ HDL 観測値を出しました。arm64 では 322 個、x86-64 では 321 個です（[理由](#2026-12-05-の-os-をまたいだ検証)）。5 ns のアナログステップで、指数応答に対する最大絶対誤差は 3.51 µV でした。
+
+![HDL の real 変数 stimulus が +ams_drive で DC 電源 Vbias を駆動し、+ams_probe がノード cap の電圧を real 変数 cap に書く。stimulus は、ネットリストが 9 V でも動作点では 0.75 V で、12,345 ps から −0.25 V、712,345 ps から 1.5 V になる。コンデンサは時定数 1 µs で各段に追従する。](docs/diagrams/real-drive.ja.svg)
 
 ## 双方向 GPIO をつなぐ
 

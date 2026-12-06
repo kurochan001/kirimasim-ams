@@ -222,6 +222,8 @@ kirimasim --vpi=./build/kirimasim_ams.vpi tests/real_drive.sv \
   +ams_drive=Vbias:stimulus +ams_probe=cap:cap +ams_probe=src:source
 ```
 
+![The HDL's real variable stimulus drives the DC source Vbias through +ams_drive, and +ams_probe writes the voltage of node cap to the real variable cap. stimulus is 0.75 V at the operating point, though the netlist says 9 V, then −0.25 V from 12,345 ps and 1.5 V from 712,345 ps. The capacitor follows each step with a time constant of 1 µs.](diagrams/real-drive.svg)
+
 - The variable's initial value goes into the operating point. `Vbias` in `tests/real_drive.cir` says 9 V, but the operating point uses the HDL's 0.75 V.
 - Later changes use the value settled in that time slot, and integration restarts from that time. The voltage changes in steps.
 - Only DC voltage sources without a transient waveform (`PULSE`, `SIN`, `PWL` and so on) can be driven. A source takes only one variable, but one variable can drive several sources.

@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="520" viewBox="0 0 960 520" role="img" aria-labelledby="title desc" xml:lang="ja">
+  <!-- Copyright (c) 2026 The kirimasim-ams Authors -->
+  <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+  <title id="title">real 変数が電圧源を駆動し、プローブがコンデンサの電圧を読み戻す</title>
+  <desc id="desc">電圧源の駆動の例では、HDL の real 変数 stimulus が +ams_drive=Vbias:stimulus で DC 電源 Vbias を駆動し、+ams_probe=cap:cap がノード cap の電圧を real 変数 cap に書く。Vbias の先には 1 kΩ の抵抗と 1 nF のコンデンサがある。stimulus は、ネットリストの Vbias が 9 V でも動作点では 0.75 V で、12,345 ps から -0.25 V、712,345 ps から 1.5 V になる。コンデンサは時定数 1 µs で各段に追従し、0.75 V から -0.25 V に向かって下がったあと、1.6 µs で 0.984 V まで上がる。</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #243847; }
+    .mono { font-family: ui-monospace, Menlo, Consolas, "Hiragino Sans", monospace; }
+    .title { font-size: 19px; font-weight: 650; }
+    .sub { font-size: 14px; fill: #52616c; }
+    .body { font-size: 16px; }
+    .note { font-size: 13px; fill: #52616c; }
+    .label { font-size: 14px; }
+    .strong { font-weight: 650; }
+    .ok { fill: #137365; }
+    .no { fill: #915328; }
+    .hdl { fill: #145c86; }
+  </style>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5 0 10Z" fill="#145c86"/></marker><marker id="warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5 0 10Z" fill="#915328"/></marker><marker id="grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5 0 10Z" fill="#798b96"/></marker></defs>
+  <rect width="960" height="520" rx="8" fill="#ffffff"/>
+  <rect x="20" y="24" width="210" height="130" rx="8" fill="#eff6fa" stroke="#a7bdc9"/>
+  <rect x="730" y="24" width="210" height="130" rx="8" fill="#eff6fa" stroke="#a7bdc9"/>
+  <rect x="370" y="24" width="220" height="130" rx="8" fill="#edf6f3" stroke="#abc9c0"/>
+  <text x="36" y="48" class="label strong">HDL（module top）</text>
+  <text x="746" y="48" class="label strong">HDL（module top）</text>
+  <text x="386" y="48" class="label strong">kirimaspice（tests/real_drive.cir）</text>
+  <rect x="40" y="80" width="170" height="44" rx="6" fill="#ffffff" stroke="#7793a5"/>
+  <text x="125" y="108" class="body mono" text-anchor="middle">real stimulus</text>
+  <rect x="750" y="80" width="170" height="44" rx="6" fill="#ffffff" stroke="#7793a5"/>
+  <text x="835" y="108" class="body mono" text-anchor="middle">real cap</text>
+  <text x="480" y="86" class="label mono" text-anchor="middle">Vbias src 0</text>
+  <text x="480" y="110" class="label mono" text-anchor="middle">R1 src cap 1k</text>
+  <text x="480" y="134" class="label mono" text-anchor="middle">C1 cap 0 1n</text>
+  <path d="M210 102H366" fill="none" stroke="#145c86" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <path d="M590 102H746" fill="none" stroke="#137365" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <text x="300" y="74" class="note mono" text-anchor="middle">+ams_drive=</text>
+  <text x="300" y="90" class="note mono" text-anchor="middle">Vbias:stimulus</text>
+  <text x="660" y="74" class="note mono" text-anchor="middle">+ams_probe=</text>
+  <text x="660" y="90" class="note mono" text-anchor="middle">cap:cap</text>
+  <path d="M90 262H900" stroke="#eef2f4"/>
+  <text x="80" y="267" class="note" text-anchor="end">1.5</text>
+  <path d="M90 337H900" stroke="#eef2f4"/>
+  <text x="80" y="342" class="note" text-anchor="end">0.75</text>
+  <path d="M90 412H900" stroke="#eef2f4"/>
+  <text x="80" y="417" class="note" text-anchor="end">0 V</text>
+  <path d="M90 437H900" stroke="#eef2f4"/>
+  <text x="80" y="442" class="note" text-anchor="end">−0.25</text>
+  <path d="M90 452H900" stroke="#798b96"/>
+  <path d="M90 452v5" stroke="#798b96"/>
+  <text x="90" y="472" class="note" text-anchor="middle">0</text>
+  <path d="M292.5 452v5" stroke="#798b96"/>
+  <text x="292.5" y="472" class="note" text-anchor="middle">0.4</text>
+  <path d="M495 452v5" stroke="#798b96"/>
+  <text x="495" y="472" class="note" text-anchor="middle">0.8</text>
+  <path d="M697.5 452v5" stroke="#798b96"/>
+  <text x="697.5" y="472" class="note" text-anchor="middle">1.2</text>
+  <path d="M900 452v5" stroke="#798b96"/>
+  <text x="900" y="472" class="note" text-anchor="middle">1.6 µs</text>
+  <path d="M90 337H96.2V437H450.6V262H900" fill="none" stroke="#145c86" stroke-width="2.5"/>
+  <path d="M90 337L95.1 337L96.2 337L97.6 337.3L100.1 337.8L102.7 338.3L105.2 338.7L107.7 339.2L110.2 339.7L112.8 340.2L115.3 340.7L117.8 341.2L120.4 341.7L122.9 342.1L125.4 342.6L128 343.1L130.5 343.5L133 344L135.6 344.5L138.1 344.9L140.6 345.4L143.2 345.8L145.7 346.3L148.2 346.8L150.8 347.2L153.3 347.7L155.8 348.1L158.3 348.5L160.9 349L163.4 349.4L165.9 349.9L168.5 350.3L171 350.7L173.5 351.2L176.1 351.6L178.6 352L181.1 352.4L183.7 352.9L186.2 353.3L188.7 353.7L191.2 354.1L193.8 354.5L196.3 354.9L198.8 355.3L201.4 355.8L203.9 356.2L206.4 356.6L209 357L211.5 357.4L214 357.8L216.6 358.2L219.1 358.5L221.6 358.9L224.2 359.3L226.7 359.7L229.2 360.1L231.8 360.5L234.3 360.9L236.8 361.2L239.3 361.6L241.9 362L244.4 362.4L246.9 362.7L249.5 363.1L252 363.5L254.5 363.8L257.1 364.2L259.6 364.6L262.1 364.9L264.7 365.3L267.2 365.7L269.7 366L272.2 366.4L274.8 366.7L277.3 367.1L279.8 367.4L282.4 367.8L284.9 368.1L287.4 368.5L290 368.8L292.5 369.1L295 369.5L297.6 369.8L300.1 370.1L302.6 370.5L305.2 370.8L307.7 371.1L310.2 371.5L312.8 371.8L315.3 372.1L317.8 372.4L320.3 372.8L322.9 373.1L325.4 373.4L327.9 373.7L330.5 374L333 374.4L335.5 374.7L338.1 375L340.6 375.3L343.1 375.6L345.7 375.9L348.2 376.2L350.7 376.5L353.2 376.8L355.8 377.1L358.3 377.4L360.8 377.7L363.4 378L365.9 378.3L368.4 378.6L371 378.9L373.5 379.2L376 379.5L378.6 379.7L381.1 380L383.6 380.3L386.2 380.6L388.7 380.9L391.2 381.2L393.8 381.4L396.3 381.7L398.8 382L401.3 382.3L403.9 382.5L406.4 382.8L408.9 383.1L411.5 383.3L414 383.6L416.5 383.9L419.1 384.1L421.6 384.4L424.1 384.7L426.7 384.9L429.2 385.2L431.7 385.5L434.2 385.7L436.8 386L439.3 386.2L441.8 386.5L444.4 386.7L446.9 387L449.4 387.2L450.6 387.3L452 387L454.5 386.4L457 385.8L459.6 385.1L462.1 384.5L464.6 383.9L467.2 383.3L469.7 382.7L472.2 382.1L474.8 381.5L477.3 380.9L479.8 380.3L482.3 379.7L484.9 379.1L487.4 378.6L489.9 378L492.5 377.4L495 376.8L497.5 376.3L500.1 375.7L502.6 375.1L505.1 374.5L507.7 374L510.2 373.4L512.7 372.9L515.2 372.3L517.8 371.8L520.3 371.2L522.8 370.7L525.4 370.1L527.9 369.6L530.4 369.1L533 368.5L535.5 368L538 367.5L540.6 366.9L543.1 366.4L545.6 365.9L548.2 365.4L550.7 364.9L553.2 364.3L555.8 363.8L558.3 363.3L560.8 362.8L563.3 362.3L565.9 361.8L568.4 361.3L570.9 360.8L573.5 360.3L576 359.8L578.5 359.4L581.1 358.9L583.6 358.4L586.1 357.9L588.7 357.4L591.2 357L593.7 356.5L596.2 356L598.8 355.5L601.3 355.1L603.8 354.6L606.4 354.1L608.9 353.7L611.4 353.2L614 352.8L616.5 352.3L619 351.9L621.6 351.4L624.1 351L626.6 350.5L629.2 350.1L631.7 349.7L634.2 349.2L636.8 348.8L639.3 348.3L641.8 347.9L644.3 347.5L646.9 347.1L649.4 346.6L651.9 346.2L654.5 345.8L657 345.4L659.5 345L662.1 344.5L664.6 344.1L667.1 343.7L669.7 343.3L672.2 342.9L674.7 342.5L677.2 342.1L679.8 341.7L682.3 341.3L684.8 340.9L687.4 340.5L689.9 340.1L692.4 339.7L695 339.4L697.5 339L700 338.6L702.6 338.2L705.1 337.8L707.6 337.4L710.2 337.1L712.7 336.7L715.2 336.3L717.8 335.9L720.3 335.6L722.8 335.2L725.3 334.8L727.9 334.5L730.4 334.1L732.9 333.8L735.5 333.4L738 333.1L740.5 332.7L743.1 332.3L745.6 332L748.1 331.6L750.7 331.3L753.2 331L755.7 330.6L758.2 330.3L760.8 329.9L763.3 329.6L765.8 329.2L768.4 328.9L770.9 328.6L773.4 328.2L776 327.9L778.5 327.6L781 327.3L783.6 326.9L786.1 326.6L788.6 326.3L791.2 326L793.7 325.6L796.2 325.3L798.8 325L801.3 324.7L803.8 324.4L806.3 324.1L808.9 323.8L811.4 323.5L813.9 323.2L816.5 322.8L819 322.5L821.5 322.2L824.1 321.9L826.6 321.6L829.1 321.3L831.7 321.1L834.2 320.8L836.7 320.5L839.2 320.2L841.8 319.9L844.3 319.6L846.8 319.3L849.4 319L851.9 318.7L854.4 318.5L857 318.2L859.5 317.9L862 317.6L864.6 317.3L867.1 317.1L869.6 316.8L872.2 316.5L874.7 316.2L877.2 316L879.8 315.7L882.3 315.4L884.8 315.2L887.3 314.9L889.9 314.6L892.4 314.4L894.9 314.1L897.5 313.9L900 313.6" fill="none" stroke="#137365" stroke-width="3"/>
+  <circle cx="90" cy="337" r="5" fill="#137365"/>
+  <text x="104" y="311" class="note">動作点：ネットリストの 9 V ではなく HDL の 0.75 V</text>
+  <text x="110.2" y="429" class="note">12,345 ps に −0.25 V</text>
+  <text x="460.6" y="252" class="note">712,345 ps に 1.5 V</text>
+  <path d="M90 209h30" stroke="#145c86" stroke-width="2.5"/>
+  <text x="130" y="214" class="note">stimulus（real、Vbias を駆動）</text>
+  <path d="M500 209h30" stroke="#137365" stroke-width="3"/>
+  <text x="540" y="214" class="note">cap（real、ノード cap のプローブ）</text>
+  <text x="20" y="504" class="sub">tests/real_drive.*。RC の時定数 1 µs、.tran の刻み 5 ns。cap の値は arm64 で両ホストが出した 322 個。</text>
+</svg>

@@ -222,6 +222,8 @@ kirimasim --vpi=./build/kirimasim_ams.vpi tests/real_drive.sv \
   +ams_drive=Vbias:stimulus +ams_probe=cap:cap +ams_probe=src:source
 ```
 
+![HDL の real 変数 stimulus が +ams_drive で DC 電源 Vbias を駆動し、+ams_probe がノード cap の電圧を real 変数 cap に書く。stimulus は、ネットリストが 9 V でも動作点では 0.75 V で、12,345 ps から −0.25 V、712,345 ps から 1.5 V になる。コンデンサは時定数 1 µs で各段に追従する。](diagrams/real-drive.ja.svg)
+
 - 変数の初期値が動作点に入ります。`tests/real_drive.cir` の `Vbias` は 9 V と書いてありますが、動作点の電圧は HDL の 0.75 V です。
 - その後の変化は、そのタイムスロットで落ち着いた値を使い、その時刻から積分をやり直します。電圧は階段状に変わります。
 - 動かせるのは、過渡解析の波形（`PULSE`、`SIN`、`PWL` など）を持たない DC の電圧源だけです。1 つの電圧源を動かせる変数は 1 つです。1 つの変数で複数の電圧源を動かすことはできます。

@@ -30,6 +30,8 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
 cmake --build build
 ```
 
+![kirimaspice, kirimasim-ams and kirimasim side by side. kirimaspice_c is built in kirimaspice, and its transient-api component is installed into kirimasim-ams/build/spice. CMake finds that through CMAKE_PREFIX_PATH and the vpi_user.h of kirimasim through VPI_INCLUDE_DIR, and builds build/kirimasim_ams.vpi. At run time kirimasim or vvp loads the plugin, which loads libkirimaspice_c and SuiteSparse.](docs/diagrams/build-layout.svg)
+
 The host's dynamic loader must be able to find the shared libraries used by the kirimaspice build, including SuiteSparse. CMake looks for the bridge's inputs under these cache entries, which can also be set directly.
 
 | Cache entry | Points to |
@@ -94,6 +96,8 @@ surfer build/rc.fst --command-file tests/wave.sucl
 
 This opens the drive voltage, capacitor voltage, and digital marker on one time axis. Add `+ams_delta=0.25` to publish a probe again only after its voltage differs from its last published value by **more than** 0.25 V. Equality holds the previous value. Each probe tracks its own last value. HDL that reads the probe sees the held voltage between updates. Set the `--wave` file extension to `.vcd` for VCD output.
 
+![In the voltage probe case the probe of the capacitor takes the value of each committed analog point, at every 1 s step and at the D/A changes at 2.5 s and 6.5 s, and holds it until the next: a staircase under the PWL source. With +ams_delta=0.25 it is written only twice, at 0 and 3 s.](docs/diagrams/probe-writes.svg)
+
 ## Drive a voltage source from SystemVerilog
 
 The `+ams_drive=<voltage-source>:<real-variable>` option assigns a voltage in volts to a named independent DC source. The initial value applies to the operating point. Later changes use the settled HDL value of the slot and restart integration at that time. A source can have one host driver. Select a constant source in the netlist.
@@ -105,6 +109,8 @@ kirimasim --vpi=./build/kirimasim_ams.vpi tests/real_drive.sv \
 ```
 
 The example drives a 1 kΩ, 1 nF low-pass filter with 0.75, −0.25 and 1.5 V. Both simulators produced the same HDL observations: 322 on arm64 and 321 on x86-64 ([why](#cross-platform-verification-on-2026-12-05)). The maximum absolute error against the exponential response was 3.51 µV for a 5 ns analog step.
+
+![The HDL's real variable stimulus drives the DC source Vbias through +ams_drive, and +ams_probe writes the voltage of node cap to the real variable cap. stimulus is 0.75 V at the operating point, though the netlist says 9 V, then −0.25 V from 12,345 ps and 1.5 V from 712,345 ps. The capacitor follows each step with a time constant of 1 µs.](docs/diagrams/real-drive.svg)
 
 ## Connect a bidirectional GPIO
 
