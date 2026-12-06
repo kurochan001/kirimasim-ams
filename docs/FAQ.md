@@ -30,6 +30,26 @@ A DPI-C function runs only when SystemVerilog code calls it, and the bridge must
 
 ![With VPI the host calls the bridge: cbValueChange when a D/A input changes at Tₓ, cbReadOnlySynch once the slot has settled, and cbAfterDelay at T₁, an analog point with no HDL event. With DPI-C, C runs only when code in the design calls it: no SystemVerilog process runs once the slot has settled, and at T₁ SystemVerilog code must wait for the time and call C.](diagrams/vpi-vs-dpi.svg)
 
+### Would using DPI-C alongside VPI help?
+
+Little, for now. The VPI callbacks stay in any case, since they keep the two simulators in step; DPI-C could only add another way to pass values. Where it could help, VPI already does the job in both hosts, and what DPI-C would cost is larger.
+
+| | What DPI-C could add | With VPI |
+| --- | --- | --- |
+| Reading analog values in the HDL | A typed function such as `ams_v("n1")`, called like any other function | M10 plans the system functions `$ams_v("node")` and `$ams_i("source")`, which run in both hosts |
+| Arrays and structures | An open array passed to C in one call | One `vpi_put_value` per element: more code, the same result |
+| Cost of a call | A direct C call, often lighter than VPI's access to values | Not measured. M11's breakdown will show what share of a synchronization that access takes |
+| Finding signals | The design passes values as arguments, so signals need not be visible by name. In some simulators, keeping them visible limits optimization | The bridge finds signals with `vpi_handle_by_name`, so they must stay visible |
+
+What DPI-C would cost:
+
+- Icarus Verilog 13.0 rejects DPI-C imports, so whatever used DPI-C would run in kirimasim alone, and its cases could not be compared between two hosts.
+- An imported function runs while a process runs, before the time slot has settled. Values passed from `always @(sig)` can include intermediate values and glitches, which the bridge avoids by reading at `cbReadOnlySynch`, and they could cause re-solves that it now avoids.
+- C can call an exported SystemVerilog function only while an imported context function is running (IEEE 1800, clause 35), so a VPI callback cannot use one to notify the design.
+- Values would have two ways into the bridge, each to be kept and tested.
+
+DPI-C is worth considering again as an optional layer for kirimasim alone, if M11's breakdown shows that VPI's access to values takes a large share of each synchronization, or if users need a simulator where keeping signals visible is a problem. How much of DPI-C kirimasim supports, such as open arrays and context functions, has not been checked.
+
 ### Which operating systems does it run on?
 
 Linux and macOS. The table gives where both test suites passed, and how.
