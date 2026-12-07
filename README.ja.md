@@ -282,6 +282,22 @@ macOS 27.2.1 arm64 で、同じリビジョンとブリッジの `a9a52f8` を�
 - [貢献の手引き](CONTRIBUTING.ja.md)：受け付けるもの、テストと文書、コミット
 - [行動規範](CODE_OF_CONDUCT.ja.md)：Contributor Covenant 2.1
 
+## kirimasim シリーズ
+
+このリポジトリは kirimasim シリーズの一つです。リポジトリどうしの関係は [kirimasim の README](https://github.com/kurochan001/kirimasim/blob/main/README.ja.md#関連リポジトリ)に、互いにどの版で動かしたかは[一緒に動かした版](https://github.com/kurochan001/kirimasim/blob/main/docs/COMPATIBILITY.ja.md)にあります。
+
+| リポジトリ | 内容 |
+| --- | --- |
+| [kirimasim](https://github.com/kurochan001/kirimasim) | SystemVerilog シミュレータ本体 |
+| [kirimasim-tests](https://github.com/kurochan001/kirimasim-tests) | シミュレータ向けの IEEE 1800-2023 の適合テスト |
+| [kirimasim-uvm-tests](https://github.com/kurochan001/kirimasim-uvm-tests) | シミュレータ向けの IEEE 1800.2-2020（UVM）の適合テスト |
+| [kirimasim-regress](https://github.com/kurochan001/kirimasim-regress) | 検証計画からの回帰テストと Excel の報告書 |
+| [kirimaspice](https://github.com/kurochan001/kirimaspice) | 姉妹プロジェクトの SPICE 回路シミュレータ |
+| [kirimasim-ams](https://github.com/kurochan001/kirimasim-ams) | kirimaspice とのミックスドシグナル・シミュレーションの VPI ブリッジ（このリポジトリ） |
+| [kirimasim-fmi](https://github.com/kurochan001/kirimasim-fmi) | FMI 3 の連成シミュレーションのマスター |
+| [lsi-verification-handbook](https://github.com/kurochan001/lsi-verification-handbook) | 実行できる例で kirimasim も確かめる LSI 検証のハンドブック |
+| [kurochan001/slang](https://github.com/kurochan001/slang) | kirimasim がフロントエンドに使う slang のフォーク |
+
 ## ライセンス
 
 Apache License 2.0 with LLVM Exceptions（`Apache-2.0 WITH LLVM-exception`）です。[正式な LICENSE](LICENSE) と[日本語参照訳](LICENSE.ja.md)を参照してください。
