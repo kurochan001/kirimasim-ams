@@ -26,6 +26,7 @@ The documents in [notes/](notes/) are plans, proposals and records.
 - [Extension plan](notes/extension-plan.md): milestones M6–M16, their completion criteria, risks and open decisions.
 - [M7 preparation: shell markers and real ports](notes/m7-shell-probe.md): results checked on both hosts on 2026-12-05, and how to reproduce them.
 - [Review of 2026-12-05](notes/review-2026-12-05.md): findings, what was fixed and how it was checked, and proposals.
+- [Handoff of 2026-12-07](notes/claude-code-handoff-2026-12-07.md): what the review of the kirimasim series left here.
 - kirimaspice's [mixed-signal co-simulation plan](https://github.com/kurochan001/kirimaspice/blob/main/docs/notes/mixed-signal-cosim-plan.md): the design and completion criteria of M1–M5. This repository implements M3–M5.
 
 ## Taking part
