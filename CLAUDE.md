@@ -72,3 +72,5 @@ Do not fill in by guessing what has not been checked: versions, the behaviour of
 ## What to ask a person first
 
 Show the proposal and its diff, and wait, before: changing an existing expected value, adding a dependency or a tool to install, changing CI policy or published text, posting to another project's issues, or pushing. Texts with official wording (licenses, codes of conduct) are fetched from the official source, not written from memory.
+
+@AGENTS.md
