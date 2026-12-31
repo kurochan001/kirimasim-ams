@@ -192,8 +192,8 @@ CMake は、必要なものがすべて見つかった CTest スイートだけ�
 
 | CTest スイート | 実行するもの | 必要なもの |
 | --- | --- | --- |
-| `mixed_signal_comparison` | `tests/compare.py` | Python 3、`KIRIMASIM_EXECUTABLE`、`IVERILOG_EXECUTABLE`、`VVP_EXECUTABLE` |
-| `mixed_signal_fst` | `tests/waveforms.py` | Python 3、`KIRIMASIM_EXECUTABLE`、`FST_INCLUDE_DIR`、`FST_LIBRARY`、zlib |
+| `mixed_signal_comparison` | `tests/compare.py` | Python 3.12 以上、`KIRIMASIM_EXECUTABLE`、`IVERILOG_EXECUTABLE`、`VVP_EXECUTABLE` |
+| `mixed_signal_fst` | `tests/waveforms.py` | Python 3.12 以上、`KIRIMASIM_EXECUTABLE`、`FST_INCLUDE_DIR`、`FST_LIBRARY`、zlib |
 
 CMake は `kirimasim`、`iverilog`、`vvp` を `PATH` から探します。特定の Icarus のインストールを使うには、その 2 つの実行ファイルのパスを `-DIVERILOG_EXECUTABLE` と `-DVVP_EXECUTABLE` で渡します。
 

@@ -43,7 +43,7 @@ kirimasim-ams は、HDL シミュレータに読み込む VPI プラグイン `k
 - kirimaspice の C API（`transient-api` コンポーネント）。電圧源の API を使うので、kirimaspice のコミット `4160b11` 以降が必要です。kirimaspice は SuiteSparse を使うので、実行時にローダーがそれを見つけられる必要があります。
 - VPI のヘッダー `vpi_user.h`。kirimasim の `src/kernel/include` にあるものを使います。
 - ホストとして kirimasim か Icarus Verilog 13.0。Ubuntu 24.04 のパッケージは Icarus Verilog 12.0 で、Homebrew の formula は新しいリリースに移るので、CI はどちらのランナーでもタグ `v13_0` のコミットから、macOS 27 の SDK が必要とする上流のあとの include を加えてビルドしています（[CI の定義](../.github/workflows/build-test.yml)）。
-- テストには Python 3 が要ります。ホスト間の比較には kirimasim と Icarus Verilog 13.0 の両方、FST のテストには zlib と kirimasim がビルドする libfst が要ります。
+- テストには Python 3.12 以上 が要ります。ホスト間の比較には kirimasim と Icarus Verilog 13.0 の両方、FST のテストには zlib と kirimasim がビルドする libfst が要ります。
 
 ## ビルド
 
@@ -305,7 +305,7 @@ python3 tests/compare.py --plugin build/kirimasim_ams.vpi \
   --output build/comparison --repeat 5
 ```
 
-CMake に kirimasim と libfst の場所を渡し、Python 3、`iverilog`、`vvp`、zlib が見つかると、CTest に 2 つのスイートが登録されます。
+CMake に kirimasim と libfst の場所を渡し、Python 3.12 以上、`iverilog`、`vvp`、zlib が見つかると、CTest に 2 つのスイートが登録されます。
 
 ```sh
 cmake -S . -B build \

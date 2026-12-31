@@ -192,8 +192,8 @@ CMake registers each CTest suite only when it finds everything the suite needs.
 
 | CTest suite | Runs | Needs |
 | --- | --- | --- |
-| `mixed_signal_comparison` | `tests/compare.py` | Python 3, `KIRIMASIM_EXECUTABLE`, `IVERILOG_EXECUTABLE` and `VVP_EXECUTABLE` |
-| `mixed_signal_fst` | `tests/waveforms.py` | Python 3, `KIRIMASIM_EXECUTABLE`, `FST_INCLUDE_DIR`, `FST_LIBRARY` and zlib |
+| `mixed_signal_comparison` | `tests/compare.py` | Python 3.12 or later, `KIRIMASIM_EXECUTABLE`, `IVERILOG_EXECUTABLE` and `VVP_EXECUTABLE` |
+| `mixed_signal_fst` | `tests/waveforms.py` | Python 3.12 or later, `KIRIMASIM_EXECUTABLE`, `FST_INCLUDE_DIR`, `FST_LIBRARY` and zlib |
 
 CMake looks for `kirimasim`, `iverilog` and `vvp` on the `PATH`. To select a specific Icarus installation, pass `-DIVERILOG_EXECUTABLE` and `-DVVP_EXECUTABLE` with the paths to its two executables.
 
