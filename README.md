@@ -27,7 +27,7 @@ To avoid license violations, keep development independent and make verification 
 
 This prohibition also covers third-party results, anonymized excerpts and summaries. Sharing this material through file attachments or external links is also prohibited.
 
-Base implementation and verification on published standards and specifications, minimal examples you create to reproduce the behavior, analytical solutions, independent reference models and open-source tools approved by the project.
+Base implementation and verification on published standards and specifications, minimal examples you create to reproduce the behavior, analytical solutions, independent reference models and [open-source tools approved by the project](docs/OPEN_SOURCE_TOOLS.md).
 
 ## Project overview
 
@@ -288,6 +288,8 @@ The callback times of the 2026-12-03 table were measured again at CI's revisions
 - macOS: Apple M5 Max, Apple clang 21.0.0, kirimasim's release preset with its default options, and Icarus Verilog 13.0 from Homebrew (`v13_0`). Linux: the maintainer's run in a cloud Linux workspace with 2 cores and 7 GiB, GCC 13.3.0, kirimasim's release preset with `-DKIRIMASIM_WITH_Z3=OFF -DKIRIMASIM_WITH_DPI=OFF`, kirimaspice with SuiteSparse 7.6.1, Icarus Verilog 13.0 built from `v13_0` with CI's patch, and the bridge at `77851a1`.
 
 ## Documentation
+
+[Open-source tools and approved uses](docs/OPEN_SOURCE_TOOLS.md)
 
 The [documentation guide](docs/README.md) helps you choose a document by what you want to do.
 

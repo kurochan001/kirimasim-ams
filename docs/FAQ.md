@@ -2,6 +2,8 @@
 
 [Documentation guide](README.md) · This English version is canonical. The Japanese version is its translation; where they differ, follow this one. · [日本語](FAQ.ja.md)
 
+Before using a result as evidence, check the conditions in [open-source tools and approved uses](OPEN_SOURCE_TOOLS.md).
+
 Written on 2026-12-05 for commit `df22dc8`, and checked again against commit `8a3a80d` on 2026-12-06. The answers describe kirimasim-ams as it is now. Details are in the [user manual](USER_MANUAL.md) and the [reference manual](REFERENCE_MANUAL.md), and terms in the [glossary](GLOSSARY.md).
 
 - [Before you start](#before-you-start)

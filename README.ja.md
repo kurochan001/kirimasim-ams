@@ -27,7 +27,7 @@
 
 第三者が取得した結果や、匿名化した抜粋・要約も禁止の対象です。ファイルの添付や外部リンクによる共有も禁止します。
 
-実装や検証の根拠には、公開された規格・仕様、自作の最小再現例、解析解、独立した参照モデル、プロジェクトが認めたオープンソースツールを使用してください。
+実装や検証の根拠には、公開された規格・仕様、自作の最小再現例、解析解、独立した参照モデル、[プロジェクトが認めたオープンソースツール](docs/OPEN_SOURCE_TOOLS.ja.md)を使用してください。
 
 ## プロジェクトの概要
 
@@ -288,6 +288,8 @@ macOS 27.2.1 arm64 で、同じリビジョンとブリッジの `a9a52f8` を�
 - macOS は Apple M5 Max、Apple clang 21.0.0、既定のオプションの kirimasim の release プリセット、Homebrew の Icarus Verilog 13.0（`v13_0`）です。Linux はメンテナーの実行で、クラウドの Linux 作業環境の 2 コア・メモリ 7 GiB、GCC 13.3.0、`-DKIRIMASIM_WITH_Z3=OFF -DKIRIMASIM_WITH_DPI=OFF` を付けた kirimasim の release プリセット、SuiteSparse 7.6.1 の kirimaspice、`v13_0` に CI のパッチを当てた Icarus Verilog 13.0、ブリッジの `77851a1` です。
 
 ## 文書
+
+[オープンソースツールと認められた用途](docs/OPEN_SOURCE_TOOLS.ja.md)
 
 [文書の案内](docs/README.ja.md)で、したいことから文書を選べます。
 
